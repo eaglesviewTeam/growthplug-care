@@ -1,0 +1,159 @@
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  HeartPulse,
+  Menu,
+  ShieldCheck,
+  UsersRound,
+} from 'lucide-react';
+import { CareHero } from '../overview/CareHero';
+import styles from './CareLandingPage.module.css';
+
+export function CareLandingPage() {
+  return (
+    <div className={styles.site}>
+      <a className={styles.skipLink} href="#main">Skip to content</a>
+
+      <header className={styles.header}>
+        <div className={styles.shell + ' ' + styles.headerRow}>
+          <Link href="/" className={styles.brand} aria-label="GrowthPlug Care home">
+            <span className={styles.brandMark} aria-hidden="true"><HeartPulse /></span>
+            <span className={styles.brandText}>
+              <strong>GrowthPlug Care</strong>
+              <small>Care, connected</small>
+            </span>
+          </Link>
+
+          <nav className={styles.desktopNav} aria-label="Main navigation">
+            <a href="#platform">Platform</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#care-first">Care first</a>
+            <Link href="/login/" className={styles.navButton}>Sign in <ArrowRight aria-hidden="true" /></Link>
+          </nav>
+
+          <details className={styles.mobileNav}>
+            <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
+            <nav aria-label="Mobile navigation">
+              <a href="#platform">Platform</a>
+              <a href="#how-it-works">How it works</a>
+              <a href="#care-first">Care first</a>
+              <Link href="/login/">Sign in</Link>
+            </nav>
+          </details>
+        </div>
+      </header>
+
+      <main id="main">
+        <section className={styles.heroBand} id="top">
+          <div className={styles.shell}>
+            <CareHero
+              variant="landing"
+              title="Confidence in care. Clarity in compliance."
+              subtitle="One connected place for care groups to manage standards, reviews, evidence and actions—so teams can see what needs attention and follow through."
+              actions={
+                <>
+                  <a href="#platform" className={styles.primaryButton}>Explore the platform <ArrowRight aria-hidden="true" /></a>
+                  <Link href="/login/" className={styles.secondaryButton}>Sign in</Link>
+                </>
+              }
+            />
+          </div>
+        </section>
+
+        <section className={styles.signalStrip} aria-label="Connected platform areas">
+          <div className={styles.shell + ' ' + styles.signalRow}>
+            <span className={styles.signalTitle}>One connected view of</span>
+            <span><Check aria-hidden="true" /> Compliance</span>
+            <span><Check aria-hidden="true" /> Audits</span>
+            <span><Check aria-hidden="true" /> Actions</span>
+            <span><Check aria-hidden="true" /> Home oversight</span>
+          </div>
+        </section>
+
+        <section className={styles.section} id="platform">
+          <div className={styles.shell}>
+            <div className={styles.sectionIntro}>
+              <p className={styles.eyebrow}>From activity to assurance</p>
+              <h2>Make important work easier to see—and easier to finish.</h2>
+              <p>Bring day-to-day checks and group oversight together. GrowthPlug Care helps teams keep work visible, respond to gaps and track follow-through.</p>
+            </div>
+
+            <div className={styles.capabilityGrid}>
+              <article className={styles.capabilityCard}>
+                <span className={styles.cardIcon}><ClipboardCheck aria-hidden="true" /></span>
+                <h3>Compliance and audits</h3>
+                <p>Keep requirements and reviews organised, add evidence and see where follow-up is needed.</p>
+              </article>
+              <article className={styles.capabilityCard}>
+                <span className={styles.cardIcon}><Check aria-hidden="true" /></span>
+                <h3>Actions and improvement</h3>
+                <p>Give next steps a clear owner and due date, then follow progress through to review.</p>
+              </article>
+              <article className={styles.capabilityCard}>
+                <span className={styles.cardIcon}><UsersRound aria-hidden="true" /></span>
+                <h3>Group oversight</h3>
+                <p>Bring homes, teams, roles and activity into one view for day-to-day oversight.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.workflowSection} id="how-it-works">
+          <div className={styles.shell + ' ' + styles.workflowGrid}>
+            <div className={styles.workflowIntro}>
+              <p className={styles.eyebrow}>A clearer daily rhythm</p>
+              <h2>Know what is happening. Know who is on it.</h2>
+              <p>Keep each step connected, from the first check through to follow-up and review.</p>
+            </div>
+            <ol className={styles.steps}>
+              <li>
+                <span className={styles.stepNumber}>01</span>
+                <div><h3>Set the standard</h3><p>Organise homes and teams, set requirements and assign reviews.</p></div>
+              </li>
+              <li>
+                <span className={styles.stepNumber}>02</span>
+                <div><h3>Capture the work</h3><p>Record a review, add evidence and connect it to the right requirement.</p></div>
+              </li>
+              <li>
+                <span className={styles.stepNumber}>03</span>
+                <div><h3>Resolve and learn</h3><p>Assign actions, review progress and keep a clear record of what changed.</p></div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section className={styles.careSection} id="care-first">
+          <div className={styles.shell + ' ' + styles.carePanel}>
+            <span className={styles.careIcon}><ShieldCheck aria-hidden="true" /></span>
+            <div>
+              <p className={styles.eyebrow}>Care first, always</p>
+              <h2>Care stays human. Oversight stays connected.</h2>
+              <p>Support person-centred care with clearer checks and follow-through, while keeping teams focused on the people who matter.</p>
+            </div>
+            <HeartPulse className={styles.carePulse} aria-hidden="true" />
+          </div>
+        </section>
+
+        <section className={styles.signInSection}>
+          <div className={styles.shell + ' ' + styles.signInPanel}>
+            <div>
+              <p className={styles.eyebrow}>Already part of GrowthPlug Care?</p>
+              <h2>Your care overview is one sign-in away.</h2>
+            </div>
+            <Link href="/login/" className={styles.primaryButton}>Sign in to your account <ArrowRight aria-hidden="true" /></Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className={styles.footer}>
+        <div className={styles.shell + ' ' + styles.footerRow}>
+          <Link href="/" className={styles.footerBrand}>GrowthPlug Care</Link>
+          <span>Every operation. Every standard. Every day.</span>
+          <Link href="/login/" className={styles.footerLink}>Sign in</Link>
+        </div>
+      </footer>
+    </div>
+  );
+}

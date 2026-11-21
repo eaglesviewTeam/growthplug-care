@@ -1,16 +1,11 @@
-'use client';
+import type { Metadata } from 'next';
+import { CareLandingPage } from '../components/landing/CareLandingPage';
 
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { useAuthStore } from '../store/auth.store';
+export const metadata: Metadata = {
+  title: 'GrowthPlug Care | Confidence in care. Clarity in compliance.',
+  description: 'A connected place for care groups to manage standards, reviews, evidence and actions.',
+};
 
-/** The front door: signed-in people land on the overview, everyone else on sign-in. */
 export default function Home() {
-  const router = useRouter();
-  const { status, hydrate } = useAuthStore();
-  useEffect(() => {
-    if (status === 'loading') void hydrate();
-    else router.replace(status === 'ready' ? '/overview/' : '/login/');
-  }, [status, hydrate, router]);
-  return <div className="auth-page" aria-busy="true"><div className="skeleton" style={{ width: 220, height: 24 }} /></div>;
+  return <CareLandingPage />;
 }

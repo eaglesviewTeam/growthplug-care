@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { DashboardOverview } from '@growthplug-care/shared-types';
-import { KpiCard, PageHeader, ScoreRing, formatDateTime, toast } from '@growthplug-care/shared-ui';
+import { KpiCard, ScoreRing, formatDateTime, toast } from '@growthplug-care/shared-ui';
+import { CareHero } from '../../../components/overview/CareHero';
 import { HomeComparison, RecentActivity, StatusBreakdown, UpcomingReviews } from '../../../components/overview/OverviewParts';
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
@@ -41,7 +42,7 @@ export default function OverviewPage() {
   if (!compliance) {
     return (
       <>
-        <div className="hello"><h1>{greeting()}, {firstName}</h1><p className="muted" style={{ margin: '.2rem 0 0' }}>Here is what needs you today.</p></div>
+        <CareHero title={`${greeting()}, ${firstName}`} subtitle="Here is what needs your attention today." />
         <div className="tiles">
           <Link href="/my-tasks/" className="tile"><span className="big">{tasks.open}</span>My tasks<small>{tasks.overdue ? `${tasks.overdue} running late` : 'Nothing running late'}</small></Link>
           <Link href="/notifications/" className="tile"><span className="big">🔔</span>Notifications<small>Messages for you</small></Link>
@@ -53,7 +54,7 @@ export default function OverviewPage() {
   const needsAttention = compliance.breakdown.PARTIALLY_COMPLIANT + compliance.breakdown.NON_COMPLIANT;
   return (
     <>
-      <PageHeader title={`${greeting()}, ${firstName}`} subtitle={`${data.scope.label} · updated ${formatDateTime(data.generatedAt)}`} />
+      <CareHero title={`${greeting()}, ${firstName}`} subtitle={`${data.scope.label} · updated ${formatDateTime(data.generatedAt)}`} />
       <div className="grid kpis">
         <div className="kpi score">
           <ScoreRing score={compliance.score} label="Compliance score" />
