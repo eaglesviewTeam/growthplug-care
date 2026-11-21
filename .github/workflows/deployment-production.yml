@@ -1,0 +1,70 @@
+name: "Deployment | Production"
+
+# The API goes to Cloud Run, the apps to Firebase Hosting. Run it on the 'main' branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_api:
+        description: 'Deploy API (Cloud Run)'
+        type: boolean
+        default: true
+      deploy_tenant:
+        description: 'Deploy Tenant app (Firebase)'
+        type: boolean
+        default: true
+      deploy_admin:
+        description: 'Deploy Admin app (Firebase)'
+        type: boolean
+        default: true
+      rollback_commit_sha:
+        description: 'Redeploy this SHA instead of building the current one (leave empty for a normal deploy)'
+        type: string
+        default: ''
+
+jobs:
+  branch-check:
+    name: Safety Check | PRODUCTION
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Branch
+        run: |
+          if [ "${{ github.ref_name }}" != "main" ]; then
+            echo "::error title=WRONG BRANCH::The Production hub must run on 'main'. You selected '${{ github.ref_name }}'."
+            exit 1
+          fi
+
+  validate:
+    needs: [branch-check]
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    secrets: inherit
+
+  api-deploy:
+    needs: [validate]
+    if: inputs.deploy_api
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-cloudrun.yml@main
+    with:
+      environment: production
+      cloud_run_service_name: growthplug-care-api
+      rollback_commit_sha: ${{ inputs.rollback_commit_sha }}
+    secrets: inherit
+
+  tenant-deploy:
+    needs: [validate]
+    if: inputs.deploy_tenant
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    with:
+      environment: production
+      app_name: tenant
+      rollback_commit_sha: ${{ inputs.rollback_commit_sha }}
+    secrets: inherit
+
+  admin-deploy:
+    needs: [validate]
+    if: inputs.deploy_admin
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    with:
+      environment: production
+      app_name: admin
+      rollback_commit_sha: ${{ inputs.rollback_commit_sha }}
+    secrets: inherit

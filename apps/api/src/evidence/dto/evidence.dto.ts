@@ -1,0 +1,26 @@
+import { IsDateString, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { VERIFICATION_STATUSES } from '@growthplug-care/shared-types';
+import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
+import { EVIDENCE_LINK_TYPES } from '../constants/evidence.constants';
+
+export class UploadEvidenceDto {
+  @IsString() @MinLength(2) @MaxLength(160) title: string;
+  @IsString() @IsOptional() @MaxLength(80) category?: string;
+  @IsString() @IsOptional() @MaxLength(500) description?: string;
+  @IsUUID() @IsOptional() careHomeId?: string;
+  @IsIn(EVIDENCE_LINK_TYPES as unknown as string[]) @IsOptional() linkedEntityType?: string;
+  @IsUUID() @IsOptional() linkedEntityId?: string;
+  @IsDateString() @IsOptional() evidenceDate?: string;
+  @IsDateString() @IsOptional() validFrom?: string;
+  @IsDateString() @IsOptional() expiryDate?: string;
+}
+
+export class VerifyEvidenceDto {
+  @IsIn(VERIFICATION_STATUSES as unknown as string[]) status: (typeof VERIFICATION_STATUSES)[number];
+}
+
+export class ListEvidenceDto extends PaginationOptionsDto {
+  @IsString() @IsOptional() readonly linkedEntityType?: string;
+  @IsUUID() @IsOptional() readonly linkedEntityId?: string;
+  @IsUUID() @IsOptional() readonly careHomeId?: string;
+}

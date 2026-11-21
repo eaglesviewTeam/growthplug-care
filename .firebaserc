@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "default": "growthplug-care-REPLACE"
+  },
+  "targets": {
+    "growthplug-care-REPLACE": {
+      "hosting": {
+        "tenant": ["growthplug-care"],
+        "admin": ["admin-growthplug-care"]
+      }
+    }
+  }
+}

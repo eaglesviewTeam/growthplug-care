@@ -1,0 +1,58 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import type { ConfirmDialogProps, SideSliderProps } from '../interfaces/ui.interface';
+
+/** Closes on Escape and returns focus to where it came from. */
+function useDismiss(open: boolean, onClose: () => void) {
+  const previous = useRef<Element | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    previous.current = document.activeElement;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const lock = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = lock;
+      (previous.current as HTMLElement | null)?.focus?.();
+    };
+  }, [open, onClose]);
+}
+
+export function SideSlider({ title, open, onClose, children, footer }: SideSliderProps) {
+  useDismiss(open, onClose);
+  if (!open) return null;
+  return (
+    <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="panel" role="dialog" aria-modal="true" aria-label={title}>
+        <header>
+          <h2 style={{ margin: 0 }}>{title}</h2>
+          <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+        <div className="body">{children}</div>
+        {footer ? <footer>{footer}</footer> : null}
+      </section>
+    </div>
+  );
+}
+
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', danger, busy, onConfirm, onCancel }: ConfirmDialogProps) {
+  useDismiss(open, onCancel);
+  if (!open) return null;
+  return (
+    <div className="overlay center" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
+      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={title}>
+        <h2>{title}</h2>
+        <p className="muted">{message}</p>
+        <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
+          <button type="button" className="btn" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="button" className={`btn ${danger ? 'danger' : 'primary'}`} onClick={onConfirm} disabled={busy}>
+            {busy ? 'Please wait…' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

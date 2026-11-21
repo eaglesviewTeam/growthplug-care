@@ -1,0 +1,94 @@
+# Render Blueprint: the DEVELOPMENT API.
+#   growthplug-care-api   development (develop branch)
+# Production runs on Cloud Run (see growthplug-care-infra), not here.
+# Deploys go out only through the "Deployment | Development" workflow's deploy hook.
+
+services:
+  - type: web
+    name: growthplug-care-api
+    runtime: node
+    plan: free
+    branch: develop
+    # Must be set here: a Blueprint sync re-applies its own value, so switching
+    # auto-deploy off in the dashboard alone is reverted on the next push.
+    autoDeployTrigger: off
+    healthCheckPath: /api/v1/health
+    # Migrations run in the build, once per deploy. A free instance that sleeps and
+    # wakes does not rebuild, so putting this in startCommand would re-run it on every
+    # wake. DIRECT_URL (the schema's directUrl) is used for migrations automatically.
+    # db:seed:prod only creates the platform admin when SEED_ADMIN_EMAIL is set.
+    buildCommand: npm install --include=dev --legacy-peer-deps && npx prisma generate --schema=libs/db/src/prisma/schema.prisma && npx prisma migrate deploy --schema=libs/db/src/prisma/schema.prisma && npm run db:seed:prod && npx nx build api
+    startCommand: node dist/apps/api/main.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4100
+      - key: APP_NAME
+        value: GrowthPlug Care (dev)
+      - key: API_VERSION
+        value: v1
+
+      # ── URLs ──────────────────────────────────────────────────────────────
+      - key: API_BASE_URL
+        sync: false # This service's own URL
+      - key: TENANT_URL
+        sync: false # e.g. https://growthplug-care-dev.web.app
+      - key: ADMIN_URL
+        sync: false # e.g. https://admin-growthplug-care-dev.web.app
+      - key: CORS_ORIGIN
+        sync: false # Tenant and admin origins, comma-separated
+
+      # ── Database ──────────────────────────────────────────────────────────
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+
+      # ── Auth / encryption ─────────────────────────────────────────────────
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: ENCRYPTION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+
+      # ── Scheduled sweep ───────────────────────────────────────────────────
+      # A free instance sleeps, so its own timer cannot be relied on. The sweep is called
+      # over HTTP instead (cron-development-sweep.yml).
+      - key: INTERNAL_CRON
+        value: false
+
+      # ── Files: a private Google Cloud Storage bucket (Render has no persistent disk)
+      - key: STORAGE_PROVIDER
+        value: gcs
+      - key: GCS_BUCKET
+        sync: false
+      - key: GCS_CREDENTIALS_JSON
+        sync: false # Service account key JSON, or its base64
+      - key: MAX_UPLOAD_MB
+        value: 15
+
+      # ── Email (SMTP) ──────────────────────────────────────────────────────
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_SECURE
+        value: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: GrowthPlug Care
+
+      # ── First platform administrator (created only when both are set) ─────
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false

@@ -1,0 +1,6 @@
+export const AUDIT_ENTITY = 'Audit';
+export const CONDUCTABLE_STATUSES = ['SCHEDULED', 'IN_PROGRESS', 'RETURNED'] as const;
+export const OPEN_AUDIT_STATUSES = ['SCHEDULED', 'IN_PROGRESS', 'RETURNED', 'SUBMITTED'] as const;
+export const RETURNED_AUDIT_DUE_DAYS = 3;
+export const MAX_QUESTIONS_PER_TEMPLATE = 300;
+export const FINDING_TITLE_LENGTH = 140;

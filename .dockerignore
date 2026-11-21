@@ -1,0 +1,28 @@
+node_modules
+dist
+.nx
+.git
+.github
+*.log
+npm-debug.log*
+
+# App-specific
+apps/tenant/.next
+apps/admin/.next
+apps/tenant/out
+apps/admin/out
+apps/tenant/node_modules
+apps/admin/node_modules
+
+# Env files — injected at runtime via Cloud Run secrets / Render dashboard
+.env
+.env.*
+apps/**/.env
+apps/**/.env.*
+
+# Dev tooling
+coverage
+.nyc_output
+terraform
+
+uploads

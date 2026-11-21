@@ -1,0 +1,27 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "node",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "importHelpers": false,
+    "target": "ES2022",
+    "module": "CommonJS",
+    "esModuleInterop": true,
+    "lib": ["ES2022"],
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@growthplug-care/shared-types": ["libs/shared-types/src/index.ts"],
+      "@growthplug-care/db": ["libs/db/src/index.ts"],
+      "@growthplug-care/shared-ui": ["libs/shared-ui/src/index.ts"],
+      "@growthplug-care/shared-utils": ["libs/shared-utils/src/index.ts"],
+      "@growthplug-care/shared-services": ["libs/shared-services/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "tmp"]
+}

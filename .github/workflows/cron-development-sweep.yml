@@ -1,0 +1,38 @@
+name: "Cron | Development Compliance Sweep"
+
+# The free Render instance sleeps, so its own daily timer cannot be relied on. This calls
+# the sweep over HTTP after waking the service. Paused by default: uncomment the schedule
+# once the development API is set up.
+
+on:
+  # schedule:
+  #   - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    name: Compliance sweep (Dev)
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Wake the server
+        run: |
+          URL="${{ vars.API_BASE_URL }}/api/v1/health"
+          for i in $(seq 1 30); do
+            if [[ "$(curl -s "$URL" || echo FAILED)" == *'"status":"ok"'* ]]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::The API did not become healthy in time."
+          exit 1
+
+      - name: Run the sweep
+        run: |
+          HTTP_STATUS=$(curl -s -o /tmp/body -w "%{http_code}" --max-time 120 -X POST \
+            "${{ vars.API_BASE_URL }}/api/v1/cron/compliance-sweep" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}")
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+            echo "Sweep done: $(cat /tmp/body)"
+          else
+            echo "::error::The API returned HTTP $HTTP_STATUS"
+            exit 1
+          fi

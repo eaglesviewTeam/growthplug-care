@@ -1,0 +1,61 @@
+/** Actions a permission can grant. */
+export const PERMISSION_ACTIONS = [
+  'view',
+  'create',
+  'edit',
+  'archive',
+  'submit',
+  'assign',
+  'approve',
+  'reject',
+  'verify',
+  'close',
+  'export',
+  'configure',
+] as const;
+
+/** Every governed resource and the actions that make sense for it. */
+export const RESOURCE_ACTIONS = {
+  organisation: ['view', 'edit', 'configure'],
+  region: ['view', 'create', 'edit', 'archive'],
+  careHome: ['view', 'create', 'edit', 'archive'],
+  department: ['view', 'create', 'edit', 'archive'],
+  user: ['view', 'create', 'edit', 'archive', 'assign'],
+  role: ['view', 'create', 'edit', 'archive', 'assign'],
+  compliance: [
+    'view',
+    'create',
+    'edit',
+    'archive',
+    'submit',
+    'assign',
+    'approve',
+    'reject',
+    'export',
+    'configure',
+  ],
+  audit: ['view', 'create', 'edit', 'archive', 'submit', 'assign', 'approve', 'reject', 'export', 'configure'],
+  correctiveAction: ['view', 'create', 'edit', 'assign', 'submit', 'verify', 'close', 'export'],
+  evidence: ['view', 'create', 'edit', 'archive', 'verify', 'export'],
+  task: ['view', 'create', 'edit', 'assign', 'close'],
+  auditLog: ['view', 'export'],
+  dashboard: ['view'],
+  report: ['view', 'export'],
+} as const;
+
+export const RESOURCE_LABELS: Record<keyof typeof RESOURCE_ACTIONS, string> = {
+  organisation: 'Organisation settings',
+  region: 'Regions',
+  careHome: 'Care homes',
+  department: 'Departments',
+  user: 'Users',
+  role: 'Roles and permissions',
+  compliance: 'Compliance management',
+  audit: 'Audits and inspections',
+  correctiveAction: 'Corrective actions',
+  evidence: 'Evidence and documents',
+  task: 'Tasks',
+  auditLog: 'Activity and audit log',
+  dashboard: 'Dashboards',
+  report: 'Reports',
+};

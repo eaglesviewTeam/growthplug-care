@@ -1,0 +1,100 @@
+# GrowthPlug Care
+
+*Every Operation. Every Standard. Every Day.*
+
+A multi-home care governance and compliance platform. Built from `GrowthPlug Care.docx` (the product specification) and the approved mockup, on the same Nx + NestJS + Prisma + PostgreSQL + Next.js architecture as `eaglesview360`.
+
+Designed for people aged 30–50 who are not software specialists: plain language, large tap targets, a one-tap **larger text** switch, and a task-first home page for frontline staff.
+
+## What is built
+
+| Spec phase | Status |
+|---|---|
+| Phase 1 – Foundation: organisation → region → care home → department, users, invitations, sign-in, password reset, MFA (TOTP), sessions, roles and permissions with per-home scope, temporary and read-only access, audit trail, reference numbers, tasks, notifications, comments, secure evidence storage | **Done** |
+| Phase 2.1 – Compliance management: register, categories, applicability per home, review scheduling, review → approval workflow, immutable review history, evidence rules, scoring | **Done** |
+| Home Overview dashboard (live aggregation, drill-through links) | **Done** (compliance + tasks; other panels arrive with their modules) |
+| Phase 2.2 – Audits and inspections: template builder (10 answer types, weights, critical questions, evidence rules, pass mark, versioning), scheduling across several homes, recurring audits, conduct with draft saving, automatic scoring, findings, review and approval | **Done** |
+| Phase 3 risk/incidents/safeguarding/complaints, Phase 4 documents/workforce, Phase 5 reports/AI | Shown as **Soon** in the menu; not built |
+
+## Applications
+
+| App | Port | Who |
+|---|---|---|
+| `apps/api` | 4100 | REST API, prefix `/api/v1` |
+| `apps/tenant` | 3100 | Care organisation staff |
+| `apps/admin` | 3101 | GrowthPlug platform operators |
+
+Ports differ from eaglesview360 (4000/3000/3001) so both can run side by side.
+
+## Setup
+
+```bash
+cp .env.example .env
+cp apps/tenant/.env.example apps/tenant/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+npm install --legacy-peer-deps
+
+# local PostgreSQL role + database (matches DATABASE_URL in .env.example)
+psql postgres -c "CREATE ROLE growthplug_care LOGIN PASSWORD 'growthplug_care' CREATEDB" \
+              -c "CREATE DATABASE growthplug_care OWNER growthplug_care"
+
+npm run db:generate
+npm run migration:run
+npm run db:seed          # local demo organisation "Zion Care Ltd"; prints the logins
+```
+
+`./scripts/reset-local-db.sh` drops, migrates and re-seeds the **local** database (it refuses non-local URLs).
+
+Then in three terminals: `npm run dev`, `npm run tenant:dev`, `npm run admin:dev`. Tenant and admin builds need `API_BASE_URL` and `API_VERSION` (see their `.env.example`).
+
+Without `SMTP_HOST`, emails are logged by the API instead of sent, so invitation and reset links appear in the API log.
+
+## Demo logins
+
+Password for every organisation user: `Welcome12345` (local seed only).
+
+| Email | Sees |
+|---|---|
+| sarah.mitchell@zioncare.test | Everything (Organisation Administrator) |
+| kemi.brown@zioncare.test | Compliance Manager, all homes |
+| helen.carter@zioncare.test | Regional Manager, South East |
+| david.okafor@zioncare.test | Care Home Manager, Oakfield House only |
+| ade.bello@zioncare.test | Auditor: carries out the seeded audits |
+| priya.nair@zioncare.test | Staff, Oakfield House: tasks only |
+
+Platform console: `platform@growthplug.test` / `Platform12345`.
+
+## Commands
+
+```bash
+npm run typecheck        # api + tenant + admin
+npx nx run-many -t test  # unit tests
+npm run build            # api
+npm run tenant:build && npm run admin:build
+```
+
+## Design decisions worth knowing
+
+- **Permissions are data, not role names.** Roles hold `resource:action` keys and are editable. A user holds a role at organisation, region or single-home scope, so one person can manage Home A, be read-only in Home B and have no access to Home C. Checked on the server on every request.
+- **Isolation is enforced in the API**, not the UI: every query goes through `scopeToOrganisation`, and lists are narrowed to the user's homes. Cross-organisation reads return 404.
+- **A file never makes a requirement compliant.** A review is submitted, then approved by a *different* person; only approval changes the status. Reviews are never overwritten.
+- **Granting is bounded.** Nobody can hand out permissions they do not hold themselves, and the organisation always keeps at least one administrator.
+- **Score** = compliant ÷ applicable. Not-applicable is excluded; not-assessed counts against the score.
+
+## Not done yet / follow-ups
+
+- Verified by automated API tests and scripted HTTP checks; the UI has been type-checked and production-built, but **not yet clicked through in a browser**.
+- Corrective actions: raised automatically when an audit is approved (one per finding) and when a non-compliant or partly compliant review is approved; also raised by hand. Incidents and risks (phase 3) will raise them through the same `ActionRaisingService`.
+- Audits: the PDF report has no embedded photos (evidence is listed by file name). Signature, rating scale (1 to 5) and "only ask when" conditions are built.
+- Email is SMTP-only; evidence storage is local disk behind a `StorageProvider` port (add a cloud bucket for production).
+- Infrastructure repo (`growthplug-care-infra`, Terraform and CI) is not created. No CI workflows yet.
+- TOTP codes can be reused inside their 30-second window.
+
+See `skills/` for how to work in this repo.
+
+## Deployment
+
+Development API on Render, production API on Cloud Run, both apps on Firebase Hosting. The workflows in
+`.github/workflows` call the reusable ones in the sibling `growthplug-care-infra` repo; start with its
+`docs/SETUP_CHECKLIST.md`. Uploads use a private GCS bucket (`STORAGE_PROVIDER=gcs`) wherever the API runs
+without a persistent disk, and the daily sweep is triggered over HTTP (`INTERNAL_CRON=false`).

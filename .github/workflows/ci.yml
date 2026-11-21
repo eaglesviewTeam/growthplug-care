@@ -1,0 +1,12 @@
+name: "Quality | CI"
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+jobs:
+  validate:
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    secrets: inherit

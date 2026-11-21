@@ -1,0 +1,49 @@
+name: "Quality | Branch Gatekeeper"
+
+# Two jobs share this workflow so the Actions sidebar shows one entry:
+#   gatekeeper - pull requests into main must come from develop
+#   cleanup    - deletes a merged pull request's branch (never main/develop)
+# GitHub's own "Automatically delete head branches" can't be used: without
+# branch protection (not on the free plan for private repos) it would also
+# delete develop after every develop -> main release.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+jobs:
+  gatekeeper:
+    name: Promotion Gatekeeper | PRODUCTION
+    if: github.base_ref == 'main' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Source Branch
+        run: |
+          echo "PR Source: ${{ github.head_ref }}"
+          echo "PR Target: ${{ github.base_ref }}"
+          if [ "${{ github.head_ref }}" != "develop" ]; then
+            echo "::error title=INVALID PROMOTION::Production (main) only accepts merges from 'develop'."
+            exit 1
+          fi
+          echo "Valid promotion path: develop -> main"
+
+  cleanup:
+    name: Delete merged branch
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(fromJSON('["main","develop"]'), github.event.pull_request.head.ref)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete head branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${BRANCH}"; then
+            echo "Deleted ${BRANCH}"
+          else
+            echo "${BRANCH} was already deleted"
+          fi

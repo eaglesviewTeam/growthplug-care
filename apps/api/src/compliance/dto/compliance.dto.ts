@@ -1,0 +1,99 @@
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBooleanString,
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { APPLICABILITY_LEVELS, COMPLIANCE_FREQUENCIES, COMPLIANCE_SOURCES, COMPLIANCE_STATUSES, RISK_LEVELS } from '../constants/enums.constant';
+import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
+import { REVIEW_OUTCOME_STATUSES } from '../constants/compliance.constants';
+
+export class CategoryDto {
+  @IsString() @MinLength(2) @MaxLength(100) name: string;
+}
+
+export class UpdateCategoryDto {
+  @IsString() @IsOptional() @MinLength(2) @MaxLength(100) name?: string;
+  @IsOptional() isActive?: boolean;
+}
+
+export class RequirementDetailsDto {
+  @IsString() @IsOptional() @MaxLength(80) requirementReference?: string;
+  @IsString() @IsOptional() @MaxLength(2000) description?: string;
+  @IsIn(COMPLIANCE_SOURCES) @IsOptional() source?: string;
+  @IsString() @IsOptional() @MaxLength(160) sourceReference?: string;
+  @IsUUID() @IsOptional() responsibleDepartmentId?: string;
+  @IsIn(COMPLIANCE_FREQUENCIES) @IsOptional() frequency?: string;
+  @IsString() @IsOptional() @MaxLength(1000) evidenceRequired?: string;
+  @IsIn(RISK_LEVELS) @IsOptional() riskLevel?: string;
+  @IsString() @IsOptional() @MaxLength(2000) notes?: string;
+}
+
+export class CreateRequirementDto extends RequirementDetailsDto {
+  @IsString() @MinLength(3) @MaxLength(200) title: string;
+  @IsUUID() categoryId: string;
+  @IsDateString() effectiveDate: string;
+  @IsUUID() @IsOptional() ownerId?: string;
+  @IsIn(APPLICABILITY_LEVELS) applicability: string;
+
+  /** Homes the requirement applies to, for CARE_HOME and DEPARTMENT applicability. */
+  @IsArray() @ArrayMaxSize(200) @IsUUID(undefined, { each: true }) @IsOptional() careHomeIds?: string[];
+  /** Regions the requirement applies to, for REGION applicability. */
+  @IsArray() @ArrayMaxSize(50) @IsUUID(undefined, { each: true }) @IsOptional() regionIds?: string[];
+}
+
+export class UpdateRequirementDto extends RequirementDetailsDto {
+  @IsString() @IsOptional() @MinLength(3) @MaxLength(200) title?: string;
+  @IsUUID() @IsOptional() categoryId?: string;
+}
+
+export class AddAssignmentsDto {
+  @IsArray() @ArrayMaxSize(200) @IsUUID(undefined, { each: true }) careHomeIds: string[];
+  @IsUUID() @IsOptional() ownerId?: string;
+}
+
+export class UpdateAssignmentDto {
+  @IsUUID() @IsOptional() ownerId?: string | null;
+  @IsDateString() @IsOptional() nextReviewDate?: string;
+}
+
+export class SubmitReviewDto {
+  @IsIn(REVIEW_OUTCOME_STATUSES as unknown as string[]) newStatus: string;
+  @IsString() @IsOptional() @MaxLength(3000) comments?: string;
+  @IsString() @IsOptional() @MaxLength(60) reviewPeriod?: string;
+  @IsIn(RISK_LEVELS) @IsOptional() riskAssessment?: string;
+  @IsString() @IsOptional() @MaxLength(500) outcome?: string;
+  @IsArray() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) @IsOptional() evidenceIds?: string[];
+}
+
+export class DecideReviewDto {
+  @IsString() @IsOptional() @MaxLength(2000) comments?: string;
+}
+
+export class RegisterQueryDto extends PaginationOptionsDto {
+  @IsUUID() @IsOptional() readonly careHomeId?: string;
+  @IsUUID() @IsOptional() readonly regionId?: string;
+  @IsUUID() @IsOptional() readonly categoryId?: string;
+  @IsUUID() @IsOptional() readonly ownerId?: string;
+  @IsIn(RISK_LEVELS) @IsOptional() readonly riskLevel?: string;
+  @IsBooleanString() @IsOptional() readonly overdue?: string;
+  @IsBooleanString() @IsOptional() readonly mine?: string;
+  @IsBooleanString() @IsOptional() readonly awaitingApproval?: string;
+}
+
+export class ScoreQueryDto {
+  @IsUUID() @IsOptional() careHomeId?: string;
+  @IsUUID() @IsOptional() regionId?: string;
+  @IsUUID() @IsOptional() categoryId?: string;
+}
+
+export class ReviewQueueQueryDto extends PaginationOptionsDto {
+  @IsIn(['PENDING', 'APPROVED', 'RETURNED']) @IsOptional() readonly approvalStatus?: string;
+}
+

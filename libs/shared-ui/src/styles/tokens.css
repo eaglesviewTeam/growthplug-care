@@ -1,0 +1,80 @@
+/*
+ * GrowthPlug Care design tokens, taken from the approved mockup: a warm canvas,
+ * calm green, and orange accents. Apps import this once from globals.css.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f7f4ee;
+  --surface: #ffffff;
+  --text: #22313a;
+  --muted: #66757f;
+  --border: #e6e0d4;
+  --primary: #1f8a70;
+  --primary-soft: #dff3ec;
+  --primary-ink: #ffffff;
+  --accent: #ef8156;
+  --accent-ink: #2a1205;
+  --green: #1f8a70;
+  --green-soft: #dff3ec;
+  --amber: #a8730f;
+  --amber-soft: #fcefcf;
+  --red: #c9452f;
+  --red-soft: #fbe3de;
+  --blue: #2f6fcc;
+  --blue-soft: #e2edfb;
+  --shadow: 0 10px 30px rgba(34, 49, 58, 0.14);
+  --radius: 14px;
+  --radius-lg: 18px;
+  --font-size: 15px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #12201e;
+    --surface: #1a2b28;
+    --text: #e8f0ee;
+    --muted: #9bb0ab;
+    --border: #2b403c;
+    --primary: #52c9a8;
+    --primary-soft: #1e3d36;
+    --primary-ink: #07201a;
+    --accent: #f39a73;
+    --green: #52c9a8;
+    --green-soft: #17382f;
+    --amber: #e6b04c;
+    --amber-soft: #3a3015;
+    --red: #ef8a78;
+    --red-soft: #40221d;
+    --blue: #7fb0f0;
+    --blue-soft: #1a2f4a;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12201e;
+  --surface: #1a2b28;
+  --text: #e8f0ee;
+  --muted: #9bb0ab;
+  --border: #2b403c;
+  --primary: #52c9a8;
+  --primary-soft: #1e3d36;
+  --primary-ink: #07201a;
+  --accent: #f39a73;
+  --green: #52c9a8;
+  --green-soft: #17382f;
+  --amber: #e6b04c;
+  --amber-soft: #3a3015;
+  --red: #ef8a78;
+  --red-soft: #40221d;
+  --blue: #7fb0f0;
+  --blue-soft: #1a2f4a;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* "Larger text" is a first-class option for the people this product is built for. */
+:root[data-text='large'] {
+  --font-size: 18px;
+}

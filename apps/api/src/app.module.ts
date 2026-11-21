@@ -1,0 +1,73 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AccessModule } from './access/access.module';
+import { ActionsModule } from './actions/actions.module';
+import { ActivityModule } from './activity/activity.module';
+import { AuditModule } from './audit/audit.module';
+import { AuditsModule } from './audits/audits.module';
+import { AuthModule } from './auth/auth.module';
+import { CareHomesModule } from './care-homes/care-homes.module';
+import { appConfig, validateEnv } from './common/config/app.config';
+import { AccountScopeGuard } from './common/guards/account-scope.guard';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { PermissionsGuard } from './common/guards/permissions.guard';
+import { ComplianceModule } from './compliance/compliance.module';
+import { CronModule } from './cron/cron.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { DatabaseModule } from './database/database.module';
+import { DepartmentsModule } from './departments/departments.module';
+import { EvidenceModule } from './evidence/evidence.module';
+import { HealthController } from './health.controller';
+import { MailModule } from './mail/mail.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { OrganisationsModule } from './organisations/organisations.module';
+import { ReferenceModule } from './reference/reference.module';
+import { RegionsModule } from './regions/regions.module';
+import { RolesModule } from './roles/roles.module';
+import { StorageModule } from './storage/storage.module';
+import { TasksModule } from './tasks/tasks.module';
+import { UsersModule } from './users/users.module';
+
+@Module({
+  controllers: [HealthController],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [appConfig], validate: validateEnv }),
+    EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    DatabaseModule,
+    AccessModule,
+    AuditModule,
+    ReferenceModule,
+    MailModule,
+    StorageModule,
+    ActivityModule,
+    NotificationsModule,
+    AuthModule,
+    OrganisationsModule,
+    RegionsModule,
+    CareHomesModule,
+    DepartmentsModule,
+    RolesModule,
+    UsersModule,
+    TasksModule,
+    EvidenceModule,
+    ActionsModule,
+    ComplianceModule,
+    AuditsModule,
+    DashboardModule,
+    CronModule,
+  ],
+  providers: [
+    // Order matters: authenticate, then check the account type, then the permission.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: AccountScopeGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
+  ],
+})
+export class AppModule {}

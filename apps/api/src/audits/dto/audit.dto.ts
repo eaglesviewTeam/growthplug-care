@@ -1,0 +1,68 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBooleanString,
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { COMPLIANCE_FREQUENCIES, RISK_LEVELS } from '@growthplug-care/shared-types';
+import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
+
+export class ScheduleAuditDto {
+  @IsUUID() templateId: string;
+  @IsString() @IsOptional() @MaxLength(160) title?: string;
+  /** One audit is created per home, so a group-level programme is a single request. */
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @IsUUID(undefined, { each: true }) careHomeIds: string[];
+  @IsUUID() auditorId: string;
+  @IsUUID() @IsOptional() leadId?: string;
+  @IsDateString() scheduledDate: string;
+  @IsDateString() dueDate: string;
+  @IsIn(COMPLIANCE_FREQUENCIES as unknown as string[]) @IsOptional() frequency?: string;
+  @IsIn(RISK_LEVELS as unknown as string[]) @IsOptional() priority?: string;
+  @IsString() @IsOptional() @MaxLength(1000) scope?: string;
+  @IsString() @IsOptional() @MaxLength(2000) instructions?: string;
+}
+
+export class UpdateAuditDto {
+  @IsUUID() @IsOptional() auditorId?: string;
+  @IsUUID() @IsOptional() leadId?: string | null;
+  @IsDateString() @IsOptional() scheduledDate?: string;
+  @IsDateString() @IsOptional() dueDate?: string;
+  @IsString() @IsOptional() @MaxLength(2000) instructions?: string;
+}
+
+export class AnswerDto {
+  @IsUUID() questionId: string;
+  /** Long enough for a drawn signature (a small PNG); other answers are far shorter. */
+  @IsString() @IsOptional() @MaxLength(60000) value?: string;
+  @IsString() @IsOptional() @MaxLength(2000) comment?: string;
+  @IsArray() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) @IsOptional() evidenceIds?: string[];
+}
+
+export class SaveAnswersDto {
+  @IsArray() @ArrayMaxSize(400) @ValidateNested({ each: true }) @Type(() => AnswerDto) answers: AnswerDto[];
+}
+
+export class DecideAuditDto {
+  @IsString() @IsOptional() @MaxLength(2000) comments?: string;
+}
+
+export class CancelAuditDto {
+  @IsString() @MinLength(3) @MaxLength(500) reason: string;
+}
+
+export class ListAuditsDto extends PaginationOptionsDto {
+  @IsUUID() @IsOptional() readonly careHomeId?: string;
+  @IsUUID() @IsOptional() readonly auditorId?: string;
+  @IsUUID() @IsOptional() readonly templateId?: string;
+  @IsBooleanString() @IsOptional() readonly mine?: string;
+  @IsBooleanString() @IsOptional() readonly overdue?: string;
+}

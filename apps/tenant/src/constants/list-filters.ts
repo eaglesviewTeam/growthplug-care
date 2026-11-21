@@ -1,0 +1,41 @@
+import {
+  ACCOUNT_STATUSES,
+  AUDIT_STATUSES,
+  CORRECTIVE_ACTION_STATUSES,
+  AUDIT_TEMPLATE_STATUSES,
+  APPROVAL_STATUSES,
+  COMPLIANCE_STATUSES,
+  EMPLOYMENT_STATUSES,
+  HOME_OPERATING_STATUSES,
+  RISK_LEVELS,
+  TASK_STATUSES,
+  VERIFICATION_STATUSES,
+} from '@growthplug-care/shared-types';
+import {
+  ACCOUNT_STATUS_TONES,
+  ACTION_STATUS_TONES,
+  AUDIT_STATUS_TONES,
+  TEMPLATE_STATUS_TONES,
+  APPROVAL_STATUS_TONES,
+  COMPLIANCE_STATUS_TONES,
+  RISK_LEVEL_TONES,
+  TASK_STATUS_TONES,
+  VERIFICATION_TONES,
+  humanise,
+} from '@growthplug-care/shared-ui';
+
+const fromTones = (values: readonly string[], map: Record<string, { label: string }>) =>
+  values.map((value) => ({ value, label: map[value]?.label ?? humanise(value) }));
+
+/** Option values must match the API enums exactly. */
+export const TASK_STATUS_OPTIONS = fromTones(TASK_STATUSES, TASK_STATUS_TONES);
+export const COMPLIANCE_STATUS_OPTIONS = fromTones(COMPLIANCE_STATUSES, COMPLIANCE_STATUS_TONES);
+export const RISK_LEVEL_OPTIONS = fromTones(RISK_LEVELS, RISK_LEVEL_TONES);
+export const ACCOUNT_STATUS_OPTIONS = fromTones(ACCOUNT_STATUSES, ACCOUNT_STATUS_TONES);
+export const APPROVAL_STATUS_OPTIONS = fromTones(APPROVAL_STATUSES, APPROVAL_STATUS_TONES);
+export const VERIFICATION_OPTIONS = fromTones(VERIFICATION_STATUSES, VERIFICATION_TONES);
+export const OPERATING_STATUS_OPTIONS = HOME_OPERATING_STATUSES.map((value) => ({ value, label: humanise(value) }));
+export const EMPLOYMENT_STATUS_OPTIONS = EMPLOYMENT_STATUSES.map((value) => ({ value, label: humanise(value) }));
+export const AUDIT_STATUS_OPTIONS = fromTones(AUDIT_STATUSES, AUDIT_STATUS_TONES);
+export const TEMPLATE_STATUS_OPTIONS = fromTones(AUDIT_TEMPLATE_STATUSES, TEMPLATE_STATUS_TONES);
+export const ACTION_STATUS_OPTIONS = fromTones(CORRECTIVE_ACTION_STATUSES, ACTION_STATUS_TONES);

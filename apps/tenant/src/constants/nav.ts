@@ -1,0 +1,65 @@
+import {
+  Activity,
+  AlertTriangle,
+  Bell,
+  Brain,
+  CheckSquare,
+  ClipboardCheck,
+  FileText,
+  Home,
+  LifeBuoy,
+  MessageSquare,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Target,
+  BarChart3,
+  GraduationCap,
+} from 'lucide-react';
+import type { NavSection } from '../interfaces/navigation.interface';
+
+/**
+ * The product map from the specification. Built modules link to a page; the rest
+ * show as "Soon" so people see what is coming without meeting dead ends.
+ */
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Home',
+    items: [
+      { label: 'Overview', href: '/overview', icon: Home, module: 'home', anyOf: ['dashboard:view'] },
+      { label: 'My tasks', href: '/my-tasks', icon: CheckSquare, module: 'home', anyOf: ['task:view'] },
+      { label: 'Notifications', href: '/notifications', icon: Bell, module: 'home' },
+    ],
+  },
+  {
+    title: 'Governance',
+    items: [
+      { label: 'Compliance', href: '/compliance', icon: ShieldCheck, module: 'governance', anyOf: ['compliance:view', 'compliance:submit'] },
+      { label: 'Audits & inspections', href: '/audits', icon: ClipboardCheck, module: 'governance', anyOf: ['audit:view'] },
+      { label: 'Incidents & events', icon: AlertTriangle, module: 'governance', anyOf: ['compliance:view'] },
+      { label: 'Safeguarding', icon: ShieldAlert, module: 'governance', anyOf: ['compliance:view'] },
+      { label: 'Corrective actions', href: '/actions', icon: Target, module: 'governance', anyOf: ['correctiveAction:view', 'correctiveAction:submit'] },
+      { label: 'Risk management', icon: Activity, module: 'governance', anyOf: ['compliance:view'] },
+      { label: 'Complaints & feedback', icon: MessageSquare, module: 'governance', anyOf: ['compliance:view'] },
+      { label: 'Policies & documents', icon: FileText, module: 'governance', anyOf: ['compliance:view'] },
+    ],
+  },
+  {
+    title: 'People',
+    items: [{ label: 'Workforce & training', icon: GraduationCap, module: 'people', anyOf: ['compliance:view'] }],
+  },
+  {
+    title: 'Insight',
+    items: [
+      { label: 'Reports & analytics', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
+      { label: 'AI compliance assistant', icon: Brain, module: 'ai', anyOf: ['report:view'] },
+    ],
+  },
+  {
+    title: 'Setup',
+    items: [
+      { label: 'Administration', href: '/administration', icon: Settings, module: 'administration', anyOf: ['organisation:view', 'careHome:view', 'user:view', 'role:view', 'department:view'] },
+      { label: 'Help & guidance', icon: LifeBuoy, module: 'home' },
+    ],
+  },
+];

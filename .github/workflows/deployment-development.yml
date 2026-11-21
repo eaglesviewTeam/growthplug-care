@@ -1,0 +1,64 @@
+name: "Deployment | Development"
+
+# One hub for every development deploy: the API goes to Render, the apps to Firebase Hosting.
+# Run it on the 'develop' branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_api:
+        description: 'Deploy API (Render)'
+        type: boolean
+        default: true
+      deploy_tenant:
+        description: 'Deploy Tenant app (Firebase)'
+        type: boolean
+        default: true
+      deploy_admin:
+        description: 'Deploy Admin app (Firebase)'
+        type: boolean
+        default: true
+
+jobs:
+  branch-check:
+    name: Safety Check | DEVELOPMENT
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Branch
+        run: |
+          if [ "${{ github.ref_name }}" != "develop" ]; then
+            echo "::error title=WRONG BRANCH::The Development hub must run on 'develop'. You selected '${{ github.ref_name }}'."
+            exit 1
+          fi
+
+  validate:
+    needs: [branch-check]
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    secrets: inherit
+
+  # Render builds the latest commit on develop and runs migrations in its build step.
+  api-deploy:
+    needs: [validate]
+    if: inputs.deploy_api
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-render.yml@main
+    with:
+      environment: development
+    secrets: inherit
+
+  tenant-deploy:
+    needs: [validate]
+    if: inputs.deploy_tenant
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    with:
+      environment: development
+      app_name: tenant
+    secrets: inherit
+
+  admin-deploy:
+    needs: [validate]
+    if: inputs.deploy_admin
+    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    with:
+      environment: development
+      app_name: admin
+    secrets: inherit

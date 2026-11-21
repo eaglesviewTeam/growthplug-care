@@ -1,0 +1,194 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import type { Readable } from 'stream';
+import { PrismaService } from '@growthplug-care/db';
+import { VERIFICATION_STATUSES, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { AccessService } from '../access/access.service';
+import { AuditService } from '../audit/audit.service';
+import { Pagination } from '../common/dto/pagination.dto';
+import { CreatorHelper } from '../common/helpers/creator.helper';
+import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
+import { STORAGE_PROVIDER, type StorageProvider } from '../storage/interfaces/storage-provider.interface';
+import { ALLOWED_EVIDENCE_TYPES, MAX_UPLOAD_BYTES } from './constants/evidence.constants';
+import { ListEvidenceDto, UploadEvidenceDto, VerifyEvidenceDto } from './dto/evidence.dto';
+
+export interface UploadedFileInput {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
+
+/** The single place files are stored and retrieved, so every module shares the same security checks. */
+@Injectable()
+export class EvidenceService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+    private readonly audit: AuditService,
+    @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+  ) {}
+
+  async upload(user: RequestUser, file: UploadedFileInput | undefined, dto: UploadEvidenceDto): Promise<EvidenceView> {
+    if (!file) throw new BadRequestException('Choose a file to upload.');
+    this.assertFileAllowed(file);
+    const careHomeId = await this.resolveHome(user, dto);
+    this.access.assertHome(user, 'evidence:create', careHomeId);
+
+    const key = `${user.organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
+    await this.storage.save(key, file.buffer);
+    const row = await this.prisma.evidence.create({
+      data: {
+        organisationId: user.organisationId,
+        careHomeId,
+        title: dto.title,
+        category: dto.category,
+        description: dto.description,
+        fileName: sanitiseFileName(file.originalname),
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        storageKey: key,
+        linkedEntityType: dto.linkedEntityType,
+        linkedEntityId: dto.linkedEntityId,
+        uploadedById: user.id,
+        evidenceDate: dto.evidenceDate ? new Date(dto.evidenceDate) : null,
+        validFrom: dto.validFrom ? new Date(dto.validFrom) : null,
+        expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
+        createdBy: CreatorHelper.resolve(user),
+      },
+    });
+    await this.audit.record(user, { action: 'evidence.uploaded', entityType: 'Evidence', entityId: row.id, careHomeId });
+    return this.toView(row, new Map([[user.id, user.name]]));
+  }
+
+  async list(user: RequestUser, query: ListEvidenceDto): Promise<Paginated<EvidenceView>> {
+    const where = {
+      ...scopeToOrganisation(user.organisationId),
+      ...this.visibleHomes(user),
+      ...(query.linkedEntityType ? { linkedEntityType: query.linkedEntityType } : {}),
+      ...(query.linkedEntityId ? { linkedEntityId: query.linkedEntityId } : {}),
+      ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
+      ...enumFilter(query.status, VERIFICATION_STATUSES, 'verificationStatus'),
+      ...searchFilter(query.search, ['title', 'fileName', 'category']),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.evidence.findMany({ where, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.limit }),
+      this.prisma.evidence.count({ where }),
+    ]);
+    const names = await this.userNames(rows.flatMap((row) => [row.uploadedById, row.verifiedById]));
+    return Pagination.of(rows.map((row) => this.toView(row, names)), total, query) as unknown as Paginated<EvidenceView>;
+  }
+
+  async download(user: RequestUser, id: string): Promise<{ stream: Readable; fileName: string; mimeType: string }> {
+    const row = await this.requireVisible(user, id);
+    const stream = await this.storage.read(row.storageKey);
+    await this.audit.record(user, { action: 'evidence.downloaded', entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
+    return { stream, fileName: row.fileName, mimeType: row.mimeType };
+  }
+
+  async verify(user: RequestUser, id: string, dto: VerifyEvidenceDto): Promise<EvidenceView> {
+    const row = await this.requireVisible(user, id);
+    this.access.assertHome(user, 'evidence:verify', row.careHomeId);
+    if (row.uploadedById === user.id) throw new ForbiddenException('Evidence must be verified by someone other than the person who uploaded it.');
+    const updated = await this.prisma.evidence.update({
+      where: { id },
+      data: {
+        verificationStatus: dto.status,
+        verifiedById: dto.status === 'PENDING' ? null : user.id,
+        verifiedAt: dto.status === 'PENDING' ? null : new Date(),
+        updatedBy: CreatorHelper.resolve(user),
+      },
+    });
+    await this.audit.record(user, { action: `evidence.${dto.status.toLowerCase()}`, entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
+    return this.toView(updated, await this.userNames([updated.uploadedById, updated.verifiedById]));
+  }
+
+  async remove(user: RequestUser, id: string): Promise<void> {
+    const row = await this.requireVisible(user, id);
+    this.access.assertHome(user, 'evidence:archive', row.careHomeId);
+    await this.prisma.evidence.delete({ where: { id }, data: { deletedBy: CreatorHelper.resolve(user) } } as never);
+    await this.audit.record(user, { action: 'evidence.archived', entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
+  }
+
+  /** Evidence not tied to a home needs organisation-wide view rights. */
+  private visibleHomes(user: RequestUser) {
+    const scope = this.access.scope(user, 'evidence:view');
+    if (scope.all) return {};
+    return { careHomeId: { in: scope.homeIds } };
+  }
+
+  private async requireVisible(user: RequestUser, id: string) {
+    const row = await this.prisma.evidence.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.visibleHomes(user) } });
+    if (!row) throw new NotFoundException('Evidence not found.');
+    return row;
+  }
+
+  /** A linked record decides the home, so a file cannot be filed under a home the record does not belong to. */
+  private async resolveHome(user: RequestUser, dto: UploadEvidenceDto): Promise<string | null> {
+    if (dto.linkedEntityType === 'ComplianceAssignment') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const assignment = await this.prisma.complianceAssignment.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!assignment) throw new NotFoundException('The linked record was not found.');
+      return assignment.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Audit') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const audit = await this.prisma.audit.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!audit) throw new NotFoundException('The linked record was not found.');
+      return audit.careHomeId;
+    }
+    if (dto.linkedEntityType === 'CorrectiveAction') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const action = await this.prisma.correctiveAction.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!action) throw new NotFoundException('The linked record was not found.');
+      return action.careHomeId;
+    }
+    if (dto.linkedEntityType) throw new BadRequestException('Evidence cannot be attached to that kind of record.');
+    if (dto.careHomeId && !(await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.careHomeId }) }))) {
+      throw new BadRequestException('That care home does not exist.');
+    }
+    return dto.careHomeId ?? null;
+  }
+
+  private assertFileAllowed(file: UploadedFileInput) {
+    const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
+    if (!ALLOWED_EVIDENCE_TYPES[file.mimetype]?.includes(extension)) {
+      throw new BadRequestException('That file type is not allowed. Use PDF, Word, Excel, CSV, text or an image.');
+    }
+    if (file.size > MAX_UPLOAD_BYTES) throw new BadRequestException(`Files can be up to ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`);
+  }
+
+  private async userNames(ids: Array<string | null>): Promise<Map<string, string>> {
+    const unique = [...new Set(ids.filter((id): id is string => !!id))];
+    const users = await this.prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, displayName: true } });
+    return new Map(users.map((entry) => [entry.id, entry.displayName]));
+  }
+
+  private toView(row: any, names: Map<string, string>): EvidenceView {
+    return {
+      id: row.id,
+      careHomeId: row.careHomeId,
+      title: row.title,
+      category: row.category,
+      description: row.description,
+      fileName: row.fileName,
+      mimeType: row.mimeType,
+      sizeBytes: row.sizeBytes,
+      linkedEntityType: row.linkedEntityType,
+      linkedEntityId: row.linkedEntityId,
+      uploadedById: row.uploadedById,
+      uploadedByName: names.get(row.uploadedById) ?? null,
+      evidenceDate: row.evidenceDate?.toISOString() ?? null,
+      validFrom: row.validFrom?.toISOString() ?? null,
+      expiryDate: row.expiryDate?.toISOString() ?? null,
+      verificationStatus: row.verificationStatus,
+      verifiedByName: row.verifiedById ? (names.get(row.verifiedById) ?? null) : null,
+      verifiedAt: row.verifiedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+}
+
+function sanitiseFileName(name: string): string {
+  return name.replace(/[^\w.\- ()]/g, '_').slice(-120);
+}

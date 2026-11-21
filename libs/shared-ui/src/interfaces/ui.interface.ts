@@ -1,0 +1,148 @@
+import type { ReactNode } from 'react';
+
+export type Tone = 'g' | 'a' | 'r' | 'b' | 'n';
+
+export interface StatusBadgeProps {
+  tone: Tone;
+  children: ReactNode;
+}
+
+export interface KpiCardProps {
+  label: string;
+  value: ReactNode;
+  detail?: string;
+  tone?: Exclude<Tone, 'n'>;
+  href?: string;
+  onClick?: () => void;
+}
+
+export interface FieldShellProps {
+  label: string;
+  hint?: string;
+  error?: string;
+  htmlFor: string;
+  children: ReactNode;
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface TextFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: 'text' | 'email' | 'password' | 'date' | 'number' | 'tel';
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  placeholder?: string;
+  autoComplete?: string;
+  maxLength?: number;
+  disabled?: boolean;
+}
+
+export interface SelectFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  disabled?: boolean;
+}
+
+export interface TextAreaFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  maxLength?: number;
+  rows?: number;
+}
+
+export interface CheckboxFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}
+
+export interface SideSliderProps {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export interface TableColumn<Row> {
+  key: string;
+  header: string;
+  render: (row: Row) => ReactNode;
+}
+
+export interface DataTableProps<Row> {
+  columns: TableColumn<Row>[];
+  rows: Row[];
+  loading?: boolean;
+  rowKey: (row: Row) => string;
+  onRowClick?: (row: Row) => void;
+  emptyTitle?: string;
+  emptyHint?: string;
+}
+
+export interface PaginatorProps {
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  limit?: number;
+  onPageChange: (page: number) => void;
+}
+
+export interface ToolbarFilter {
+  key: string;
+  label: string;
+  options: SelectOption[];
+}
+
+export interface ListToolbarProps {
+  values: Record<string, string>;
+  onChange: (values: Record<string, string>) => void;
+  searchPlaceholder?: string;
+  filters?: ToolbarFilter[];
+  children?: ReactNode;
+}
+
+export interface PageHeaderProps {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}
+
+export interface ScoreRingProps {
+  score: number;
+  label?: string;
+}
+
+export interface ToastMessage {
+  id: number;
+  text: string;
+  kind: 'info' | 'error';
+}

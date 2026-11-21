@@ -1,0 +1,246 @@
+import 'reflect-metadata';
+import * as dotenv from 'dotenv';
+import * as bcrypt from 'bcrypt';
+import { SYSTEM_ROLES } from '@growthplug-care/shared-types';
+import { PrismaClient } from './generated-client';
+import { seedProduction } from './production-seed';
+import { DEMO_PASSWORD, DEMO_ADMIN, DEMO_DEPARTMENTS, DEMO_HOMES, DEMO_AUDIT_TEMPLATE, DEMO_CORRECTIVE_ACTIONS, DEMO_REGIONS, DEMO_REQUIREMENTS, DEMO_STAFF_TASKS, DEMO_USERS } from './seeds/demo-data.constants';
+
+dotenv.config();
+
+const DAY = 86_400_000;
+const daysFromNow = (days: number) => new Date(new Date().setUTCHours(0, 0, 0, 0) + days * DAY);
+
+/** Local demo data modelled on the mockup. Refuses to run against anything but localhost. */
+async function seedDemo(prisma: PrismaClient): Promise<void> {
+  const url = process.env['DATABASE_URL'] ?? '';
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database.');
+
+  await seedProduction(prisma);
+  const adminEmail = DEMO_ADMIN.email;
+  if (!(await prisma.platformAdmin.findUnique({ where: { email: adminEmail } }))) {
+    await prisma.platformAdmin.create({ data: { email: adminEmail, name: DEMO_ADMIN.name, passwordHash: await bcrypt.hash(DEMO_ADMIN.password, 12) } });
+  }
+
+  const legalName = 'Zion Care Ltd';
+  const existing = await prisma.organisation.findFirst({ where: { legalName } });
+  if (existing) {
+    console.log('Demo organisation already exists — leaving it as it is.');
+    return printLogins();
+  }
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+
+  const organisation = await prisma.organisation.create({
+    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL' },
+  });
+  const organisationId = organisation.id;
+
+  const roles = new Map<string, string>();
+  for (const definition of SYSTEM_ROLES) {
+    const role = await prisma.role.create({ data: { organisationId, key: definition.key, name: definition.name, description: definition.description, isSystem: true, permissions: definition.permissions } });
+    roles.set(definition.key, role.id);
+  }
+  await prisma.department.createMany({ data: DEMO_DEPARTMENTS.map((department) => ({ ...department, organisationId })) });
+
+  const categoryNames = [...new Set(DEMO_REQUIREMENTS.map((requirement) => requirement.category))];
+  const categories = new Map<string, string>();
+  for (const name of categoryNames) categories.set(name, (await prisma.complianceCategory.create({ data: { organisationId, name } })).id);
+
+  const regions = new Map<string, string>();
+  for (const region of DEMO_REGIONS) regions.set(region.code, (await prisma.region.create({ data: { organisationId, ...region } })).id);
+
+  const homes = new Map<string, string>();
+  for (const home of DEMO_HOMES) {
+    const { regionCode, managerKey: _managerKey, ...fields } = home;
+    homes.set(home.code, (await prisma.careHome.create({ data: { organisationId, regionId: regions.get(regionCode), registrationStatus: 'REGISTERED', ...fields } })).id);
+  }
+
+  const users = new Map<string, string>();
+  for (const person of DEMO_USERS) {
+    const user = await prisma.user.create({
+      data: {
+        organisationId,
+        firstName: person.firstName,
+        lastName: person.lastName,
+        displayName: `${person.firstName} ${person.lastName}`,
+        email: person.email,
+        jobTitle: person.jobTitle,
+        passwordHash,
+        accountStatus: 'ACTIVE',
+        activatedAt: new Date(),
+        assignments: {
+          create: person.assignments.map((assignment) => ({
+            organisationId,
+            roleId: roles.get(assignment.role),
+            scopeType: assignment.scope,
+            regionId: assignment.scope === 'REGION' ? regions.get(assignment.target) : null,
+            careHomeId: assignment.scope === 'CARE_HOME' ? homes.get(assignment.target) : null,
+          })),
+        },
+      },
+    });
+    users.set(person.key, user.id);
+  }
+  for (const home of DEMO_HOMES) {
+    if (home.managerKey) await prisma.careHome.update({ where: { id: homes.get(home.code) }, data: { homeManagerId: users.get(home.managerKey) } });
+  }
+
+  // Requirements, with a first approved review where the home has been assessed.
+  let reference = 0;
+  let taskNumber = 0;
+  for (const requirement of DEMO_REQUIREMENTS) {
+    reference++;
+    const created = await prisma.complianceRequirement.create({
+      data: {
+        organisationId,
+        reference: `COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
+        title: requirement.title,
+        categoryId: categories.get(requirement.category),
+        description: requirement.description,
+        source: requirement.source,
+        sourceReference: requirement.sourceReference,
+        applicability: 'ORGANISATION',
+        frequency: requirement.frequency,
+        effectiveDate: daysFromNow(-120),
+        evidenceRequired: requirement.evidenceRequired,
+        riskLevel: requirement.riskLevel,
+        ownerId: users.get('compliance'),
+      },
+    });
+    for (const [index, home] of DEMO_HOMES.entries()) {
+      const outcome = requirement.outcomes[index];
+      const ownerId = users.get(home.managerKey ?? 'compliance');
+      const homeId = homes.get(home.code);
+      const assignment = await prisma.complianceAssignment.create({
+        data: {
+          organisationId,
+          requirementId: created.id,
+          careHomeId: homeId,
+          ownerId,
+          status: outcome.status,
+          lastReviewedAt: outcome.status === 'NOT_ASSESSED' ? null : daysFromNow(-20),
+          nextReviewDate: daysFromNow(outcome.dueInDays),
+        },
+      });
+      if (outcome.status !== 'NOT_ASSESSED') {
+        await prisma.complianceReview.create({
+          data: {
+            organisationId,
+            assignmentId: assignment.id,
+            requirementId: created.id,
+            careHomeId: homeId,
+            reviewDate: daysFromNow(-20),
+            reviewPeriod: 'Previous cycle',
+            reviewerId: ownerId,
+            previousStatus: 'NOT_ASSESSED',
+            newStatus: outcome.status,
+            comments: outcome.comment ?? 'Reviewed on site; records checked.',
+            approvalStatus: 'APPROVED',
+            approvedById: users.get('compliance'),
+            approvedAt: daysFromNow(-19),
+          },
+        });
+      }
+      taskNumber++;
+      await prisma.task.create({
+        data: {
+          organisationId,
+          careHomeId: homeId,
+          reference: `TASK-${new Date().getUTCFullYear()}-${String(taskNumber).padStart(4, '0')}`,
+          type: 'COMPLIANCE_REVIEW',
+          title: `Review: ${requirement.title}`,
+          description: `Compliance requirement COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
+          assigneeId: ownerId,
+          dueDate: daysFromNow(outcome.dueInDays),
+          sourceType: 'ComplianceAssignment',
+          sourceId: assignment.id,
+        },
+      });
+    }
+  }
+  for (const task of DEMO_STAFF_TASKS) {
+    taskNumber++;
+    await prisma.task.create({
+      data: {
+        organisationId,
+        careHomeId: homes.get('OAK'),
+        reference: `TASK-${new Date().getUTCFullYear()}-${String(taskNumber).padStart(4, '0')}`,
+        type: 'GENERAL',
+        title: task.title,
+        description: task.description,
+        assigneeId: users.get('priya'),
+        dueDate: daysFromNow(task.dueInDays),
+        createdBy: { id: users.get('oakfield'), name: 'David Okafor' },
+      },
+    });
+  }
+  const year = new Date().getUTCFullYear();
+  const template = await prisma.auditTemplate.create({
+    data: { organisationId, code: `TPL-${year}-0001`, name: DEMO_AUDIT_TEMPLATE.name, category: DEMO_AUDIT_TEMPLATE.category, passMark: DEMO_AUDIT_TEMPLATE.passMark, status: 'PUBLISHED', publishedAt: new Date(), publishedById: users.get('compliance') },
+  });
+  const questionIds: string[] = [];
+  for (const [sectionIndex, section] of DEMO_AUDIT_TEMPLATE.sections.entries()) {
+    const created = await prisma.auditSection.create({ data: { templateId: template.id, title: section.title, sortOrder: sectionIndex } });
+    for (const [index, question] of section.questions.entries()) {
+      const condition = (question as { visibleWhen?: { questionNumber: number; value: string } }).visibleWhen;
+      const row = await prisma.auditQuestion.create({
+        data: {
+          templateId: template.id, sectionId: created.id, text: question.text, answerType: question.answerType as never, weight: question.weight,
+          isCritical: (question as { isCritical?: boolean }).isCritical ?? false, required: (question as { required?: boolean }).required ?? true,
+          evidenceRequired: (question as { evidenceRequired?: boolean }).evidenceRequired ?? false, options: (question as { options?: object }).options ?? undefined, sortOrder: index,
+          // An earlier question is referred to by its position in the whole template (1 = first).
+          visibleWhenQuestionId: condition ? questionIds[condition.questionNumber - 1] : undefined, visibleWhenValue: condition?.value,
+        },
+      });
+      questionIds.push(row.id);
+    }
+  }
+  const auditPlans = [{ home: 'OAK', start: 0, due: 5 }, { home: 'ELM', start: -10, due: -3 }, { home: 'WIL', start: 7, due: 14 }];
+  for (const [index, plan] of auditPlans.entries()) {
+    await prisma.audit.create({
+      data: { organisationId, reference: `AUD-${year}-${String(index + 1).padStart(4, '0')}`, title: DEMO_AUDIT_TEMPLATE.name, templateId: template.id, careHomeId: homes.get(plan.home), auditorId: users.get('auditor'), scheduledDate: daysFromNow(plan.start), dueDate: daysFromNow(plan.due), frequency: 'MONTHLY', priority: 'HIGH' },
+    });
+  }
+  const actionStart = daysFromNow(0);
+  for (const [index, plan] of DEMO_CORRECTIVE_ACTIONS.entries()) {
+    const ownerId = plan.owner ? users.get(plan.owner) : null;
+    const action = await prisma.correctiveAction.create({
+      data: {
+        organisationId, careHomeId: homes.get(plan.home), reference: `ACT-${year}-${String(index + 1).padStart(4, '0')}`, title: plan.title, description: plan.description,
+        sourceType: 'MANUAL', priority: plan.priority, riskLevel: plan.priority, ownerId, managerId: users.get(plan.manager), raisedAt: new Date(actionStart.getTime() - 5 * DAY),
+        dueDate: daysFromNow(plan.dueInDays), actionPlan: plan.plan ?? undefined, verificationRequirements: plan.verify ?? undefined, progress: plan.progress, status: plan.status,
+        submittedAt: plan.status === 'SUBMITTED' ? new Date() : undefined, createdBy: { id: users.get('compliance'), name: 'Kemi Brown' },
+      },
+    });
+    if (ownerId && plan.status !== 'SUBMITTED') {
+      taskNumber++;
+      await prisma.task.create({
+        data: { organisationId, careHomeId: action.careHomeId, reference: `TASK-${year}-${String(taskNumber).padStart(4, '0')}`, type: 'CORRECTIVE_ACTION', title: `Action: ${plan.title}`, description: action.reference, assigneeId: ownerId, dueDate: action.dueDate, sourceType: 'CorrectiveAction', sourceId: action.id },
+      });
+    }
+  }
+  await prisma.referenceSequence.createMany({
+    data: [
+      { organisationId, prefix: 'COMP', year, lastValue: reference },
+      { organisationId, prefix: 'TASK', year, lastValue: taskNumber },
+      { organisationId, prefix: 'TPL', year, lastValue: 1 },
+      { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length },
+      { organisationId, prefix: 'ACT', year, lastValue: DEMO_CORRECTIVE_ACTIONS.length },
+    ],
+  });
+  printLogins();
+}
+
+function printLogins() {
+  console.log('\nDemo logins (password for all organisation users: ' + DEMO_PASSWORD + ')');
+  for (const person of DEMO_USERS) console.log(`  ${person.email.padEnd(30)} ${person.jobTitle}`);
+  console.log(`\nPlatform admin: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password}\n`);
+}
+
+const prisma = new PrismaClient();
+seedDemo(prisma)
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());
