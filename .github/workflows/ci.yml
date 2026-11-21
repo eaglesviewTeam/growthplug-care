@@ -8,5 +8,5 @@ on:
 
 jobs:
   validate:
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
     secrets: inherit

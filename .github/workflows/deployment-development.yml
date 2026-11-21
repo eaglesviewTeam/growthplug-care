@@ -33,14 +33,14 @@ jobs:
 
   validate:
     needs: [branch-check]
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
     secrets: inherit
 
   # Render builds the latest commit on develop and runs migrations in its build step.
   api-deploy:
     needs: [validate]
     if: inputs.deploy_api
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-render.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-render.yml@main
     with:
       environment: development
     secrets: inherit
@@ -48,7 +48,7 @@ jobs:
   tenant-deploy:
     needs: [validate]
     if: inputs.deploy_tenant
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: development
       app_name: tenant
@@ -57,7 +57,7 @@ jobs:
   admin-deploy:
     needs: [validate]
     if: inputs.deploy_admin
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: development
       app_name: admin

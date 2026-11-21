@@ -36,13 +36,13 @@ jobs:
 
   validate:
     needs: [branch-check]
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/ci-validate.yml@main
     secrets: inherit
 
   api-deploy:
     needs: [validate]
     if: inputs.deploy_api
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-cloudrun.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-cloudrun.yml@main
     with:
       environment: production
       cloud_run_service_name: growthplug-care-api
@@ -52,7 +52,7 @@ jobs:
   tenant-deploy:
     needs: [validate]
     if: inputs.deploy_tenant
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: production
       app_name: tenant
@@ -62,7 +62,7 @@ jobs:
   admin-deploy:
     needs: [validate]
     if: inputs.deploy_admin
-    uses: GrowthPlugTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: production
       app_name: admin
