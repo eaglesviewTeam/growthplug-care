@@ -40,7 +40,7 @@ jobs:
   api-deploy:
     needs: [validate]
     if: inputs.deploy_api
-    uses: eaglesviewTeam/eaglesview360-infra/.github/workflows/deploy-render.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-render.yml@main
     with:
       environment: development
     secrets: inherit
@@ -48,7 +48,7 @@ jobs:
   tenant-deploy:
     needs: [validate]
     if: inputs.deploy_tenant
-    uses: eaglesviewTeam/eaglesview360-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: development
       app_name: tenant
@@ -57,7 +57,7 @@ jobs:
   admin-deploy:
     needs: [validate]
     if: inputs.deploy_admin
-    uses: eaglesviewTeam/eaglesview360-infra/.github/workflows/deploy-firebase.yml@main
+    uses: eaglesviewTeam/growthplug-care-infra/.github/workflows/deploy-firebase.yml@main
     with:
       environment: development
       app_name: admin
