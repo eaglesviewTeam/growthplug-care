@@ -96,5 +96,5 @@ See `skills/` for how to work in this repo.
 
 Development API on Render, production API on Cloud Run, both apps on Firebase Hosting. The workflows in
 `.github/workflows` call the reusable ones in the sibling `growthplug-care-infra` repo; start with its
-`docs/SETUP_CHECKLIST.md`. Uploads use a private GCS bucket (`STORAGE_PROVIDER=gcs`) wherever the API runs
-without a persistent disk, and the daily sweep is triggered over HTTP (`INTERNAL_CRON=false`).
+`docs/SETUP_CHECKLIST.md`. Uploads use private Cloudinary assets on the Render dev API (`STORAGE_PROVIDER=cloudinary`) and a private GCS
+bucket (`STORAGE_PROVIDER=gcs`) on Cloud Run, since neither has a persistent disk, and the daily sweep is triggered over HTTP (`INTERNAL_CRON=false`).
