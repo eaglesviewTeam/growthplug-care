@@ -250,7 +250,7 @@
 .carePanel .eyebrow { margin-bottom: .55rem; }
 .carePanel h2 { margin-bottom: .55rem; font-size: clamp(1.65rem, 3vw, 2.5rem); }
 .carePanel > div > p:last-child { max-width: 700px; font-size: .98rem; }
-.carePulse { width: 76px; height: 76px; color: var(--primary); opacity: .68; animation: carePulse 3s ease-in-out infinite; }
+.careArt { width: clamp(200px, 26vw, 320px); }
 
 .signInSection { padding: 1.8rem 0 clamp(4rem, 7vw, 5.5rem); }
 .signInPanel {
@@ -266,13 +266,25 @@
 .signInPanel .eyebrow { color: var(--primary); }
 .signInPanel h2 { max-width: 650px; margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.75rem); }
 .signInPanel .primaryButton { flex: 0 0 auto; color: var(--primary-ink); background: var(--primary); }
-.footer { padding: 1.3rem 0; border-top: 1px solid var(--border); background: var(--surface); }
-.footerRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.footerBrand { font-weight: 800; letter-spacing: -.03em; }
-.footerRow > span { color: var(--muted); font-size: .86rem; }
-.footerLink { text-decoration: none; }
+.previewFigure { margin: 2.6rem 0 0; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: 26px; background: linear-gradient(135deg, var(--primary-soft), var(--surface)); }
+.previewFigure > svg { max-width: 860px; margin: 0 auto; filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--text) 10%, transparent)); }
+.previewFigure figcaption { margin-top: 1rem; color: var(--muted); font-size: .92rem; text-align: center; }
+.workflowArt { max-width: 420px; margin-top: 2rem; }
 
-@keyframes carePulse { 0%, 100% { transform: scale(1); opacity: .58; } 50% { transform: scale(1.08); opacity: .86; } }
+.footer { border-top: 1px solid var(--border); background: var(--surface); }
+.footerGrid { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: clamp(1.5rem, 5vw, 4rem); padding: clamp(2.2rem, 5vw, 3.5rem) 0; }
+.footerBrand { font-weight: 800; letter-spacing: -.03em; }
+.footerAbout p { max-width: 360px; margin: .9rem 0 0; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+.footerColumn { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; }
+.footerColumn h3 { margin: 0 0 .35rem; color: var(--text); font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.footerColumn a { color: var(--muted); font-size: .92rem; text-decoration: none; }
+.footerColumn a:hover { color: var(--primary); }
+.footerColumn span { max-width: 260px; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+.footerBase { border-top: 1px solid var(--border); }
+.footerBaseRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; color: var(--muted); font-size: .84rem; }
+.footerBaseRow a { color: var(--muted); text-decoration: none; }
+.footerBaseRow a:hover { color: var(--primary); }
+
 
 @media (max-width: 850px) {
   .desktopNav { gap: 1rem; }
@@ -289,9 +301,10 @@
   .capabilityCard { min-height: 0; }
   .carePanel { grid-template-columns: 46px minmax(0, 1fr); gap: .9rem; }
   .careIcon { width: 46px; height: 46px; }
-  .carePulse { display: none; }
+  .careArt { display: none; }
   .signInPanel { align-items: flex-start; flex-direction: column; }
-  .footerRow { align-items: flex-start; flex-direction: column; }
+  .footerGrid { grid-template-columns: 1fr; gap: 1.8rem; }
+  .footerBaseRow { align-items: flex-start; flex-direction: column; gap: .4rem; }
 }
 
 @media (max-width: 380px) {
@@ -303,5 +316,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .navButton, .primaryButton, .secondaryButton, .capabilityCard { transition: none; }
-  .carePulse { animation: none; }
 }

@@ -9,6 +9,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { CareHero } from '../overview/CareHero';
+import { AuditEvidenceArt, HomesNetworkArt, ProductPreviewArt } from './LandingArt';
 import styles from './CareLandingPage.module.css';
 
 export function CareLandingPage() {
@@ -97,6 +98,11 @@ export function CareLandingPage() {
                 <p>Bring homes, teams, roles and activity into one view for day-to-day oversight.</p>
               </article>
             </div>
+
+            <figure className={styles.previewFigure}>
+              <ProductPreviewArt />
+              <figcaption>One overview for the whole group: scores, homes and open actions, kept up to date.</figcaption>
+            </figure>
           </div>
         </section>
 
@@ -106,6 +112,7 @@ export function CareLandingPage() {
               <p className={styles.eyebrow}>A clearer daily rhythm</p>
               <h2>Know what is happening. Know who is on it.</h2>
               <p>Keep each step connected, from the first check through to follow-up and review.</p>
+              <div className={styles.workflowArt}><AuditEvidenceArt /></div>
             </div>
             <ol className={styles.steps}>
               <li>
@@ -132,7 +139,7 @@ export function CareLandingPage() {
               <h2>Care stays human. Oversight stays connected.</h2>
               <p>Support person-centred care with clearer checks and follow-through, while keeping teams focused on the people who matter.</p>
             </div>
-            <HeartPulse className={styles.carePulse} aria-hidden="true" />
+            <div className={styles.careArt}><HomesNetworkArt /></div>
           </div>
         </section>
 
@@ -148,10 +155,35 @@ export function CareLandingPage() {
       </main>
 
       <footer className={styles.footer}>
-        <div className={styles.shell + ' ' + styles.footerRow}>
-          <Link href="/" className={styles.footerBrand}>GrowthPlug Care</Link>
-          <span>Every operation. Every standard. Every day.</span>
-          <Link href="/login/" className={styles.footerLink}>Sign in</Link>
+        <div className={styles.shell + ' ' + styles.footerGrid}>
+          <div className={styles.footerAbout}>
+            <Link href="/" className={styles.footerBrand}>
+              <span className={styles.brandMark} aria-hidden="true"><HeartPulse /></span>
+              GrowthPlug Care
+            </Link>
+            <p>Every operation. Every standard. Every day.</p>
+            <p>Compliance and governance for care groups, with the people who give care at the centre.</p>
+          </div>
+
+          <nav className={styles.footerColumn} aria-label="Platform">
+            <h3>Platform</h3>
+            <a href="#platform">What it does</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#care-first">Care first</a>
+          </nav>
+
+          <nav className={styles.footerColumn} aria-label="Account">
+            <h3>Your account</h3>
+            <Link href="/login/">Sign in</Link>
+            <Link href="/forgot-password/">Forgot your password?</Link>
+            <span>New here? Your organisation administrator will send you an invitation.</span>
+          </nav>
+        </div>
+        <div className={styles.footerBase}>
+          <div className={styles.shell + ' ' + styles.footerBaseRow}>
+            <span>© {new Date().getFullYear()} GrowthPlug Care. All rights reserved.</span>
+            <a href="#top">Back to top ↑</a>
+          </div>
         </div>
       </footer>
     </div>
