@@ -61,15 +61,13 @@ services:
       - key: INTERNAL_CRON
         value: false
 
-      # ── Files: a private Google Cloud Storage bucket (Render has no persistent disk)
+      # ── Files: Cloudinary (Render has no persistent disk). Assets are private/authenticated.
       - key: STORAGE_PROVIDER
-        value: gcs
-      - key: GCS_BUCKET
-        sync: false
-      - key: GCS_CREDENTIALS_JSON
-        sync: false # Service account key JSON, or its base64
+        value: cloudinary
+      - key: CLOUDINARY_URL
+        sync: false # cloudinary://<api_key>:<api_secret>@<cloud_name>
       - key: MAX_UPLOAD_MB
-        value: 15
+        value: 10 # Cloudinary free plan caps raw files at 10 MB
 
       # ── Email (SMTP) ──────────────────────────────────────────────────────
       - key: SMTP_HOST
