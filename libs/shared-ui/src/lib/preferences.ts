@@ -28,9 +28,7 @@ export function applyStoredPreferences(): void {
 }
 
 export function cycleTheme(): ThemePreference {
-  const current = document.documentElement.dataset['theme'];
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const next: ThemePreference = (current ?? (prefersDark ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark';
+  const next: ThemePreference = document.documentElement.dataset['theme'] === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset['theme'] = next;
   write(THEME_KEY, next);
   return next;

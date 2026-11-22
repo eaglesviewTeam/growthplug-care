@@ -63,6 +63,8 @@
 .brandText strong { display: block; font-size: 1rem; letter-spacing: -.03em; }
 .brandText small { display: block; margin-top: .05rem; color: var(--muted); font-size: .72rem; }
 
+.headerActions { display: flex; align-items: center; gap: 1rem; }
+.themeSlot { display: flex; }
 .desktopNav {
   display: flex;
   align-items: center;

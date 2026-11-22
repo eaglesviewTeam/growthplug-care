@@ -28,30 +28,7 @@
   --font-size: 15px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #12201e;
-    --surface: #1a2b28;
-    --text: #e8f0ee;
-    --muted: #9bb0ab;
-    --border: #2b403c;
-    --primary: #52c9a8;
-    --primary-soft: #1e3d36;
-    --primary-ink: #07201a;
-    --accent: #f39a73;
-    --green: #52c9a8;
-    --green-soft: #17382f;
-    --amber: #e6b04c;
-    --amber-soft: #3a3015;
-    --red: #ef8a78;
-    --red-soft: #40221d;
-    --blue: #7fb0f0;
-    --blue-soft: #1a2f4a;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  }
-}
-
+/* Light is the default for everyone; dark applies only when the person chooses it. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #12201e;

@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
+import { ThemeButton } from '@growthplug-care/shared-ui';
 import { CareHero } from '../overview/CareHero';
 import { AuditEvidenceArt, HomesNetworkArt, ProductPreviewArt } from './LandingArt';
 import styles from './CareLandingPage.module.css';
@@ -27,22 +28,26 @@ export function CareLandingPage() {
             </span>
           </Link>
 
-          <nav className={styles.desktopNav} aria-label="Main navigation">
-            <a href="#platform">Platform</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#care-first">Care first</a>
-            <Link href="/login/" className={styles.navButton}>Sign in <ArrowRight aria-hidden="true" /></Link>
-          </nav>
-
-          <details className={styles.mobileNav}>
-            <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
-            <nav aria-label="Mobile navigation">
+          <div className={styles.headerActions}>
+            <nav className={styles.desktopNav} aria-label="Main navigation">
               <a href="#platform">Platform</a>
               <a href="#how-it-works">How it works</a>
               <a href="#care-first">Care first</a>
-              <Link href="/login/">Sign in</Link>
+              <Link href="/login/" className={styles.navButton}>Sign in <ArrowRight aria-hidden="true" /></Link>
             </nav>
-          </details>
+
+            <div className={styles.themeSlot}><ThemeButton /></div>
+
+            <details className={styles.mobileNav}>
+              <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
+              <nav aria-label="Mobile navigation">
+                <a href="#platform">Platform</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="#care-first">Care first</a>
+                <Link href="/login/">Sign in</Link>
+              </nav>
+            </details>
+          </div>
         </div>
       </header>
 
