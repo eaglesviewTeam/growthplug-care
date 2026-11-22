@@ -3,6 +3,11 @@ import {
   ArrowRight,
   Check,
   ClipboardCheck,
+  FileText,
+  ListChecks,
+  Paperclip,
+  PenLine,
+  Star,
   HeartPulse,
   Menu,
   ShieldCheck,
@@ -117,7 +122,6 @@ export function CareLandingPage() {
               <p className={styles.eyebrow}>A clearer daily rhythm</p>
               <h2>Know what is happening. Know who is on it.</h2>
               <p>Keep each step connected, from the first check through to follow-up and review.</p>
-              <div className={styles.workflowArt}><AuditEvidenceArt /></div>
             </div>
             <ol className={styles.steps}>
               <li>
@@ -133,6 +137,36 @@ export function CareLandingPage() {
                 <div><h3>Resolve and learn</h3><p>Assign actions, review progress and keep a clear record of what changed.</p></div>
               </li>
             </ol>
+          </div>
+
+          <div className={styles.shell + ' ' + styles.captureRow}>
+            <div className={styles.captureArt}><AuditEvidenceArt /></div>
+            <div className={styles.captureCopy}>
+              <p className={styles.eyebrow}>Every review, fully recorded</p>
+              <h3>Everything a review needs, in one place.</h3>
+              <ul className={styles.captureList}>
+                <li>
+                  <span className={styles.captureIcon}><Star aria-hidden="true" /></span>
+                  <div><strong>Clear ratings and answers</strong><p>Scores, yes or no checks and notes, with questions that only appear when they matter.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><Paperclip aria-hidden="true" /></span>
+                  <div><strong>Evidence attached</strong><p>Photos and documents sit beside the finding they support.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><PenLine aria-hidden="true" /></span>
+                  <div><strong>Signed off</strong><p>A signature records who completed and who approved each review.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><ListChecks aria-hidden="true" /></span>
+                  <div><strong>Actions raised automatically</strong><p>Findings become actions with an owner and a due date.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><FileText aria-hidden="true" /></span>
+                  <div><strong>A report ready to share</strong><p>Download a PDF of any completed audit for inspections and meetings.</p></div>
+                </li>
+              </ul>
+            </div>
           </div>
         </section>
 

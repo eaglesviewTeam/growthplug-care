@@ -271,7 +271,15 @@
 .previewFigure { margin: 2.6rem 0 0; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--border); border-radius: 26px; background: linear-gradient(135deg, var(--primary-soft), var(--surface)); }
 .previewFigure > svg { max-width: 860px; margin: 0 auto; filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--text) 10%, transparent)); }
 .previewFigure figcaption { margin-top: 1rem; color: var(--muted); font-size: .92rem; text-align: center; }
-.workflowArt { max-width: 420px; margin-top: 2rem; }
+.captureRow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; margin-top: clamp(3rem, 6vw, 5rem); }
+.captureArt { max-width: 480px; }
+.captureCopy h3 { margin: 0 0 1.4rem; font-size: clamp(1.5rem, 2.6vw, 2.1rem); letter-spacing: -.035em; line-height: 1.15; }
+.captureList { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+.captureList li { display: grid; grid-template-columns: 42px 1fr; gap: .9rem; align-items: start; }
+.captureIcon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; color: var(--primary); background: var(--primary-soft); }
+.captureIcon svg { width: 20px; height: 20px; }
+.captureList strong { display: block; margin-bottom: .15rem; font-size: 1rem; }
+.captureList p { margin: 0; color: var(--muted); font-size: .94rem; line-height: 1.55; }
 
 .footer { border-top: 1px solid var(--border); background: var(--surface); }
 .footerGrid { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: clamp(1.5rem, 5vw, 4rem); padding: clamp(2.2rem, 5vw, 3.5rem) 0; }
@@ -292,6 +300,8 @@
   .desktopNav { gap: 1rem; }
   .signalRow { flex-wrap: wrap; justify-content: flex-start; padding: 1rem 0; gap: .8rem 1.4rem; }
   .workflowGrid { grid-template-columns: 1fr; gap: 2rem; }
+  .captureRow { grid-template-columns: 1fr; }
+  .captureArt { max-width: 420px; }
 }
 
 @media (max-width: 650px) {
