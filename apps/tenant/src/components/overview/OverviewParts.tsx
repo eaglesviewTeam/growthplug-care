@@ -21,9 +21,6 @@ export function StatusBreakdown({ compliance }: { compliance: NonNullable<Dashbo
           );
         })}
       </div>
-      <p className="note muted small-text" style={{ marginBottom: 0 }}>
-        The score counts compliant requirements out of everything that applies. Anything not yet assessed counts against it, so nothing is hidden.
-      </p>
     </div>
   );
 }
