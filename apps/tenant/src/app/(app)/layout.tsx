@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Sidebar } from '../../components/Sidebar';
 import { Topbar } from '../../components/Topbar';
@@ -10,6 +10,7 @@ import { useCareHomeStore } from '../../store/care-home.store';
 /** Everything behind sign-in: waits for the session, then draws the shell around the page. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { status, profile, hydrate } = useAuthStore();
   const loadHomes = useCareHomeStore((state) => state.loadHomes);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -30,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
       <div className={`scrim ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
-      <div className="main">
+      <div className={'main' + (pathname === '/overview' ? ' overview-main' : '')}>
         <Topbar onMenu={() => setMenuOpen(true)} />
         <main className="content" id="main-content" tabIndex={-1}>{children}</main>
       </div>

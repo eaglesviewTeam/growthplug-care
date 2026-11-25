@@ -61,7 +61,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   return (
     <header className="topbar">
       <button type="button" className="btn burger" onClick={onMenu} aria-label="Open the menu">☰</button>
-      {pathname === '/notifications' ? (
+      {pathname === '/overview' ? (
+        <span className="connection-state"><span aria-hidden="true" />Connected</span>
+      ) : pathname === '/notifications' ? (
         <div className="page-breadcrumb" aria-label="Breadcrumb">
           <Link href="/overview/" aria-label="Overview"><Home aria-hidden="true" size={18} /></Link>
           <span aria-hidden="true">›</span>

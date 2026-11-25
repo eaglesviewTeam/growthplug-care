@@ -1,64 +1,49 @@
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, ClipboardList, House, Hourglass, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CircleAlert, Clock, ShieldCheck, TrendingUp } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { DashboardOverview } from '@growthplug-care/shared-types';
 import { ScoreRing } from '@growthplug-care/shared-ui';
 import styles from './Overview.module.css';
 
 type Compliance = NonNullable<DashboardOverview['compliance']>;
 
-type SummaryItem = {
+type SummaryCard = {
   label: string;
   value: number;
   detail: string;
   href: string;
-  tone: 'amber' | 'blue' | 'red' | 'purple' | 'green';
-  icon: typeof House;
+  tone: 'amber' | 'red' | 'blue';
+  icon: LucideIcon;
 };
 
 export function OverviewSummary({ compliance, audits }: { compliance: Compliance; audits: DashboardOverview['audits'] }) {
   const needsAttention = compliance.breakdown.PARTIALLY_COMPLIANT + compliance.breakdown.NON_COMPLIANT;
-  const items: SummaryItem[] = [
+  const items: SummaryCard[] = [
     {
-      label: 'Needs attention',
+      label: 'Needs Attention',
       value: needsAttention,
-      detail: 'partly or not compliant',
+      detail: 'Require action',
       href: '/compliance/',
-      tone: needsAttention ? 'amber' : 'green',
-      icon: House,
+      tone: 'amber',
+      icon: CircleAlert,
     },
     {
-      label: 'Not assessed yet',
-      value: compliance.breakdown.NOT_ASSESSED,
-      detail: 'no review on record',
-      href: '/compliance/?status=NOT_ASSESSED',
-      tone: 'blue',
-      icon: ClipboardList,
-    },
-    {
-      label: 'Overdue reviews',
+      label: 'Overdue Reviews',
       value: compliance.overdueReviews,
-      detail: 'past their due date',
+      detail: 'Past their due date',
       href: '/compliance/?overdue=true',
-      tone: compliance.overdueReviews ? 'red' : 'green',
-      icon: CalendarDays,
-    },
-    {
-      label: 'Waiting for approval',
-      value: compliance.awaitingApproval,
-      detail: 'submitted reviews',
-      href: '/compliance/?awaitingApproval=true',
-      tone: 'purple',
-      icon: Hourglass,
+      tone: 'red',
+      icon: Clock,
     },
   ];
 
   if (audits) {
     items.push({
-      label: 'Outstanding audits',
+      label: 'Outstanding Audits',
       value: audits.scheduled + audits.inProgress,
-      detail: audits.scheduled + ' not started · ' + audits.inProgress + ' in progress',
+      detail: audits.overdue ? audits.overdue + ' past their due date' : 'Awaiting completion',
       href: '/audits/',
-      tone: 'green',
+      tone: 'blue',
       icon: ShieldCheck,
     });
   }
@@ -67,18 +52,23 @@ export function OverviewSummary({ compliance, audits }: { compliance: Compliance
     <div className={styles.summary}>
       <Link href="/compliance/" className={styles.scoreCard}>
         <ScoreRing score={compliance.score} label="Compliance score" />
-        <h2>Compliance score</h2>
-        <p>{compliance.breakdown.COMPLIANT} of {compliance.applicable} requirements</p>
+        <div className={styles.scoreCopy}>
+          <h2>Compliance Score</h2>
+          <span>{compliance.breakdown.COMPLIANT} of {compliance.applicable} requirements</span>
+          <strong><TrendingUp aria-hidden="true" size={17} /> On track</strong>
+        </div>
       </Link>
       {items.map((item) => {
         const Icon = item.icon;
         return (
           <Link key={item.label} href={item.href} className={styles.summaryCard + ' ' + styles['summary-card-' + item.tone]}>
-            <span className={styles.summaryIcon + ' ' + styles['summary-' + item.tone]}><Icon aria-hidden="true" size={22} /></span>
-            <h2>{item.label}</h2>
-            <strong className={styles.summaryValue + ' ' + styles['value-' + item.tone]}>{item.value}</strong>
-            <span className={styles.summaryDetail}>{item.detail}</span>
-            <span className={styles.summaryAction}>View details <ArrowRight aria-hidden="true" size={15} /></span>
+            <span className={styles.summaryIcon + ' ' + styles['summary-' + item.tone]}><Icon aria-hidden="true" size={33} /></span>
+            <div className={styles.summaryCopy}>
+              <h2>{item.label}</h2>
+              <strong className={styles.summaryValue + ' ' + styles['value-' + item.tone]}>{item.value}</strong>
+              <span className={styles.summaryDetail}>{item.detail}</span>
+            </div>
+            <span className={styles.summaryArrow}><ArrowRight aria-hidden="true" size={18} /></span>
           </Link>
         );
       })}
