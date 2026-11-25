@@ -3,12 +3,19 @@ import {
   ArrowRight,
   Check,
   ClipboardCheck,
+  FileText,
+  ListChecks,
+  Paperclip,
+  PenLine,
+  Star,
   HeartPulse,
   Menu,
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
+import { ThemeButton } from '@growthplug-care/shared-ui';
 import { CareHero } from '../overview/CareHero';
+import { AuditEvidenceArt, HomesNetworkArt, ProductPreviewArt } from './LandingArt';
 import styles from './CareLandingPage.module.css';
 
 export function CareLandingPage() {
@@ -26,22 +33,26 @@ export function CareLandingPage() {
             </span>
           </Link>
 
-          <nav className={styles.desktopNav} aria-label="Main navigation">
-            <a href="#platform">Platform</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#care-first">Care first</a>
-            <Link href="/login/" className={styles.navButton}>Sign in <ArrowRight aria-hidden="true" /></Link>
-          </nav>
-
-          <details className={styles.mobileNav}>
-            <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
-            <nav aria-label="Mobile navigation">
+          <div className={styles.headerActions}>
+            <nav className={styles.desktopNav} aria-label="Main navigation">
               <a href="#platform">Platform</a>
               <a href="#how-it-works">How it works</a>
               <a href="#care-first">Care first</a>
-              <Link href="/login/">Sign in</Link>
+              <Link href="/login/" className={styles.navButton}>Sign in <ArrowRight aria-hidden="true" /></Link>
             </nav>
-          </details>
+
+            <div className={styles.themeSlot}><ThemeButton /></div>
+
+            <details className={styles.mobileNav}>
+              <summary aria-label="Open navigation"><Menu aria-hidden="true" /></summary>
+              <nav aria-label="Mobile navigation">
+                <a href="#platform">Platform</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="#care-first">Care first</a>
+                <Link href="/login/">Sign in</Link>
+              </nav>
+            </details>
+          </div>
         </div>
       </header>
 
@@ -97,6 +108,11 @@ export function CareLandingPage() {
                 <p>Bring homes, teams, roles and activity into one view for day-to-day oversight.</p>
               </article>
             </div>
+
+            <figure className={styles.previewFigure}>
+              <ProductPreviewArt />
+              <figcaption>One overview for the whole group: scores, homes and open actions, kept up to date.</figcaption>
+            </figure>
           </div>
         </section>
 
@@ -122,6 +138,36 @@ export function CareLandingPage() {
               </li>
             </ol>
           </div>
+
+          <div className={styles.shell + ' ' + styles.captureRow}>
+            <div className={styles.captureArt}><AuditEvidenceArt /></div>
+            <div className={styles.captureCopy}>
+              <p className={styles.eyebrow}>Every review, fully recorded</p>
+              <h3>Everything a review needs, in one place.</h3>
+              <ul className={styles.captureList}>
+                <li>
+                  <span className={styles.captureIcon}><Star aria-hidden="true" /></span>
+                  <div><strong>Clear ratings and answers</strong><p>Scores, yes or no checks and notes, with questions that only appear when they matter.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><Paperclip aria-hidden="true" /></span>
+                  <div><strong>Evidence attached</strong><p>Photos and documents sit beside the finding they support.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><PenLine aria-hidden="true" /></span>
+                  <div><strong>Signed off</strong><p>A signature records who completed and who approved each review.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><ListChecks aria-hidden="true" /></span>
+                  <div><strong>Actions raised automatically</strong><p>Findings become actions with an owner and a due date.</p></div>
+                </li>
+                <li>
+                  <span className={styles.captureIcon}><FileText aria-hidden="true" /></span>
+                  <div><strong>A report ready to share</strong><p>Download a PDF of any completed audit for inspections and meetings.</p></div>
+                </li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section className={styles.careSection} id="care-first">
@@ -132,7 +178,7 @@ export function CareLandingPage() {
               <h2>Care stays human. Oversight stays connected.</h2>
               <p>Support person-centred care with clearer checks and follow-through, while keeping teams focused on the people who matter.</p>
             </div>
-            <HeartPulse className={styles.carePulse} aria-hidden="true" />
+            <div className={styles.careArt}><HomesNetworkArt /></div>
           </div>
         </section>
 
@@ -148,10 +194,35 @@ export function CareLandingPage() {
       </main>
 
       <footer className={styles.footer}>
-        <div className={styles.shell + ' ' + styles.footerRow}>
-          <Link href="/" className={styles.footerBrand}>GrowthPlug Care</Link>
-          <span>Every operation. Every standard. Every day.</span>
-          <Link href="/login/" className={styles.footerLink}>Sign in</Link>
+        <div className={styles.shell + ' ' + styles.footerGrid}>
+          <div className={styles.footerAbout}>
+            <Link href="/" className={styles.footerBrand}>
+              <span className={styles.brandMark} aria-hidden="true"><HeartPulse /></span>
+              GrowthPlug Care
+            </Link>
+            <p>Every operation. Every standard. Every day.</p>
+            <p>Compliance and governance for care groups, with the people who give care at the centre.</p>
+          </div>
+
+          <nav className={styles.footerColumn} aria-label="Platform">
+            <h3>Platform</h3>
+            <a href="#platform">What it does</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#care-first">Care first</a>
+          </nav>
+
+          <nav className={styles.footerColumn} aria-label="Account">
+            <h3>Your account</h3>
+            <Link href="/login/">Sign in</Link>
+            <Link href="/forgot-password/">Forgot your password?</Link>
+            <span>New here? Your organisation administrator will send you an invitation.</span>
+          </nav>
+        </div>
+        <div className={styles.footerBase}>
+          <div className={styles.shell + ' ' + styles.footerBaseRow}>
+            <span>© {new Date().getFullYear()} GrowthPlug Care. All rights reserved.</span>
+            <a href="#top">Back to top ↑</a>
+          </div>
         </div>
       </footer>
     </div>

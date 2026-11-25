@@ -1,0 +1,189 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { memoryStorage } from 'multer';
+import type { RequestUser } from '@growthplug-care/shared-types';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { MAX_UPLOAD_BYTES } from '../evidence/constants/evidence.constants';
+import type { UploadedFileInput } from '../evidence/evidence.service';
+import { AddCommentDto } from '../tasks/dto/task.dto';
+import { DocumentAcknowledgementsService } from './document-acknowledgements.service';
+import { DocumentCategoriesService } from './document-categories.service';
+import { DocumentVersionsService } from './document-versions.service';
+import { DocumentsService } from './documents.service';
+import { AddVersionDto, ArchiveDocumentDto, CreateDocumentDto, DecideVersionDto, ListDocumentsDto, ListMyAcknowledgementsDto, RejectVersionDto, SaveCategoryDto, UpdateDocumentDto } from './dto/document.dto';
+
+const upload = () => FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
+
+/** Static routes (categories, my-acknowledgements, stats) come before ":id" so they are never read as an id. */
+@Controller('documents')
+export class DocumentsController {
+  constructor(
+    private readonly documents: DocumentsService,
+    private readonly versions: DocumentVersionsService,
+    private readonly categories: DocumentCategoriesService,
+    private readonly acknowledgements: DocumentAcknowledgementsService,
+  ) {}
+
+  // ── categories ────────────────────────────────────────────────────────────
+  @Get('categories')
+  @RequirePermission('document', 'view')
+  listCategories(@CurrentUser() user: RequestUser) {
+    return this.categories.list(user);
+  }
+
+  @Post('categories')
+  @RequirePermission('document', 'configure', 'organisation')
+  createCategory(@CurrentUser() user: RequestUser, @Body() dto: SaveCategoryDto) {
+    return this.categories.create(user, dto);
+  }
+
+  @Patch('categories/:id')
+  @RequirePermission('document', 'configure', 'organisation')
+  updateCategory(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: SaveCategoryDto) {
+    return this.categories.update(user, id, dto);
+  }
+
+  @Delete('categories/:id')
+  @HttpCode(204)
+  @RequirePermission('document', 'configure', 'organisation')
+  async removeCategory(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    await this.categories.remove(user, id);
+  }
+
+  // ── a person's own acknowledgements: no permission beyond being the recipient ──
+  @Get('my-acknowledgements')
+  mine(@CurrentUser() user: RequestUser, @Query() query: ListMyAcknowledgementsDto) {
+    return this.acknowledgements.mine(user, query);
+  }
+
+  @Post('my-acknowledgements/:id/open')
+  @HttpCode(200)
+  open(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.acknowledgements.open(user, id);
+  }
+
+  @Get('my-acknowledgements/:id/file')
+  async acknowledgementFile(@CurrentUser() user: RequestUser, @Param('id') id: string, @Res() response: Response) {
+    this.send(response, await this.acknowledgements.file(user, id));
+  }
+
+  @Post('my-acknowledgements/:id/acknowledge')
+  @HttpCode(200)
+  acknowledge(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.acknowledgements.acknowledge(user, id);
+  }
+
+  // ── library ───────────────────────────────────────────────────────────────
+  @Get('stats')
+  @RequirePermission('document', 'view')
+  stats(@CurrentUser() user: RequestUser) {
+    return this.documents.stats(user, user.access.allHomeIds.length ? user.access.allHomeIds : Object.keys(user.access.homes));
+  }
+
+  @Get()
+  @RequirePermission('document', 'view')
+  list(@CurrentUser() user: RequestUser, @Query() query: ListDocumentsDto) {
+    return this.documents.list(user, query);
+  }
+
+  @Post()
+  @RequirePermission('document', 'create')
+  @UseInterceptors(upload())
+  create(@CurrentUser() user: RequestUser, @UploadedFile() file: UploadedFileInput, @Body() dto: CreateDocumentDto) {
+    return this.versions.create(user, file, dto);
+  }
+
+  @Get(':id')
+  @RequirePermission('document', 'view')
+  get(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.documents.get(user, id);
+  }
+
+  @Patch(':id')
+  @RequirePermission('document', 'view')
+  update(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateDocumentDto) {
+    return this.documents.update(user, id, dto);
+  }
+
+  @Post(':id/versions')
+  @RequirePermission('document', 'view')
+  @UseInterceptors(upload())
+  addVersion(@CurrentUser() user: RequestUser, @Param('id') id: string, @UploadedFile() file: UploadedFileInput, @Body() dto: AddVersionDto) {
+    return this.versions.addVersion(user, id, file, dto);
+  }
+
+  @Post(':id/versions/:versionId/submit')
+  @HttpCode(200)
+  @RequirePermission('document', 'view')
+  submit(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string) {
+    return this.versions.submit(user, id, versionId);
+  }
+
+  @Post(':id/versions/:versionId/approve')
+  @HttpCode(200)
+  @RequirePermission('document', 'approve')
+  approve(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string, @Body() dto: DecideVersionDto) {
+    return this.versions.approve(user, id, versionId, dto);
+  }
+
+  @Post(':id/versions/:versionId/reject')
+  @HttpCode(200)
+  @RequirePermission('document', 'reject')
+  reject(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string, @Body() dto: RejectVersionDto) {
+    return this.versions.reject(user, id, versionId, dto);
+  }
+
+  @Post(':id/versions/:versionId/publish')
+  @HttpCode(200)
+  @RequirePermission('document', 'publish')
+  publish(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string) {
+    return this.versions.publish(user, id, versionId);
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @RequirePermission('document', 'archive')
+  archive(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: ArchiveDocumentDto) {
+    return this.documents.archive(user, id, dto);
+  }
+
+  @Get(':id/versions/:versionId/download')
+  @RequirePermission('document', 'view')
+  async download(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string, @Res() response: Response) {
+    this.send(response, await this.versions.download(user, id, versionId));
+  }
+
+  @Get(':id/downloads')
+  @RequirePermission('document', 'view')
+  downloads(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.documents.downloads(user, id);
+  }
+
+  @Get(':id/acknowledgements')
+  @RequirePermission('document', 'view')
+  acknowledgementReport(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.acknowledgements.report(user, id);
+  }
+
+  @Get(':id/activity')
+  @RequirePermission('document', 'view')
+  comments(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.documents.comments(user, id);
+  }
+
+  @Post(':id/activity')
+  @RequirePermission('document', 'view')
+  addComment(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: AddCommentDto) {
+    return this.documents.addComment(user, id, dto.body);
+  }
+
+  private send(response: Response, file: { stream: NodeJS.ReadableStream; fileName: string; mimeType: string }) {
+    response.setHeader('Content-Type', file.mimeType);
+    response.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.fileName)}"`);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    file.stream.pipe(response);
+  }
+}

@@ -1,9 +1,11 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
 import { PrismaService } from '@growthplug-care/db';
-import { VERIFICATION_STATUSES, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { VERIFICATION_STATUSES, hasPermission, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
+import { evidenceVisibilityFilter, canReadEvidenceFor, RESTRICTED_EVIDENCE_TYPE } from './helpers/restricted-evidence.helper';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
@@ -27,6 +29,7 @@ export class EvidenceService {
     private readonly access: AccessService,
     private readonly audit: AuditService,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async upload(user: RequestUser, file: UploadedFileInput | undefined, dto: UploadEvidenceDto): Promise<EvidenceView> {
@@ -58,6 +61,8 @@ export class EvidenceService {
       },
     });
     await this.audit.record(user, { action: 'evidence.uploaded', entityType: 'Evidence', entityId: row.id, careHomeId });
+    // Listeners run outside this request (async), so a failure there can never fail the upload.
+    this.events?.emit('evidence.uploaded', { evidenceId: row.id, organisationId: row.organisationId });
     return this.toView(row, new Map([[user.id, user.name]]));
   }
 
@@ -65,6 +70,7 @@ export class EvidenceService {
     const where = {
       ...scopeToOrganisation(user.organisationId),
       ...this.visibleHomes(user),
+      ...evidenceVisibilityFilter((key) => this.access.scope(user, key)),
       ...(query.linkedEntityType ? { linkedEntityType: query.linkedEntityType } : {}),
       ...(query.linkedEntityId ? { linkedEntityId: query.linkedEntityId } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
@@ -75,6 +81,8 @@ export class EvidenceService {
       this.prisma.evidence.findMany({ where, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.limit }),
       this.prisma.evidence.count({ where }),
     ]);
+    if (query.linkedEntityType === RESTRICTED_EVIDENCE_TYPE && query.linkedEntityId) await this.recordSafeguardingAccess(user, query.linkedEntityId, 'EVIDENCE_VIEWED');
+    if (query.linkedEntityType === 'Resident' && query.linkedEntityId) await this.recordResidentAccess(user, query.linkedEntityId, 'EVIDENCE_VIEWED');
     const names = await this.userNames(rows.flatMap((row) => [row.uploadedById, row.verifiedById]));
     return Pagination.of(rows.map((row) => this.toView(row, names)), total, query) as unknown as Paginated<EvidenceView>;
   }
@@ -82,6 +90,8 @@ export class EvidenceService {
   async download(user: RequestUser, id: string): Promise<{ stream: Readable; fileName: string; mimeType: string }> {
     const row = await this.requireVisible(user, id);
     const stream = await this.storage.read(row.storageKey);
+    if (row.linkedEntityType === RESTRICTED_EVIDENCE_TYPE && row.linkedEntityId) await this.recordSafeguardingAccess(user, row.linkedEntityId, 'EVIDENCE_DOWNLOADED');
+    if (row.linkedEntityType === 'Resident' && row.linkedEntityId) await this.recordResidentAccess(user, row.linkedEntityId, 'EVIDENCE_DOWNLOADED');
     await this.audit.record(user, { action: 'evidence.downloaded', entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
     return { stream, fileName: row.fileName, mimeType: row.mimeType };
   }
@@ -110,6 +120,16 @@ export class EvidenceService {
     await this.audit.record(user, { action: 'evidence.archived', entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
   }
 
+  /** Opening or adding a safeguarding file is written to that case's own access history. */
+  private async recordSafeguardingAccess(user: RequestUser, caseId: string, action: 'EVIDENCE_VIEWED' | 'EVIDENCE_DOWNLOADED' | 'EVIDENCE_ADDED') {
+    await this.prisma.safeguardingAccessEntry.create({ data: { organisationId: user.organisationId, caseId, userId: user.id, userName: user.name, action } });
+  }
+
+  /** Opening or adding a resident's file is written to that resident's own access history. */
+  private async recordResidentAccess(user: RequestUser, residentId: string, action: 'EVIDENCE_VIEWED' | 'EVIDENCE_DOWNLOADED' | 'EVIDENCE_ADDED') {
+    await this.prisma.residentAccessEntry.create({ data: { organisationId: user.organisationId, residentId, userId: user.id, userName: user.name, action } });
+  }
+
   /** Evidence not tied to a home needs organisation-wide view rights. */
   private visibleHomes(user: RequestUser) {
     const scope = this.access.scope(user, 'evidence:view');
@@ -119,7 +139,7 @@ export class EvidenceService {
 
   private async requireVisible(user: RequestUser, id: string) {
     const row = await this.prisma.evidence.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.visibleHomes(user) } });
-    if (!row) throw new NotFoundException('Evidence not found.');
+    if (!row || !canReadEvidenceFor(row, (key) => this.access.scope(user, key))) throw new NotFoundException('Evidence not found.');
     return row;
   }
 
@@ -142,6 +162,102 @@ export class EvidenceService {
       const action = await this.prisma.correctiveAction.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
       if (!action) throw new NotFoundException('The linked record was not found.');
       return action.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Resident') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const resident = await this.prisma.resident.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      // A resident the user cannot edit is reported as missing, so their existence is not revealed.
+      if (!resident || !hasPermission(user.access, 'resident:edit', resident.careHomeId)) throw new NotFoundException('The linked record was not found.');
+      await this.recordResidentAccess(user, resident.id, 'EVIDENCE_ADDED');
+      return resident.careHomeId;
+    }
+    if (dto.linkedEntityType === 'CarePlan') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const carePlan = await this.prisma.carePlan.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!carePlan || !hasPermission(user.access, 'clinical:edit', carePlan.careHomeId)) throw new NotFoundException('The linked record was not found.');
+      return carePlan.careHomeId;
+    }
+    if (dto.linkedEntityType === 'ResidentAssessment') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const assessment = await this.prisma.residentAssessment.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!assessment || !hasPermission(user.access, 'clinical:edit', assessment.careHomeId)) throw new NotFoundException('The linked record was not found.');
+      return assessment.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Incident') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const incident = await this.prisma.incident.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!incident) throw new NotFoundException('The linked record was not found.');
+      return incident.careHomeId;
+    }
+    if (dto.linkedEntityType === 'TrainingRecord') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const training = await this.prisma.trainingRecord.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }), select: { userId: true } });
+      if (!training) throw new NotFoundException('The linked record was not found.');
+      const placements = await this.prisma.userRoleAssignment.findMany({ where: { userId: training.userId, deletedAt: null, scopeType: 'CARE_HOME' }, select: { careHomeId: true } });
+      const homeIds = placements.map((placement) => placement.careHomeId).filter((id): id is string => !!id);
+      const allowed = user.access.organisation.includes('workforce:create') || homeIds.some((id) => hasPermission(user.access, 'workforce:create', id));
+      if (!allowed) throw new NotFoundException('The linked record was not found.');
+      return homeIds[0] ?? null;
+    }
+    if (dto.linkedEntityType === 'Risk') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const risk = await this.prisma.risk.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!risk) throw new NotFoundException('The linked record was not found.');
+      return risk.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Asset') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const asset = await this.prisma.asset.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!asset) throw new NotFoundException('The linked record was not found.');
+      // An organisation-wide asset has no home, so uploading to it needs the permission held organisation-wide.
+      return asset.careHomeId;
+    }
+    if (dto.linkedEntityType === 'WorkOrder') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const workOrder = await this.prisma.workOrder.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!workOrder) throw new NotFoundException('The linked record was not found.');
+      return workOrder.careHomeId;
+    }
+    if (dto.linkedEntityType === 'ContinuityPlan') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const plan = await this.prisma.continuityPlan.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!plan) throw new NotFoundException('The linked record was not found.');
+      // A plan for the whole organisation has no home, so its files need organisation-wide evidence access.
+      return plan.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Vehicle') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const vehicle = await this.prisma.vehicle.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!vehicle) throw new NotFoundException('The linked record was not found.');
+      return vehicle.careHomeId;
+    }
+    if (dto.linkedEntityType === 'PurchaseOrder') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const order = await this.prisma.purchaseOrder.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!order || !hasPermission(user.access, 'procurement:edit', order.careHomeId)) throw new NotFoundException('The linked record was not found.');
+      return order.careHomeId;
+    }
+    if (dto.linkedEntityType === 'BusinessContract') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const contract = await this.prisma.businessContract.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      // A contract with no home belongs to the organisation, so only organisation-wide finance users may attach to it.
+      const allowed = contract ? (contract.careHomeId ? hasPermission(user.access, 'business:edit', contract.careHomeId) : user.access.organisation.includes('business:edit')) : false;
+      if (!contract || !allowed) throw new NotFoundException('The linked record was not found.');
+      return contract.careHomeId;
+    }
+    if (dto.linkedEntityType === 'Complaint') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const complaint = await this.prisma.complaint.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!complaint) throw new NotFoundException('The linked record was not found.');
+      return complaint.careHomeId;
+    }
+    if (dto.linkedEntityType === RESTRICTED_EVIDENCE_TYPE) {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const safeguardingCase = await this.prisma.safeguardingCase.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      // A case the user cannot read is reported as missing, so its existence is not revealed.
+      if (!safeguardingCase || !hasPermission(user.access, 'safeguarding:edit', safeguardingCase.careHomeId)) throw new NotFoundException('The linked record was not found.');
+      await this.recordSafeguardingAccess(user, safeguardingCase.id, 'EVIDENCE_ADDED');
+      return safeguardingCase.careHomeId;
     }
     if (dto.linkedEntityType) throw new BadRequestException('Evidence cannot be attached to that kind of record.');
     if (dto.careHomeId && !(await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.careHomeId }) }))) {

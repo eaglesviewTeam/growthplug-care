@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { MfaEnrolment, SessionView } from '@growthplug-care/shared-types';
 import { PageHeader, TextField, formatDateTime, toast } from '@growthplug-care/shared-ui';
@@ -106,6 +107,15 @@ function SessionsCard() {
   );
 }
 
+function NotificationLinkCard() {
+  return (
+    <div className="card row between" style={{ alignItems: 'center' }}>
+      <div><h3 style={{ margin: 0 }}>Notifications</h3><div className="cell-sub">Choose which messages reach you in the app and by email.</div></div>
+      <Link href="/notification-settings/" className="btn">Notification settings</Link>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const profile = useAuthStore((state) => state.profile);
   return (
@@ -115,6 +125,7 @@ export default function ProfilePage() {
         <PasswordCard />
         <TwoStepCard />
       </div>
+      <div style={{ marginTop: '1rem' }}><NotificationLinkCard /></div>
       <div style={{ marginTop: '1rem' }}><SessionsCard /></div>
     </>
   );

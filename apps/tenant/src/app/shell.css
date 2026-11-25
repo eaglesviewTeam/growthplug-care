@@ -1,6 +1,7 @@
 .shell { display: flex; min-height: 100vh; }
 .sidebar { width: 262px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; position: sticky; top: 0; height: 100vh; z-index: 40; }
 .brand { padding: 1rem 1.1rem; display: flex; gap: .65rem; align-items: center; font-weight: 700; font-size: 1.08rem; }
+a.brand { color: inherit; text-decoration: none; }
 .brand small { display: block; font-weight: 400; font-size: .72rem; color: var(--muted); line-height: 1.25; }
 .logo-mark { width: 38px; height: 38px; border-radius: 12px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
 .nav { overflow-y: auto; flex: 1; padding: 0 .7rem .8rem; }

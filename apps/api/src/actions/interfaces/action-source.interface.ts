@@ -1,9 +1,9 @@
-import type { RiskLevel } from '@growthplug-care/shared-types';
+import type { CorrectiveActionSource, RiskLevel } from '@growthplug-care/shared-types';
 
 /** What an action inherits from the record it was raised for. */
 export interface ResolvedActionSource {
   careHomeId: string;
-  sourceType: 'AUDIT_FINDING' | 'COMPLIANCE_REVIEW' | 'MANUAL';
+  sourceType: CorrectiveActionSource;
   sourceId: string | null;
   sourceReference: string | null;
   sourceTitle: string | null;

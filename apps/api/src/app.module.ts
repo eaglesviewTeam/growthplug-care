@@ -9,6 +9,27 @@ import { ActionsModule } from './actions/actions.module';
 import { ActivityModule } from './activity/activity.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditsModule } from './audits/audits.module';
+import { IncidentsModule } from './incidents/incidents.module';
+import { SafeguardingModule } from './safeguarding/safeguarding.module';
+import { RisksModule } from './risks/risks.module';
+import { ComplaintsModule } from './complaints/complaints.module';
+import { DocumentsModule } from './documents/documents.module';
+import { WorkforceModule } from './workforce/workforce.module';
+import { ReportsModule } from './reports/reports.module';
+import { AssistantModule } from './assistant/assistant.module';
+import { ImportsModule } from './imports/imports.module';
+import { ResidentsModule } from './residents/residents.module';
+import { CareModule } from './care/care.module';
+import { AssetsModule } from './assets/assets.module';
+import { MaintenanceModule } from './maintenance/maintenance.module';
+import { HousekeepingModule } from './housekeeping/housekeeping.module';
+import { CateringModule } from './catering/catering.module';
+import { ProcurementModule } from './procurement/procurement.module';
+import { ContinuityModule } from './continuity/continuity.module';
+import { TransportModule } from './transport/transport.module';
+import { BusinessModule } from './business/business.module';
+import { InsightsModule } from './insights/insights.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 import { AuthModule } from './auth/auth.module';
 import { CareHomesModule } from './care-homes/care-homes.module';
 import { appConfig, validateEnv } from './common/config/app.config';
@@ -59,6 +80,27 @@ import { UsersModule } from './users/users.module';
     ActionsModule,
     ComplianceModule,
     AuditsModule,
+    IncidentsModule,
+    SafeguardingModule,
+    RisksModule,
+    ComplaintsModule,
+    DocumentsModule,
+    WorkforceModule,
+    ReportsModule,
+    AssistantModule,
+    ImportsModule,
+    ResidentsModule,
+    CareModule,
+    AssetsModule,
+    MaintenanceModule,
+    HousekeepingModule,
+    CateringModule,
+    ProcurementModule,
+    ContinuityModule,
+    TransportModule,
+    BusinessModule,
+    InsightsModule,
+    IntelligenceModule,
     DashboardModule,
     CronModule,
   ],

@@ -1,0 +1,113 @@
+'use client';
+
+import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
+import { useEffect, useState } from 'react';
+import type { RiskDetail, RiskScoringModelView, UserView } from '@growthplug-care/shared-types';
+import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
+import { CONTROL_EFFECTIVENESS_OPTIONS, RISK_CATEGORY_OPTIONS } from '../../constants/risks';
+import type { RiskFormState } from '../../interfaces/risk.interface';
+import { services } from '../../lib/api';
+import { usePermission } from '../../lib/usePermission';
+import { messageOf } from '../../lib/validation';
+import { useAuthStore } from '../../store/auth.store';
+import { useCareHomeStore } from '../../store/care-home.store';
+import { RiskScorePreview } from './RiskScorePreview';
+
+interface RiskFormPanelProps {
+  /** Present when editing; the form then starts from this risk. */
+  risk?: RiskDetail;
+  model: RiskScoringModelView;
+  onClose: () => void;
+  onSaved: (risk: RiskDetail) => void;
+}
+
+const levelOptions = (labels: string[]) => labels.map((label, index) => ({ value: String(index + 1), label: `${index + 1} – ${label}` }));
+
+/** Records or edits a risk. The ratings are described in words and the scores update as they are chosen. */
+export function RiskFormPanel({ risk, model, onClose, onSaved }: RiskFormPanelProps) {
+  const homes = useCareHomeStore((state) => state.homes);
+  const currentHomeId = useCareHomeStore((state) => state.careHomeId);
+  const myId = useAuthStore((state) => state.profile?.id ?? '');
+  const canViewUsers = usePermission('user:view');
+  const [people, setPeople] = useState<UserView[]>([]);
+  const [form, setForm] = useState<RiskFormState>({
+    careHomeId: risk?.careHomeId ?? currentHomeId ?? '',
+    title: risk?.title ?? '',
+    category: risk?.category ?? '',
+    description: risk?.description ?? '',
+    ownerId: risk?.ownerId ?? myId,
+    likelihood: risk?.likelihood ?? 1,
+    impact: risk?.impact ?? 1,
+    existingControls: risk?.existingControls ?? '',
+    controlEffectiveness: risk?.controlEffectiveness ?? 'NONE',
+    mitigationPlan: risk?.mitigationPlan ?? '',
+    actionOwnerId: risk?.actionOwnerId ?? '',
+    reviewDate: risk?.reviewDate.slice(0, 10) ?? '',
+  });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = <K extends keyof RiskFormState>(key: K) => (value: RiskFormState[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const text = (key: keyof RiskFormState) => (value: string) => set(key)(value as never);
+
+  useEffect(() => {
+    if (canViewUsers) services.users.list(OPTIONS_QUERY).then((result) => setPeople(result.data.filter((person) => person.accountStatus !== 'DEACTIVATED'))).catch(() => undefined);
+  }, [canViewUsers]);
+
+  async function save() {
+    if (!risk && !form.careHomeId) return setError('Choose the care home this risk is in.');
+    if (form.title.trim().length < 3) return setError('Give the risk a short title.');
+    if (!form.category) return setError('Choose a category.');
+    if (form.description.trim().length < 3) return setError('Describe the risk.');
+    if (!form.ownerId) return setError('Choose who owns this risk.');
+    setBusy(true);
+    try {
+      const payload: Record<string, unknown> = {
+        title: form.title,
+        category: form.category,
+        description: form.description,
+        ownerId: form.ownerId,
+        likelihood: form.likelihood,
+        impact: form.impact,
+        existingControls: form.existingControls,
+        controlEffectiveness: form.controlEffectiveness,
+        mitigationPlan: form.mitigationPlan,
+      };
+      if (form.actionOwnerId) payload['actionOwnerId'] = form.actionOwnerId;
+      if (form.reviewDate) payload['reviewDate'] = form.reviewDate;
+      const saved = risk ? await services.risks.update(risk.id, payload) : await services.risks.create({ ...payload, careHomeId: form.careHomeId });
+      toast(risk ? 'Risk updated.' : 'Risk recorded.');
+      onSaved(saved);
+      onClose();
+    } catch (caught) {
+      setError(messageOf(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const personOptions = people.map((person) => ({ value: person.id, label: person.displayName }));
+  return (
+    <SideSlider title={risk ? `Edit ${risk.reference}` : 'Record a risk'} open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></>}>
+      {error ? <div className="alert r" role="alert">{error}</div> : null}
+      {!risk ? <SelectField label="Which care home?" value={form.careHomeId} onChange={text('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} required /> : null}
+      <TextField label="Risk title" value={form.title} onChange={text('title')} maxLength={160} required />
+      <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={RISK_CATEGORY_OPTIONS} required />
+      <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} required />
+      <div className="form-grid">
+        <SelectField label="How likely is it?" value={String(form.likelihood)} onChange={(value) => set('likelihood')(Number(value))} options={levelOptions(model.likelihoodLabels)} />
+        <SelectField label="How bad would it be?" value={String(form.impact)} onChange={(value) => set('impact')(Number(value))} options={levelOptions(model.impactLabels)} />
+      </div>
+      <TextAreaField label="Controls already in place" value={form.existingControls} onChange={text('existingControls')} rows={2} />
+      <SelectField label="How well do the controls work?" value={form.controlEffectiveness} onChange={text('controlEffectiveness')} options={CONTROL_EFFECTIVENESS_OPTIONS} />
+      <RiskScorePreview model={model} likelihood={form.likelihood} impact={form.impact} controlEffectiveness={form.controlEffectiveness} />
+      <TextAreaField label="Plan to reduce the risk" value={form.mitigationPlan} onChange={text('mitigationPlan')} rows={3} />
+      {personOptions.length ? (
+        <>
+          <SelectField label="Risk owner" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose…" options={personOptions} hint="Must be someone who can manage risks in this home." required />
+          <SelectField label="Who carries out the plan?" value={form.actionOwnerId} onChange={text('actionOwnerId')} placeholder="Not decided yet" options={personOptions} />
+        </>
+      ) : <p className="muted small-text">You will be the owner of this risk. You need permission to see people before you can pick someone else.</p>}
+      <TextField label="Next review" type="date" value={form.reviewDate} onChange={text('reviewDate')} hint="Leave empty and the review date follows from how serious the risk is." />
+    </SideSlider>
+  );
+}

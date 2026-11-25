@@ -1,0 +1,25 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useOrganisationPermission, usePermission } from '../../lib/usePermission';
+
+/** The sections of the workforce area. Everyone sees their own training; the rest follow permissions. */
+export function WorkforceTabs() {
+  const pathname = usePathname().replace(/\/$/, '');
+  const canView = usePermission('workforce:view');
+  const canConfigure = useOrganisationPermission('workforce:configure');
+  const tabs = [
+    ...(canView ? [{ href: '/workforce', label: 'Register' }, { href: '/workforce/outstanding', label: 'Outstanding' }] : []),
+    ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Courses' }] : []),
+    { href: '/workforce/me', label: 'My training' },
+  ];
+  const current = (href: string) => (href === '/workforce' ? pathname === href || pathname === '/workforce/detail' : pathname.startsWith(href));
+  return (
+    <nav className="tabs" aria-label="Workforce sections">
+      {tabs.map((tab) => (
+        <Link key={tab.href} href={`${tab.href}/`} className={current(tab.href) ? 'on' : undefined} aria-current={current(tab.href) ? 'page' : undefined}>{tab.label}</Link>
+      ))}
+    </nav>
+  );
+}

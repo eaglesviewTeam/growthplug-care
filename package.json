@@ -23,6 +23,7 @@
     "db:migrate": "npm run db:generate && npm run migration:run",
     "db:studio": "npx prisma studio",
     "migration:run": "npx prisma migrate deploy",
+    "test:e2e": "bash scripts/e2e.sh",
     "db:seed": "ts-node --transpile-only -P tsconfig.seed.json libs/db/src/seed.ts",
     "db:seed:prod": "ts-node --transpile-only -P tsconfig.seed.json libs/db/src/production-seed.ts",
     "typecheck": "npm run typecheck:api && npm run typecheck:tenant && npm run typecheck:admin",
@@ -31,6 +32,7 @@
     "graph": "nx graph"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@google-cloud/storage": "^9.0.0",
     "@nestjs/common": "^11.0.15",
     "@nestjs/config": "^4.0.3",

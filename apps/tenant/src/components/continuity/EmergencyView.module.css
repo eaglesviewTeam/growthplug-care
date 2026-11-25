@@ -1,0 +1,19 @@
+.page { max-width: 900px; margin: 0 auto; }
+.ring { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 1rem 0 1.6rem; padding: 0; list-style: none; }
+.contact { border: 2px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.1rem; background: var(--surface); }
+.contactName { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.contactRole { color: var(--muted); font-size: 1rem; margin: .1rem 0 .4rem; }
+.phone { font-size: 1.7rem; font-weight: 800; letter-spacing: .02em; color: var(--text); text-decoration: none; display: inline-block; min-height: 44px; }
+.plan { border-top: 3px solid var(--border); padding-top: 1rem; margin-top: 1.6rem; break-inside: avoid; }
+.planTitle { font-size: 1.5rem; margin: 0 0 .2rem; }
+.meta { color: var(--muted); margin: 0 0 .8rem; }
+.steps { white-space: pre-wrap; font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
+.printOnly { display: none; }
+
+@media print {
+  .noPrint { display: none !important; }
+  .printOnly { display: block; }
+  .contact { border-color: CanvasText; break-inside: avoid; }
+  .phone { color: CanvasText; }
+  .plan { border-top-color: CanvasText; }
+}

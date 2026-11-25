@@ -69,6 +69,10 @@ services:
       - key: MAX_UPLOAD_MB
         value: 10 # Cloudinary free plan caps raw files at 10 MB
 
+      # ── AI assistant (optional). Without a key the assistant answers from rules instead of Claude.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
       # ── Email (SMTP) ──────────────────────────────────────────────────────
       - key: SMTP_HOST
         sync: false

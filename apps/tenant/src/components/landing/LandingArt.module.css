@@ -1,0 +1,53 @@
+.art { display: block; width: 100%; height: auto; }
+
+/* shared surfaces */
+.window, .card, .clipboard { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.bar { fill: var(--primary-soft); }
+.dotA { fill: #e07a5f; } .dotB { fill: #e9c46a; } .dotC { fill: var(--primary); }
+.chip { fill: var(--bg); stroke: var(--border); }
+.label { fill: var(--muted); font: 800 10px system-ui, sans-serif; letter-spacing: .1em; }
+.hint { fill: var(--muted); font: 600 11px system-ui, sans-serif; }
+.rowName { fill: var(--text); font: 650 12px system-ui, sans-serif; }
+.rowValue { fill: var(--text); font: 800 11px system-ui, sans-serif; }
+.score { fill: var(--text); font: 800 26px system-ui, sans-serif; letter-spacing: -.04em; }
+.scoreSmall { fill: var(--text); font: 800 16px system-ui, sans-serif; }
+.pill { fill: var(--primary-soft); }
+.pillText { fill: var(--primary); font: 800 11px system-ui, sans-serif; }
+
+/* progress */
+.ringTrack, .ringTrack2 { fill: none; stroke: var(--primary-soft); stroke-width: 12; }
+.ring, .ring2 { fill: none; stroke: var(--primary); stroke-width: 12; stroke-linecap: round; }
+.ringTrack2 { stroke-width: 6; } .ring2 { stroke-width: 6; }
+.track { fill: var(--primary-soft); }
+.fill { fill: var(--primary); }
+.fillWarm { fill: #e9a23b; }
+
+/* ticks */
+.tick { fill: var(--primary); }
+.tickWarm { fill: #e9a23b; }
+.tickOpen { fill: none; stroke: var(--border); stroke-width: 2; }
+.tickMark { fill: none; stroke: var(--primary-ink, #fff); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* audit */
+.softBlob { fill: var(--primary-soft); }
+.clip { fill: var(--text); } .clipHole { fill: var(--surface); }
+.line { fill: var(--primary-soft); }
+.photo { fill: var(--primary-soft); }
+.photoSun { fill: #e9c46a; }
+.photoHill { fill: var(--primary); opacity: .75; }
+.signature { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.signLine { stroke: var(--border); stroke-width: 1.5; }
+.floatCard { animation: float 5s ease-in-out infinite; }
+
+/* homes */
+.link { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-dasharray: 3 7; stroke-linecap: round; opacity: .7; }
+.hub { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 2; }
+.heart { fill: var(--primary); }
+.house { fill: var(--primary-soft); stroke: var(--border); stroke-width: 1.5; }
+.houseAlt { fill: var(--primary); }
+.door { fill: var(--surface); stroke: var(--border); }
+.windowSmall { fill: var(--surface); }
+.ground { stroke: var(--border); stroke-width: 2; stroke-linecap: round; }
+
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .floatCard { animation: none; } }

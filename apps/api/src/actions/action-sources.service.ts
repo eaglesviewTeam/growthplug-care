@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import type { RequestUser, RiskLevel } from '@growthplug-care/shared-types';
+import type { CorrectiveActionSource, RequestUser, RiskLevel } from '@growthplug-care/shared-types';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
 import { AccessService } from '../access/access.service';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
+import { ACTION_RECORD_SOURCES } from './constants/action-record-sources.constants';
 import { ACTION_TITLE_LENGTH, DUE_DAYS_BY_PRIORITY } from './constants/action.constants';
 import type { CreateActionDto } from './dto/action.dto';
 import type { ResolvedActionSource } from './interfaces/action-source.interface';
@@ -21,6 +22,7 @@ export class ActionSourcesService {
     const type = dto.sourceType ?? (dto.sourceId ? 'AUDIT_FINDING' : 'MANUAL');
     if (type === 'AUDIT_FINDING') return this.fromFinding(user, dto);
     if (type === 'COMPLIANCE_REVIEW') return this.fromReview(user, dto);
+    if (ACTION_RECORD_SOURCES[type as CorrectiveActionSource]) return this.fromRecord(user, dto, type as CorrectiveActionSource);
     if (!dto.careHomeId) throw new BadRequestException('Choose the care home this action is for.');
     const home = await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.careHomeId }), select: { id: true, homeManagerId: true } });
     if (!home) throw new BadRequestException('That care home does not exist.');
@@ -43,6 +45,28 @@ export class ActionSourcesService {
     this.access.assertHome(user, 'compliance:view', review.careHomeId);
     const home = await this.prisma.careHome.findFirst({ where: { id: review.careHomeId }, select: { homeManagerId: true } });
     return this.describeReview(review, review.assignment.requirement, home?.homeManagerId ?? null);
+  }
+
+  /** An incident, safeguarding case, risk or complaint. The caller must be allowed to view that record. */
+  private async fromRecord(user: RequestUser, dto: CreateActionDto, type: CorrectiveActionSource): Promise<ResolvedActionSource> {
+    const config = ACTION_RECORD_SOURCES[type];
+    if (!config || !dto.sourceId) throw new BadRequestException('Choose the record this action is for.');
+    // The delegates differ in their fields, so read only what they all share.
+    const delegate = this.prisma[config.model] as unknown as { findFirst(args: object): Promise<{ id: string; reference: string; careHomeId: string; title?: string; severity?: RiskLevel } | null> };
+    const record = await delegate.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.sourceId }) });
+    if (!record) throw new NotFoundException('That record was not found.');
+    this.access.assertHome(user, config.viewPermission, record.careHomeId);
+    const home = await this.prisma.careHome.findFirst({ where: { id: record.careHomeId }, select: { homeManagerId: true } });
+    return {
+      careHomeId: record.careHomeId,
+      sourceType: type,
+      sourceId: record.id,
+      sourceReference: record.reference,
+      sourceTitle: config.hideTitle ? null : (record.title ?? null),
+      description: undefined,
+      priority: record.severity,
+      managerId: home?.homeManagerId ?? null,
+    };
   }
 
   describeFinding(
@@ -93,7 +117,8 @@ export class ActionSourcesService {
       const review = await this.prisma.complianceReview.findFirst({ where: { id: action.sourceId }, select: { assignmentId: true } });
       return review ? `/compliance/detail/?id=${review.assignmentId}` : null;
     }
-    return null;
+    const record = ACTION_RECORD_SOURCES[action.sourceType as CorrectiveActionSource];
+    return record ? `${record.path}?id=${action.sourceId}` : null;
   }
 
   dueDateFor(priority: RiskLevel): Date {

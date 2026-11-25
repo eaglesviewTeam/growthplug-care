@@ -1,3 +1,25 @@
+import { INTELLIGENCE_ENDPOINTS } from './api-endpoints.intelligence';
+import { INSIGHT_ENDPOINTS } from './api-endpoints.insight';
+import { BUSINESS_ENDPOINTS } from './api-endpoints.business';
+import { TRANSPORT_ENDPOINTS } from './api-endpoints.transport';
+import { CONTINUITY_ENDPOINTS } from './api-endpoints.continuity';
+import { PROCUREMENT_ENDPOINTS } from './api-endpoints.procurement';
+import { CATERING_ENDPOINTS } from './api-endpoints.catering';
+import { HOUSEKEEPING_ENDPOINTS } from './api-endpoints.housekeeping';
+import { MAINTENANCE_ENDPOINTS } from './api-endpoints.maintenance';
+import { ASSET_ENDPOINTS } from './api-endpoints.asset';
+import { CARE_ENDPOINTS } from './api-endpoints.care';
+import { RESIDENT_ENDPOINTS } from './api-endpoints.resident';
+import { NOTIFICATION_SETTING_ENDPOINTS } from './api-endpoints.notification-setting';
+import { DATA_IMPORT_ENDPOINTS } from './api-endpoints.data-import';
+import { ASSISTANT_ENDPOINTS } from './api-endpoints.assistant';
+import { REPORT_ENDPOINTS } from './api-endpoints.report';
+import { WORKFORCE_ENDPOINTS } from './api-endpoints.workforce';
+import { DOCUMENT_ENDPOINTS } from './api-endpoints.document';
+import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
+import { RISK_ENDPOINTS } from './api-endpoints.risk';
+import { SAFEGUARDING_ENDPOINTS } from './api-endpoints.safeguarding';
+import { INCIDENT_ENDPOINTS } from './api-endpoints.incident';
 /** Every API path the frontends call. No hardcoded strings elsewhere. */
 export const API_ENDPOINTS = {
   auth: {
@@ -98,6 +120,28 @@ export const API_ENDPOINTS = {
     cancel: (id: string) => `/actions/${id}/cancel`,
     activity: (id: string) => `/actions/${id}/activity`,
   },
-  dashboard: { overview: '/dashboard/overview' },
+  incidents: INCIDENT_ENDPOINTS,
+  safeguarding: SAFEGUARDING_ENDPOINTS,
+  risks: RISK_ENDPOINTS,
+  complaints: COMPLAINT_ENDPOINTS,
+  documents: DOCUMENT_ENDPOINTS,
+  workforce: WORKFORCE_ENDPOINTS,
+  reports: REPORT_ENDPOINTS,
+  assistant: ASSISTANT_ENDPOINTS,
+  imports: DATA_IMPORT_ENDPOINTS,
+  notificationSettings: NOTIFICATION_SETTING_ENDPOINTS,
+  residents: RESIDENT_ENDPOINTS,
+  care: CARE_ENDPOINTS,
+  assets: ASSET_ENDPOINTS,
+  maintenance: MAINTENANCE_ENDPOINTS,
+  housekeeping: HOUSEKEEPING_ENDPOINTS,
+  catering: CATERING_ENDPOINTS,
+  procurement: PROCUREMENT_ENDPOINTS,
+  continuity: CONTINUITY_ENDPOINTS,
+  transport: TRANSPORT_ENDPOINTS,
+  business: BUSINESS_ENDPOINTS,
+  insights: INSIGHT_ENDPOINTS,
+  intelligence: INTELLIGENCE_ENDPOINTS,
+  dashboard: { overview: '/dashboard/overview', group: '/dashboard/group' },
   auditLogs: '/audit-logs',
 } as const;

@@ -8,7 +8,7 @@ import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
 
 interface EvidenceListProps {
-  entityType: 'ComplianceAssignment' | 'ComplianceReview' | 'CorrectiveAction';
+  entityType: string;
   entityId: string;
   canVerify?: boolean;
   /** Bumps to reload after an upload elsewhere on the page. */

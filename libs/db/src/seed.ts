@@ -3,6 +3,22 @@ import * as dotenv from 'dotenv';
 import * as bcrypt from 'bcrypt';
 import { SYSTEM_ROLES } from '@growthplug-care/shared-types';
 import { PrismaClient } from './generated-client';
+import { seedAssetsAndMaintenance } from './seeds/assets.seed';
+import { seedBusiness } from './seeds/business.seed';
+import { seedCare } from './seeds/care.seed';
+import { seedCatering } from './seeds/catering.seed';
+import { seedContinuity } from './seeds/continuity.seed';
+import { seedHousekeeping } from './seeds/housekeeping.seed';
+import { seedIntelligence } from './seeds/intelligence.seed';
+import { seedProcurement } from './seeds/procurement.seed';
+import { seedResidents } from './seeds/residents.seed';
+import { seedTransport } from './seeds/transport.seed';
+import { seedComplaints } from './seeds/complaints.seed';
+import { seedDocuments } from './seeds/documents.seed';
+import { seedIncidents } from './seeds/incidents.seed';
+import { seedDemoRisks } from './seeds/risks.seed';
+import { seedSafeguarding } from './seeds/safeguarding.seed';
+import { seedWorkforce } from './seeds/workforce.seed';
 import { seedProduction } from './production-seed';
 import { DEMO_PASSWORD, DEMO_ADMIN, DEMO_DEPARTMENTS, DEMO_HOMES, DEMO_AUDIT_TEMPLATE, DEMO_CORRECTIVE_ACTIONS, DEMO_REGIONS, DEMO_REQUIREMENTS, DEMO_STAFF_TASKS, DEMO_USERS } from './seeds/demo-data.constants';
 
@@ -31,7 +47,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const organisation = await prisma.organisation.create({
-    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL' },
+    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
   });
   const organisationId = organisation.id;
 
@@ -219,6 +235,23 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       });
     }
   }
+  const incidentCount = await seedIncidents(prisma, { organisationId, year, homes, users });
+  const safeguardingCount = await seedSafeguarding(prisma, { organisationId, year, homes, users });
+  const riskCount = await seedDemoRisks(prisma, { organisationId, year, homes, users });
+  await seedComplaints(prisma, { organisationId, homes, users });
+  const documentCount = await seedDocuments(prisma, { organisationId, year, homes, users });
+  await seedWorkforce(prisma, { organisationId, users });
+  const seedContext = { organisationId, year, homes, users };
+  const residentCount = await seedResidents(prisma, seedContext);
+  await seedCare(prisma, seedContext);
+  const operationCounts = await seedAssetsAndMaintenance(prisma, seedContext);
+  const outbreakCount = await seedHousekeeping(prisma, seedContext);
+  await seedCatering(prisma, { organisationId, homes, users });
+  const procurementCounts = await seedProcurement(prisma, seedContext);
+  const contractCount = await seedBusiness(prisma, seedContext);
+  const continuityCount = await seedContinuity(prisma, seedContext);
+  const transportCounts = await seedTransport(prisma, seedContext);
+  const planCount = await seedIntelligence(prisma, seedContext);
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
@@ -226,6 +259,21 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'TPL', year, lastValue: 1 },
       { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length },
       { organisationId, prefix: 'ACT', year, lastValue: DEMO_CORRECTIVE_ACTIONS.length },
+      { organisationId, prefix: 'INC', year, lastValue: incidentCount },
+      { organisationId, prefix: 'SG', year, lastValue: safeguardingCount },
+      { organisationId, prefix: 'RSK', year, lastValue: riskCount },
+      { organisationId, prefix: 'DOC', year, lastValue: documentCount },
+      { organisationId, prefix: 'RES', year, lastValue: residentCount },
+      { organisationId, prefix: 'AST', year, lastValue: operationCounts.assets },
+      { organisationId, prefix: 'WO', year, lastValue: operationCounts.workOrders },
+      { organisationId, prefix: 'IPC', year, lastValue: outbreakCount },
+      { organisationId, prefix: 'PR', year, lastValue: procurementCounts.requests },
+      { organisationId, prefix: 'PO', year, lastValue: procurementCounts.orders },
+      { organisationId, prefix: 'CTR', year, lastValue: contractCount },
+      { organisationId, prefix: 'BCP', year, lastValue: continuityCount },
+      { organisationId, prefix: 'VEH', year, lastValue: transportCounts.vehicles },
+      { organisationId, prefix: 'TRP', year, lastValue: transportCounts.bookings },
+      { organisationId, prefix: 'IMP', year, lastValue: planCount },
     ],
   });
   printLogins();
