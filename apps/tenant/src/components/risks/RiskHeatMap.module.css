@@ -1,0 +1,10 @@
+.wrap { overflow-x: auto; }
+.grid { display: grid; gap: 4px; min-width: 300px; }
+.cell { min-height: 48px; min-width: 44px; border-radius: var(--radius); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; cursor: pointer; padding: .2rem; }
+.cell:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cell[aria-pressed='true'] { border-color: var(--text); }
+.count { font-size: 1.1rem; font-weight: 700; line-height: 1.1; }
+.band { font-size: .68rem; text-transform: uppercase; letter-spacing: .02em; }
+.axisLabel { font-size: .74rem; color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 .15rem; overflow-wrap: anywhere; }
+.legend { display: flex; gap: .5rem 1rem; flex-wrap: wrap; font-size: .85rem; margin-top: .6rem; }
+.swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; margin-right: .3rem; vertical-align: -2px; }

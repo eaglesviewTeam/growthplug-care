@@ -14,7 +14,8 @@ Designed for people aged 30–50 who are not software specialists: plain languag
 | Phase 2.1 – Compliance management: register, categories, applicability per home, review scheduling, review → approval workflow, immutable review history, evidence rules, scoring | **Done** |
 | Home Overview dashboard (live aggregation, drill-through links) | **Done** (compliance + tasks; other panels arrive with their modules) |
 | Phase 2.2 – Audits and inspections: template builder (10 answer types, weights, critical questions, evidence rules, pass mark, versioning), scheduling across several homes, recurring audits, conduct with draft saving, automatic scoring, findings, review and approval | **Done** |
-| Phase 3 risk/incidents/safeguarding/complaints, Phase 4 documents/workforce, Phase 5 reports/AI | Shown as **Soon** in the menu; not built |
+| Phase 3 – Incidents and events (configurable categories, escalation rules, six-step workflow), safeguarding (restricted, access-logged, confidential reporting, separate referral status), risk register (configurable scoring model, heat map, review cycle), complaints (deadlines, communication log, reopening) | **Done** |
+| Phase 4 documents/workforce, Phase 5 reports/AI | Shown as **Soon** in the menu; not built |
 
 ## Applications
 

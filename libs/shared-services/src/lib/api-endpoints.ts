@@ -1,3 +1,7 @@
+import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
+import { RISK_ENDPOINTS } from './api-endpoints.risk';
+import { SAFEGUARDING_ENDPOINTS } from './api-endpoints.safeguarding';
+import { INCIDENT_ENDPOINTS } from './api-endpoints.incident';
 /** Every API path the frontends call. No hardcoded strings elsewhere. */
 export const API_ENDPOINTS = {
   auth: {
@@ -98,6 +102,10 @@ export const API_ENDPOINTS = {
     cancel: (id: string) => `/actions/${id}/cancel`,
     activity: (id: string) => `/actions/${id}/activity`,
   },
+  incidents: INCIDENT_ENDPOINTS,
+  safeguarding: SAFEGUARDING_ENDPOINTS,
+  risks: RISK_ENDPOINTS,
+  complaints: COMPLAINT_ENDPOINTS,
   dashboard: { overview: '/dashboard/overview' },
   auditLogs: '/audit-logs',
 } as const;

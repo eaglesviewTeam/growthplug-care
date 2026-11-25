@@ -88,6 +88,10 @@ export const TASK_TYPES = [
   'COMPLIANCE_APPROVAL',
   'AUDIT',
   'CORRECTIVE_ACTION',
+  'INCIDENT',
+  'SAFEGUARDING',
+  'RISK',
+  'COMPLAINT',
   'GENERAL',
 ] as const;
 export type TaskType = (typeof TASK_TYPES)[number];

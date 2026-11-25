@@ -4,6 +4,10 @@ import { startOfUtcDay } from '@growthplug-care/shared-utils';
 import { homeScopeFor, type DashboardOverview, type HomeComparisonRow, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { ActionsService } from '../actions/actions.service';
+import { ComplaintsService } from '../complaints/complaints.service';
+import { IncidentsService } from '../incidents/incidents.service';
+import { RisksService } from '../risks/risks.service';
+import { SafeguardingService } from '../safeguarding/safeguarding.service';
 import { AuditsService } from '../audits/audits.service';
 import { ComplianceRegisterService } from '../compliance/compliance-register.service';
 import { computeComplianceScore } from '../compliance/helpers/compliance-score.helper';
@@ -23,6 +27,10 @@ export class DashboardService {
     private readonly compliance: ComplianceRegisterService,
     private readonly audits: AuditsService,
     private readonly actions: ActionsService,
+    private readonly incidents: IncidentsService,
+    private readonly safeguarding: SafeguardingService,
+    private readonly risks: RisksService,
+    private readonly complaints: ComplaintsService,
   ) {}
 
   async overview(user: RequestUser, query: DashboardQueryDto): Promise<DashboardOverview> {
@@ -33,13 +41,18 @@ export class DashboardService {
     const canSeeCompliance = homeScopeFor(user.access, 'compliance:view').homeIds.length > 0 || user.access.organisation.includes('compliance:view');
 
     const canSeeAudits = this.access.scope(user, 'audit:view').homeIds.length > 0 || user.access.organisation.includes('audit:view');
-    const [tasks, compliance, upcoming, activity, audits, actions] = await Promise.all([
+    const canSee = (key: 'incident:view' | 'risk:view' | 'complaint:view' | 'safeguarding:view') => this.access.scope(user, key).homeIds.length > 0 || user.access.organisation.includes(key);
+    const [tasks, compliance, upcoming, activity, audits, actions, incidents, safeguarding, risks, complaints] = await Promise.all([
       this.taskSummary(user, today, tomorrow),
       canSeeCompliance ? this.complianceSummary(user, homeIds, today) : Promise.resolve(null),
       canSeeCompliance ? this.upcomingReviews(user, homeIds, today) : Promise.resolve([]),
       this.recentActivity(user, homeIds),
       canSeeAudits ? this.audits.stats(user, homeIds) : Promise.resolve(null),
       this.actions.stats(user, homeIds),
+      canSee('incident:view') ? this.incidents.stats(user, homeIds) : Promise.resolve(null),
+      canSee('safeguarding:view') ? this.safeguarding.stats(user, homeIds) : Promise.resolve(null),
+      canSee('risk:view') ? this.risks.stats(user, homeIds) : Promise.resolve(null),
+      canSee('complaint:view') ? this.complaints.stats(user, homeIds) : Promise.resolve(null),
     ]);
     const comparison = canSeeCompliance && homes.length > 1 ? await this.compare(user, homes, today) : [];
 
@@ -49,6 +62,10 @@ export class DashboardService {
       compliance,
       audits,
       actions,
+      incidents,
+      safeguarding,
+      risks,
+      complaints,
       tasks,
       upcomingReviews: upcoming,
       recentActivity: activity,

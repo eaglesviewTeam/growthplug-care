@@ -19,8 +19,11 @@ export class AuditController {
   @RequirePermission('auditLog', 'view')
   async list(@CurrentUser() user: RequestUser, @Query() query: ListAuditLogsDto): Promise<Paginated<AuditLogView>> {
     const scope = this.access.scope(user, 'auditLog:view');
+    const safeguarding = this.access.scope(user, 'safeguarding:view');
     const where = {
       ...scopeToOrganisation(user.organisationId),
+      // Safeguarding entries are shown only for homes where the viewer may read safeguarding cases.
+      ...(safeguarding.all ? {} : { NOT: { entityType: 'SafeguardingCase', careHomeId: { notIn: safeguarding.homeIds } } }),
       ...(scope.all ? {} : { careHomeId: { in: scope.homeIds } }),
       ...(query.entityType ? { entityType: query.entityType } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),

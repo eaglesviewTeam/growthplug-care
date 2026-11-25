@@ -3,7 +3,7 @@ import type { RiskLevel } from './enums.types';
 export const CORRECTIVE_ACTION_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'VERIFIED', 'CLOSED', 'REJECTED', 'CANCELLED', 'REOPENED'] as const;
 export type CorrectiveActionStatus = (typeof CORRECTIVE_ACTION_STATUSES)[number];
 
-export const CORRECTIVE_ACTION_SOURCES = ['AUDIT_FINDING', 'COMPLIANCE_REVIEW', 'MANUAL'] as const;
+export const CORRECTIVE_ACTION_SOURCES = ['AUDIT_FINDING', 'COMPLIANCE_REVIEW', 'INCIDENT', 'SAFEGUARDING', 'RISK', 'COMPLAINT', 'MANUAL'] as const;
 export type CorrectiveActionSource = (typeof CORRECTIVE_ACTION_SOURCES)[number];
 
 /** Statuses where work is still to be done, so the due date can be missed. */

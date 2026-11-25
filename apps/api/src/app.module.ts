@@ -9,6 +9,10 @@ import { ActionsModule } from './actions/actions.module';
 import { ActivityModule } from './activity/activity.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditsModule } from './audits/audits.module';
+import { IncidentsModule } from './incidents/incidents.module';
+import { SafeguardingModule } from './safeguarding/safeguarding.module';
+import { RisksModule } from './risks/risks.module';
+import { ComplaintsModule } from './complaints/complaints.module';
 import { AuthModule } from './auth/auth.module';
 import { CareHomesModule } from './care-homes/care-homes.module';
 import { appConfig, validateEnv } from './common/config/app.config';
@@ -59,6 +63,10 @@ import { UsersModule } from './users/users.module';
     ActionsModule,
     ComplianceModule,
     AuditsModule,
+    IncidentsModule,
+    SafeguardingModule,
+    RisksModule,
+    ComplaintsModule,
     DashboardModule,
     CronModule,
   ],

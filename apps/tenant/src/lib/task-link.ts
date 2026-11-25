@@ -4,5 +4,9 @@ export function taskLink(task: { sourceType: string | null; sourceId: string | n
   if (task.sourceType === 'ComplianceAssignment') return `/compliance/detail/?id=${task.sourceId}`;
   if (task.sourceType === 'Audit') return `/audits/detail/?id=${task.sourceId}`;
   if (task.sourceType === 'CorrectiveAction') return `/actions/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'Incident') return `/incidents/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'SafeguardingCase') return `/safeguarding/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'Risk') return `/risks/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'Complaint') return `/complaints/detail/?id=${task.sourceId}`;
   return null;
 }

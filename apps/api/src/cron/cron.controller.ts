@@ -1,12 +1,16 @@
 import { Controller, ForbiddenException, Headers, HttpCode, Post } from '@nestjs/common';
 import { timingSafeEqual } from 'crypto';
+import { ComplaintsSchedulerService } from '../complaints/complaints-scheduler.service';
 import { ComplianceSchedulerService } from '../compliance/compliance-scheduler.service';
 import { Public } from '../common/decorators/public.decorator';
 
 /** For platforms that trigger jobs over HTTP instead of keeping the process alive (Cloud Run, Render cron). */
 @Controller('cron')
 export class CronController {
-  constructor(private readonly compliance: ComplianceSchedulerService) {}
+  constructor(
+    private readonly compliance: ComplianceSchedulerService,
+    private readonly complaints: ComplaintsSchedulerService,
+  ) {}
 
   @Public()
   @Post('compliance-sweep')
@@ -19,5 +23,18 @@ export class CronController {
       throw new ForbiddenException();
     }
     return this.compliance.sweep();
+  }
+
+  @Public()
+  @Post('complaint-sweep')
+  @HttpCode(200)
+  complaintSweep(@Headers('x-cron-secret') secret?: string) {
+    const expected = process.env['CRON_SECRET'] ?? '';
+    const given = Buffer.from(secret ?? '');
+    const wanted = Buffer.from(expected);
+    if (!expected || given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
+      throw new ForbiddenException();
+    }
+    return this.complaints.sweep();
   }
 }

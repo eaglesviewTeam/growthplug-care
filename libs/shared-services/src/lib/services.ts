@@ -32,6 +32,10 @@ import type {
   TaskView,
   UserView,
 } from '@growthplug-care/shared-types';
+import { createIncidentServices } from './services.incident';
+import { createSafeguardingServices } from './services.safeguarding';
+import { createRiskServices } from './services.risk';
+import { createComplaintServices } from './services.complaint';
 import { API_ENDPOINTS as E } from './api-endpoints';
 import type { ApiClient } from './api-client.types';
 import type { ResourceCatalogue } from './services.types';
@@ -185,6 +189,10 @@ export function createServices(api: ApiClient) {
       archiveTemplate: (id: string) => api.delete(E.audits.template(id)),
       report: (id: string) => api.download(E.audits.report(id)),
     },
+    incidents: createIncidentServices(api),
+    safeguarding: createSafeguardingServices(api),
+    risks: createRiskServices(api),
+    complaints: createComplaintServices(api),
     dashboard: {
       overview: (filters?: DashboardFilters) => api.get<DashboardOverview>(E.dashboard.overview, filters),
     },

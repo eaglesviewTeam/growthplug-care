@@ -3,6 +3,10 @@ import * as dotenv from 'dotenv';
 import * as bcrypt from 'bcrypt';
 import { SYSTEM_ROLES } from '@growthplug-care/shared-types';
 import { PrismaClient } from './generated-client';
+import { seedComplaints } from './seeds/complaints.seed';
+import { seedIncidents } from './seeds/incidents.seed';
+import { seedDemoRisks } from './seeds/risks.seed';
+import { seedSafeguarding } from './seeds/safeguarding.seed';
 import { seedProduction } from './production-seed';
 import { DEMO_PASSWORD, DEMO_ADMIN, DEMO_DEPARTMENTS, DEMO_HOMES, DEMO_AUDIT_TEMPLATE, DEMO_CORRECTIVE_ACTIONS, DEMO_REGIONS, DEMO_REQUIREMENTS, DEMO_STAFF_TASKS, DEMO_USERS } from './seeds/demo-data.constants';
 
@@ -219,6 +223,10 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       });
     }
   }
+  const incidentCount = await seedIncidents(prisma, { organisationId, year, homes, users });
+  const safeguardingCount = await seedSafeguarding(prisma, { organisationId, year, homes, users });
+  const riskCount = await seedDemoRisks(prisma, { organisationId, year, homes, users });
+  await seedComplaints(prisma, { organisationId, homes, users });
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
@@ -226,6 +234,9 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'TPL', year, lastValue: 1 },
       { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length },
       { organisationId, prefix: 'ACT', year, lastValue: DEMO_CORRECTIVE_ACTIONS.length },
+      { organisationId, prefix: 'INC', year, lastValue: incidentCount },
+      { organisationId, prefix: 'SG', year, lastValue: safeguardingCount },
+      { organisationId, prefix: 'RSK', year, lastValue: riskCount },
     ],
   });
   printLogins();

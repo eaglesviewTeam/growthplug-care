@@ -1,3 +1,7 @@
+import type { ComplaintStats } from './complaint.types';
+import type { IncidentStats } from './incident.types';
+import type { RiskStats } from './risk.types';
+import type { SafeguardingStats } from './safeguarding.types';
 import type { CorrectiveActionStatsSummary } from './corrective-action.types';
 import type { ComplianceScore } from './compliance.types';
 import type { AuditStatsSummary } from './audit.types';
@@ -49,6 +53,10 @@ export interface DashboardOverview {
   }) | null;
   audits: AuditStatsSummary | null;
   actions: CorrectiveActionStatsSummary | null;
+  incidents: IncidentStats | null;
+  safeguarding: SafeguardingStats | null;
+  risks: RiskStats | null;
+  complaints: ComplaintStats | null;
   tasks: DashboardTaskSummary;
   upcomingReviews: DashboardUpcomingReview[];
   recentActivity: DashboardActivity[];

@@ -18,3 +18,7 @@ export * from './lib/audit.types';
 export * from './lib/audit-visibility.helpers';
 export * from './lib/corrective-action.types';
 export * from './lib/audit-answer.helpers';
+export * from './lib/incident.types';
+export * from './lib/safeguarding.types';
+export * from './lib/risk.types';
+export * from './lib/complaint.types';
