@@ -36,3 +36,25 @@ export const IMPORT_REFERENCE_PREFIXES = {
 
 /** Leading characters spreadsheets read as a formula; exports are defused so a cell cannot run one. */
 export const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+/** Safety limits for spreadsheet (.xlsx) uploads. A spreadsheet is a zip file, so it is checked before anything is unpacked. */
+export const XLSX_LIMITS = {
+  /** Most records the reader will parse; the importer itself accepts fewer (MAX_IMPORT_ROWS). */
+  maxRows: 50_000,
+  maxColumns: 200,
+  /** Total size of everything unpacked from the file. */
+  maxUnpackedBytes: 50 * 1024 * 1024,
+  /** Unpacked size divided by packed size. Ordinary spreadsheets are far below this; a zip bomb is far above it. */
+  maxCompressionRatio: 100,
+  /** The most files a workbook may hold. */
+  maxEntries: 2000,
+} as const;
+
+/** Rollback is allowed this long after the import ran. */
+export const ROLLBACK_WINDOW_DAYS = 7;
+export const ROLLBACK_NOTE_PREFIX = 'ROLLED BACK:';
+
+/** Documents imported as details only can have their files attached in bulk, this many at a time. */
+export const MAX_ATTACH_FILES = 50;
+/** How many preview rows the screen shows; the counts always cover every row. */
+export const PREVIEW_ROW_LIMIT = 200;

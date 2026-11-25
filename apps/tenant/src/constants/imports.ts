@@ -34,4 +34,10 @@ export const ROW_STATUS_OPTIONS: Array<{ value: ImportRowStatus | ''; label: str
   { value: '', label: 'All rows' },
 ];
 
-export const ACCEPTED_IMPORT_FILES = '.csv,text/csv';
+export const ACCEPTED_IMPORT_FILES = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** What the attach-files step accepts: the same kinds of file as every other upload. */
+export const ACCEPTED_DOCUMENT_FILES = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp';
+
+export const MAX_ATTACH_FILES = 50;
+export const MIN_ROLLBACK_REASON_LENGTH = 10;

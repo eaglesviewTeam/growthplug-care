@@ -139,7 +139,7 @@ describe('data import: upload, check, approve, import, reconcile, sign off', () 
     it('records the process in the audit log and the batch history', async () => {
       const actions = (await database().auditLog.findMany({ where: { entityType: 'ImportBatch', entityId: regionBatchId } })).map((entry) => entry.action);
       expect(actions).toEqual(expect.arrayContaining(['import.uploaded', 'import.validated', 'import.staged', 'import.approved', 'import.completed', 'import.signed_off']));
-      expect(await database().auditLog.count({ where: { action: 'regions.imported' } })).toBe(2);
+      expect(await database().auditLog.count({ where: { action: 'regions.imported', metadata: { path: ['batchId'], equals: regionBatchId } } })).toBe(2);
     });
   });
 

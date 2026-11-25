@@ -8,7 +8,12 @@ import {
   type ImportBatchDetail,
   type ImportBatchSummary,
   type ImportEntity,
+  type ImportAttachResult,
+  type ImportAttachmentStatus,
   type ImportEntityView,
+  type ImportFileInspection,
+  type ImportPreview,
+  type ImportRollbackCheck,
   type ImportRowView,
   type Paginated,
   type PersonSummary,
@@ -20,14 +25,22 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { PERSON_SELECT, toPersonSummary } from '../common/helpers/person-summary.helper';
 import { IMPORT_AUDIT_ENTITY, IMPORT_PREREQUISITES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from './constants/import.constants';
+import { rollbackWindowEnd } from './helpers/import-rollback.helper';
+import { buildTemplateCsv, buildTemplateWorkbook, type TemplateModel } from './helpers/import-template.helper';
+import { readUpload, uploadKind, type ParsedUpload } from './helpers/spreadsheet.helper';
+import { SpreadsheetError } from './helpers/xlsx-reader.helper';
 import { IMPORT_DEFINITIONS } from './definitions';
 import { CreateImportDto, ListImportRowsDto, ListImportsDto, RejectImportDto, SaveMappingDto, SignOffDto } from './dto/import.dto';
 import { approvalBlock, canReject, REVALIDATABLE_STATUSES } from './helpers/import-approval.helper';
-import { parseCsv, toCsv } from './helpers/csv.helper';
+import { toCsv } from './helpers/csv.helper';
 import { cleanMapping, missingRequiredColumns, packMapping, suggestMapping, unpackMapping } from './helpers/import-mapping.helper';
 import { reconcile, signOffBlock } from './helpers/import-reconciliation.helper';
 import { toBatchSummary, toRowView, type BatchRow } from './helpers/import.mapper';
+import type { UploadedFileInput } from '../evidence/evidence.service';
+import { ImportAttachmentsService } from './import-attachments.service';
 import { ImportCommitService } from './import-commit.service';
+import { ImportPreviewService } from './import-preview.service';
+import { ImportRollbackService } from './import-rollback.service';
 import { ImportValidationService } from './import-validation.service';
 
 export interface UploadedImportFile {
@@ -47,6 +60,9 @@ export class ImportsService {
     private readonly activity: ActivityService,
     private readonly validation: ImportValidationService,
     private readonly commit: ImportCommitService,
+    private readonly previewer: ImportPreviewService,
+    private readonly rollbacks: ImportRollbackService,
+    private readonly attachments: ImportAttachmentsService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -57,10 +73,23 @@ export class ImportsService {
     });
   }
 
-  template(entity: string, withExample: boolean): { fileName: string; content: string } {
+  template(entity: string, withExample: boolean, format: 'csv' | 'xlsx' = 'csv'): { fileName: string; content: Buffer | string; contentType: string } {
     const definition = IMPORT_DEFINITIONS[this.parseEntity(entity)];
-    const rows = withExample ? [definition.columns.map((column) => column.example)] : [];
-    return { fileName: `growthplug-care-${definition.entity.toLowerCase().replace(/_/g, '-')}-template.csv`, content: toCsv(definition.columns.map((column) => column.label), rows) };
+    const model: TemplateModel = {
+      entityLabel: definition.label,
+      description: definition.description,
+      prerequisites: IMPORT_PREREQUISITES[definition.entity].map((required) => IMPORT_DEFINITIONS[required].label),
+      columns: definition.columns,
+    };
+    const baseName = `growthplug-care-${definition.entity.toLowerCase().replace(/_/g, '-')}-template`;
+    if (format === 'xlsx') return { fileName: `${baseName}.xlsx`, content: buildTemplateWorkbook(model, withExample), contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+    return { fileName: `${baseName}.csv`, content: buildTemplateCsv(model, withExample), contentType: 'text/csv; charset=utf-8' };
+  }
+
+  /** What a chosen file holds, so the person can pick a sheet and see the headings before anything is stored. */
+  inspect(file: UploadedImportFile | undefined, sheet?: string): ImportFileInspection {
+    const parsed = this.read(file, sheet);
+    return { fileName: (file as UploadedImportFile).originalname.slice(-200), sheetNames: parsed.sheetNames, sheetName: parsed.sheetName, columns: parsed.headers, rowCount: parsed.rows.length, sample: parsed.rows.slice(0, 5).map((cells) => parsed.headers.map((_, index) => cells[index] ?? '')) };
   }
 
   async list(user: RequestUser, query: ListImportsDto): Promise<Paginated<ImportBatchSummary>> {
@@ -96,12 +125,15 @@ export class ImportsService {
     const mayCreate = hasPermission(user.access, 'dataImport:create');
     const mayApprove = hasPermission(user.access, 'dataImport:approve');
     const notOwn = row.uploadedById !== user.id;
+    const rollbackEnds = row.importedAt ? rollbackWindowEnd(row.importedAt) : null;
     return {
       ...toBatchSummary(row as BatchRow, people),
       mapping: stored.fields,
       sourceColumns: stored.headers,
       expectedTotal: row.expectedTotal,
       signOffNotes: row.signOffNotes,
+      sheetName: stored.sheetName,
+      rollbackEndsAt: row.status === 'IMPORTED' && rollbackEnds ? rollbackEnds.toISOString() : null,
       reconciliation,
       guidance: await this.guidance(user.organisationId as string, row.entity),
       permissions: {
@@ -112,6 +144,9 @@ export class ImportsService {
         canImport: mayApprove && status === 'APPROVED',
         canSignOff: mayApprove && notOwn && status === 'IMPORTED' && !row.signOffNotes,
         canReject: (mayCreate || mayApprove) && canReject(status),
+        canPreview: mayCreate && (REVALIDATABLE_STATUSES.includes(status) || status === 'APPROVED'),
+        canRollback: mayApprove && notOwn && status === 'IMPORTED' && !!rollbackEnds && Date.now() <= rollbackEnds.getTime(),
+        canAttachFiles: mayCreate && status === 'IMPORTED' && row.entity === 'DOCUMENTS',
       },
     };
   }
@@ -136,14 +171,36 @@ export class ImportsService {
     return { fileName: `exceptions-${row.entity.toLowerCase().replace(/_/g, '-')}-${id.slice(0, 8)}.csv`, content: toCsv(['Row', 'Problems', ...headers], lines) };
   }
 
+  /** A dry run of the import: what each row would do, with nothing written. */
+  async preview(user: RequestUser, id: string): Promise<ImportPreview> {
+    const row = await this.requireRow(user, id);
+    const result = await this.previewer.preview(row, user.id);
+    await this.auditLog.record(user, { action: 'import.previewed', entityType: IMPORT_AUDIT_ENTITY, entityId: id, metadata: { create: result.willCreate, skip: result.willSkip } });
+    return result;
+  }
+
+  async rollbackCheck(user: RequestUser, id: string): Promise<ImportRollbackCheck> {
+    return this.rollbacks.check(user, await this.requireRow(user, id));
+  }
+
+  async rollback(user: RequestUser, id: string, reason: string): Promise<ImportBatchDetail> {
+    await this.rollbacks.rollback(user, await this.requireRow(user, id), reason);
+    return this.get(user, id);
+  }
+
+  async attachmentStatus(user: RequestUser, id: string): Promise<ImportAttachmentStatus> {
+    return this.attachments.status(await this.requireRow(user, id));
+  }
+
+  /** Adds files to imported documents, matched by the File name column. */
+  async attachFiles(user: RequestUser, id: string, files: UploadedFileInput[] | undefined): Promise<ImportAttachResult> {
+    return this.attachments.attach(user, await this.requireRow(user, id), files);
+  }
+
   // ── lifecycle ─────────────────────────────────────────────────────────────
   async create(user: RequestUser, file: UploadedImportFile | undefined, dto: CreateImportDto): Promise<ImportBatchDetail> {
-    if (!file?.buffer?.length) throw new BadRequestException('Choose a CSV file to upload.');
-    if (file.size > MAX_IMPORT_BYTES) throw new BadRequestException(`The file is larger than ${MAX_IMPORT_BYTES / 1024 / 1024} MB. Split it into smaller files.`);
-    if (/\.(xlsx|xls|ods)$/i.test(file.originalname)) throw new BadRequestException('Save the spreadsheet as CSV (comma separated) and upload that.');
-    if (file.buffer.includes(0)) throw new BadRequestException('That does not look like a CSV text file.');
+    const parsed = this.read(file, dto.sheet);
     const entity = this.parseEntity(dto.entity);
-    const parsed = parseCsv(file.buffer.toString('utf8'));
     if (!parsed.headers.length) throw new BadRequestException('The file is empty.');
     if (new Set(parsed.headers.map((header) => header.toLowerCase())).size !== parsed.headers.length) throw new BadRequestException('Two columns in the file have the same heading. Rename one and upload again.');
     if (parsed.headers.some((header) => !header)) throw new BadRequestException('Every column in the file needs a heading.');
@@ -153,7 +210,7 @@ export class ImportsService {
     const organisationId = user.organisationId as string;
     const mapping = suggestMapping(IMPORT_DEFINITIONS[entity].columns, parsed.headers);
     const batch = await this.prisma.importBatch.create({
-      data: { organisationId, entity, fileName: file.originalname.slice(-200), status: 'UPLOADED', mapping: packMapping(mapping, parsed.headers), totalRows: parsed.rows.length, uploadedById: user.id, expectedTotal: dto.expectedTotal ?? null },
+      data: { organisationId, entity, fileName: (file as UploadedImportFile).originalname.slice(-200), status: 'UPLOADED', mapping: packMapping(mapping, parsed.headers, parsed.sheetName), totalRows: parsed.rows.length, uploadedById: user.id, expectedTotal: dto.expectedTotal ?? null },
     });
     for (let start = 0; start < parsed.rows.length; start += CHUNK) {
       await this.prisma.importRow.createMany({
@@ -172,9 +229,10 @@ export class ImportsService {
   async saveMapping(user: RequestUser, id: string, dto: SaveMappingDto): Promise<ImportBatchDetail> {
     const row = await this.requireRow(user, id);
     this.assertEditable(row.status);
-    const headers = unpackMapping(row.mapping).headers;
+    const stored = unpackMapping(row.mapping);
+    const headers = stored.headers;
     const mapping = cleanMapping(IMPORT_DEFINITIONS[row.entity].columns, headers, dto.mapping);
-    await this.prisma.importBatch.update({ where: { id }, data: { mapping: packMapping(mapping, headers), status: 'UPLOADED', expectedTotal: dto.expectedTotal ?? row.expectedTotal, validRows: 0, invalidRows: 0 } });
+    await this.prisma.importBatch.update({ where: { id }, data: { mapping: packMapping(mapping, headers, stored.sheetName), status: 'UPLOADED', expectedTotal: dto.expectedTotal ?? row.expectedTotal, validRows: 0, invalidRows: 0 } });
     await this.prisma.importRow.updateMany({ where: { batchId: id }, data: { status: 'VALID', errors: [] } });
     await this.auditLog.record(user, { action: 'import.mapped', entityType: IMPORT_AUDIT_ENTITY, entityId: id });
     return this.get(user, id);
@@ -276,6 +334,19 @@ export class ImportsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  /** Reads a CSV or Excel upload, turning every spreadsheet problem into a plain 400 message. */
+  private read(file: UploadedImportFile | undefined, sheet?: string): ParsedUpload {
+    if (!file?.buffer?.length) throw new BadRequestException('Choose a CSV or Excel (.xlsx) file to upload.');
+    if (file.size > MAX_IMPORT_BYTES) throw new BadRequestException(`The file is larger than ${MAX_IMPORT_BYTES / 1024 / 1024} MB. Split it into smaller files.`);
+    try {
+      uploadKind(file.originalname);
+      return readUpload(file, sheet);
+    } catch (error) {
+      if (error instanceof SpreadsheetError) throw new BadRequestException(error.message);
+      throw error;
+    }
+  }
+
   private parseEntity(value: string): ImportEntity {
     if (!(IMPORT_ENTITIES as readonly string[]).includes(value)) throw new BadRequestException('That kind of record cannot be imported.');
     return value as ImportEntity;

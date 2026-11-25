@@ -11,9 +11,9 @@ function saveBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** A blank CSV with the headings for one kind of record. */
-export async function downloadImportTemplate(entity: string, fileName: string, withExample: boolean): Promise<void> {
-  saveBlob(await services.imports.template(entity, withExample), fileName);
+/** A blank template (CSV or Excel, with an instructions sheet) with the headings for one kind of record. */
+export async function downloadImportTemplate(entity: string, fileName: string, withExample: boolean, format: 'csv' | 'xlsx' = 'csv'): Promise<void> {
+  saveBlob(await services.imports.template(entity, withExample, format), fileName);
 }
 
 /** The rows that were not imported, with the reason for each, ready to correct and upload again. */

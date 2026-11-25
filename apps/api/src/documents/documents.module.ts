@@ -10,6 +10,6 @@ import { DocumentsService } from './documents.service';
 @Module({
   controllers: [DocumentsController],
   providers: [DocumentsService, DocumentVersionsService, DocumentCategoriesService, DocumentAcknowledgementsService, DocumentFilesService, DocumentsSchedulerService],
-  exports: [DocumentsService, DocumentsSchedulerService],
+  exports: [DocumentsService, DocumentsSchedulerService, DocumentFilesService],
 })
 export class DocumentsModule {}

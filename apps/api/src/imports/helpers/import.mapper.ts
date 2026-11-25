@@ -1,4 +1,5 @@
 import type { ImportBatchSummary, ImportEntity, ImportRowView, ImportStatus, PersonSummary } from '@growthplug-care/shared-types';
+import { ROLLBACK_NOTE_PREFIX } from '../constants/import.constants';
 import { IMPORT_DEFINITIONS } from '../definitions';
 
 export interface BatchRow {
@@ -34,6 +35,7 @@ export function toBatchSummary(row: BatchRow, people: Map<string, PersonSummary>
     approvedAt: row.approvedAt?.toISOString() ?? null,
     importedAt: row.importedAt?.toISOString() ?? null,
     signedOff: row.status === 'IMPORTED' && !!row.signOffNotes,
+    rolledBack: row.status === 'REJECTED' && !!row.signOffNotes?.startsWith(ROLLBACK_NOTE_PREFIX),
     createdAt: row.createdAt.toISOString(),
   };
 }

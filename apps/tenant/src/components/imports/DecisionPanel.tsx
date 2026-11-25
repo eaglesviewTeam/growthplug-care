@@ -45,7 +45,7 @@ export function DecisionPanel({ batch, onChanged }: ImportStepProps) {
         </>
       ) : null}
       {batch.status === 'FAILED' ? <p className="error" role="alert">The import did not complete and nothing was saved. Check the file and try the import again, or reject it and upload a corrected file.</p> : null}
-      {batch.status === 'REJECTED' ? <p className="error" role="alert">This import was rejected: {batch.signOffNotes}</p> : null}
+      {batch.status === 'REJECTED' ? <p className="error" role="alert">{batch.rolledBack ? `This import was undone. ${batch.signOffNotes?.replace(/^ROLLED BACK:\s*/, '') ?? ''}` : `This import was rejected: ${batch.signOffNotes}`}</p> : null}
       {batch.status === 'IMPORTED' ? (
         <>
           <h2>{batch.signedOff ? 'Signed off' : 'Check the totals and sign off'}</h2>

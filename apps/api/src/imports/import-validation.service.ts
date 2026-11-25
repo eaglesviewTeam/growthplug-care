@@ -20,7 +20,7 @@ export class ImportValidationService {
     private readonly lookups: ImportLookupsService,
   ) {}
 
-  async check(batch: { id: string; organisationId: string; entity: ImportEntity; mapping: unknown }, importerId: string): Promise<{ checks: RowCheck[]; lookups: ImportLookups }> {
+  async check(batch: { id: string; organisationId: string; entity: ImportEntity; mapping: unknown }, importerId: string): Promise<{ checks: RowCheck[]; lookups: ImportLookups; valuesList: ImportValues[]; rowNumbers: number[] }> {
     const definition = IMPORT_DEFINITIONS[batch.entity];
     const mapping = unpackMapping(batch.mapping).fields;
     const lookups = await this.lookups.load(batch.organisationId, importerId, batch.entity);
@@ -41,6 +41,6 @@ export class ImportValidationService {
       errors.push(...(acrossRows?.[index] ?? []));
       return { id: row.id, errors: errors.slice(0, MAX_ERRORS_PER_ROW) };
     });
-    return { checks, lookups };
+    return { checks, lookups, valuesList, rowNumbers: rows.map((row) => row.rowNumber) };
   }
 }

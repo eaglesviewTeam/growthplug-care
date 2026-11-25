@@ -13,6 +13,24 @@ export class CreateImportDto {
   @Max(1_000_000)
   @IsOptional()
   readonly expectedTotal?: number;
+
+  /** The worksheet to read from an Excel file; the first sheet with records when left out. */
+  @IsString() @MaxLength(120) @IsOptional()
+  readonly sheet?: string;
+}
+
+export class InspectImportDto {
+  /** The worksheet to read from an Excel file; the first sheet with records when left out. */
+  @IsString() @MaxLength(120) @IsOptional() readonly sheet?: string;
+}
+
+export class RollbackImportDto {
+  @IsString() @MinLength(10) @MaxLength(1000) readonly reason!: string;
+}
+
+export class TemplateQueryDto {
+  @IsIn(['csv', 'xlsx']) @IsOptional() readonly format?: string;
+  @IsString() @IsOptional() readonly example?: string;
 }
 
 export class ListImportsDto extends PaginationOptionsDto {

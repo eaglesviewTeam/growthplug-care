@@ -13,4 +13,8 @@ export const DATA_IMPORT_ENDPOINTS = {
   reject: (id: string) => `/imports/${id}/reject`,
   runImport: (id: string) => `/imports/${id}/import`,
   signOff: (id: string) => `/imports/${id}/sign-off`,
+  inspect: '/imports/inspect',
+  preview: (id: string) => `/imports/${id}/preview`,
+  rollback: (id: string) => `/imports/${id}/rollback`,
+  attachments: (id: string) => `/imports/${id}/attachments`,
 } as const;

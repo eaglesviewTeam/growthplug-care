@@ -49,6 +49,22 @@ export class ApiClient {
     return this.send<T>(method, path, form);
   }
 
+  /** Several files under one field name, the way a browser sends a multiple-file input. */
+  uploadMany<T = any>(path: string, field: string, files: Array<{ name: string; content: string | Buffer; type?: string }>) {
+    const form = new FormData();
+    for (const file of files) form.append(field, new Blob([file.content], { type: file.type ?? 'application/octet-stream' }), file.name);
+    return this.send<T>('POST', path, form);
+  }
+
+  /** A file download: the status, the bytes and the content type. */
+  async download(path: string): Promise<{ status: number; bytes: Buffer; contentType: string }> {
+    requestCount++;
+    const headers: Record<string, string> = { 'x-forwarded-for': nextAddress() };
+    if (this.token) headers['authorization'] = `Bearer ${this.token}`;
+    const response = await fetch(`${this.baseUrl}${path}`, { headers });
+    return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get('content-type') ?? '' };
+  }
+
   private async send<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
     requestCount++;
     const headers: Record<string, string> = { 'x-forwarded-for': nextAddress() };

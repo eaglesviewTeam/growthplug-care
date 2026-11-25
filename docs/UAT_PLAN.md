@@ -49,6 +49,9 @@ categories, Activity log, Escalation, Data import).
 | 1.4 | Protect the last administrator | Try to deactivate the only organisation administrator. | It is refused. |
 | 1.5 | Activity log | Activity log → find the invitation you sent. | Shows who did what and when. A staff account cannot open this page. |
 | 1.6 | Import data | Data import → start an import of regions using the template; fix the problem rows from the exceptions file; have a colleague approve; import; sign off. | Counts reconcile; you cannot approve your own file; nothing is emailed. See `docs/MIGRATION_RUNBOOK.md`. |
+| 1.7 | Import from Excel | Data import → start an import with the *Excel template with an example row*; add two rows; upload it; pick the sheet if asked; press *Preview what will happen*. | The preview lists a *Create* line per good row and a *Skip* line with the reason per bad row; nothing exists yet in the register. |
+| 1.8 | Undo an import | After importing a small batch of regions, ask a **third** colleague to open the batch and use *Undo this import* with a reason. | The regions disappear; the same file can be imported again; the uploader and the person who ran the import are not offered the button. |
+| 1.9 | Attach document files | Import a documents file with a *File name* column, then attach two matching files and one that matches nothing. | Matching files attach (capital letters ignored); the stray file is listed; an existing file is not replaced. |
 | 1.7 | Safeguarding access | Roles & permissions → check who holds *Safeguarding (restricted)*. | Only named leads (and you) hold it. |
 | 1.8 | Escalation and notifications | Administration → Escalation → add a rule (overdue actions after 3 days, notify the home manager). Profile menu → Notification settings → change your own choices. | Rule saved. Locked categories cannot be switched off. |
 

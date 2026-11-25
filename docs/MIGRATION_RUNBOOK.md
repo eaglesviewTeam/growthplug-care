@@ -1,48 +1,118 @@
 # Data migration runbook: Zion Care
 
-How Zion Care's existing information is moved into GrowthPlug Care (spec 6.1). It uses the **Data import** screen
-(Administration → Data import, `/administration/imports`) and nothing else: no one edits the production database by hand.
+How Zion Care's existing information is moved into GrowthPlug Care (spec 6.1). Everything happens on the **Data import**
+screen (Administration → Data import, `/administration/imports`). No one edits the production database by hand.
 
-## The principles
+This document is written so the client and the operations team can run the migration themselves. If you only read one part,
+read **"What the client and operations team must do themselves"** below.
 
-- **Two people for every load.** The person who uploads a file cannot approve it and cannot sign it off. The system enforces this.
-- **Stage first.** Everything is rehearsed in the *development* environment with the client's real files (or a copy with the
-  names scrambled) before production is touched. Production loads repeat the approved development load.
-- **Nothing is sent.** Importing never sends an email, never creates a task, never raises an escalation, never asks anyone to
-  acknowledge a policy. People are loaded as *invited* with no password.
-- **All or nothing.** Each batch is written in one transaction. If anything fails, nothing from that batch is saved.
-- **Every row accounted for.** At the end, rows in the file = rows imported + rows left out (with a reason for each one), and
-  that is compared with the total the client says they sent.
-- **Safeguarding records are never imported.** They are entered by authorised safeguarding leads inside the system.
-- Imported records are marked as created by "Data import" and each one has an entry in the audit log (`<entity>.imported`,
-  with the batch id). The batch itself keeps its own history (uploaded, checked, sent for approval, approved, imported, signed off).
+## How it works in one minute
+
+1. You fill in a template (Excel or CSV) for one kind of record, for example care homes.
+2. You upload it. The system matches your columns, checks every row, and tells you exactly what is wrong with each bad row.
+3. You can **preview** what the import would do. Nothing is saved by a preview.
+4. A **second person** approves it, and someone who is not the uploader runs the import.
+5. The system reconciles the totals (rows in the file = rows imported + rows left out) and a second person signs it off.
+6. If it turns out to be wrong, **undo it within 7 days** (see "Undoing an import").
+
+Rules the system enforces for you:
+
+- **Two people for every load.** The person who uploads a file cannot approve it or sign it off.
+- **All or nothing.** Each batch is written in one go. If anything fails, nothing from that batch is saved.
+- **Nothing is sent.** Importing never sends an email, creates a task, raises an escalation or asks anyone to acknowledge a policy.
+  People are loaded as *invited*, with no password.
+- **Only new records.** An import adds records. It never changes or replaces anything that already exists; a row that
+  matches an existing record is left out and reported.
+- **Safeguarding and resident clinical records are never imported.** There is no template for them. They are entered inside
+  the system by the right people.
+- Imported records are marked as created by "Data import", and each has an audit-log entry with the batch id.
+
+## What the client and operations team must do themselves
+
+The software cannot do these. Allow time for them; they are most of the work.
+
+| # | Task | Who | Why it matters |
+|---|---|---|---|
+| 1 | **Collect the data.** Get every file from the client by a secure route, never by email attachment. List each file, its date and who sent it. | Migration lead | You need to know exactly what was received. |
+| 2 | **Decide the scope.** Agree what history comes across: for example incidents from the last 24 months, complaints still open or closed in the last year, only open actions. Anything outside the scope is left out on purpose. | Client and migration lead | An import cannot tell what you meant to leave behind. |
+| 3 | **Clean the spreadsheets.** Follow "Preparing the source data" below: one row per record, codes that exist, dates that are real dates, an email for every person. | Client data owner | Most rejected rows come from unclean data. |
+| 4 | **Write down the expected totals.** For each file, the client states how many records they believe they sent, and you enter it when you upload. | Client data owner | It is the only way to notice records that went missing before the file reached you. |
+| 5 | **Rehearse in the development environment** with the real files (or a copy with names scrambled). Fix the problems before touching production. | Migration lead | Production loads should be a repeat of a load that already worked. |
+| 6 | **Validate with the client.** The client checks a sample against their own records (counts per home, five named people, three open actions, an incident, a risk, a complaint, a policy). | Client data owner | The system can only check the file, not whether the file is right. |
+| 7 | **Send corrected rows as a new file.** Rows that were left out are fixed in the spreadsheet and imported as a new batch. A batch is never edited after the fact. | Client data owner | Keeps the record of what was loaded and when. |
+| 8 | **Attach the document files.** Documents import as details only. Upload the files afterwards in the **Attach files** step (see below), and check none are left waiting. | Operations | A document without its file is a gap in the library. |
+| 9 | **Run the load in production** in the same order with the validated files. A different person approves and runs it. | Migration lead and approver | Same order, same files, same totals. |
+| 10 | **Reconcile and sign off.** Compare the screen's totals with the client's own counts, then sign off each batch. Complete the sign-off sheet at the end of this document and keep it with the project records. | Approver and client | Your evidence that the migration was checked. |
+| 11 | **Set people up after import.** Nobody can be imported as an organisation administrator. Give those roles by hand, check roles and scopes, then **send the invitations** from Administration → People. Importing sends none. | Organisation administrator | People cannot sign in until you invite them. |
+| 12 | **Keep out what must not be imported.** Do not put safeguarding cases or resident clinical records in any file. | Everyone | Those are entered by authorised staff inside the system. |
+| 13 | **Keep the source files and exception reports** in the restricted project folder for as long as your records policy says. | Migration lead | You may need to show what was loaded and what was left out. |
 
 ## Who does what
 
 | Role | Who | Does |
 |---|---|---|
 | Migration lead | GrowthPlug delivery | Owns the plan, uploads files, fixes mappings, produces the exception reports |
-| Client data owner | Zion Care (named in the plan) | Supplies the files, corrects exceptions, states the expected totals, validates in staging |
-| Approver | A second GrowthPlug or Zion Care person with `dataImport:approve` | Approves each batch, runs the import, signs off |
-| Organisation administrator | Zion Care | Confirms the structure and the people at the end |
+| Client data owner | Zion Care (named in the plan) | Supplies and cleans the files, states the expected totals, validates in staging |
+| Approver | A second GrowthPlug or Zion Care person with `dataImport:approve` | Approves each batch, runs the import, signs off, may undo an import |
+| Organisation administrator | Zion Care | Confirms the structure and the people at the end, sends invitations |
 
-Only the organisation administrator role (and a role you create with the three `dataImport` permissions held organisation-wide)
-can use the import screens. The person approving must not be the person who uploaded.
+Only the organisation administrator role, and a role you create with the three `dataImport` permissions held
+organisation-wide, can use the import screens. For a full load you need **three different people**: one to upload, one to approve,
+and a third for anyone who must undo an import (the uploader and the person who ran the import cannot undo it).
 
-## The ten steps
+## Preparing the source data
+
+Do this in the client's spreadsheet before you upload anything.
+
+1. **One sheet, one kind of record.** Do not mix homes and people on one sheet. Use the Excel template for that kind of record
+   (Start an import → pick the record type → *Excel template*). Its second sheet, *Instructions*, explains every column.
+2. **One row per record**, with the headings in row 1. Delete blank rows, totals rows, notes and merged header banners above the data.
+3. **Keep the headings as they are.** If your own headings differ you can still pair them on the "Match the columns" step.
+4. **Codes first.** Give every region and care home a short unique code (letters, numbers, hyphens; 2 to 12 characters). Every
+   other sheet points at homes and regions by that code, and at people by email address. A code that is spelled two ways ("OAK" and
+   "Oakfield") will be left out as "does not exist".
+5. **People are identified by email.** Every person needs a unique email address. Use the same address wherever the person appears
+   (owner, manager, reporter, handler, training).
+6. **Dates must be real dates.** Type them as `2026-03-31` or `31/03/2026` (times as `2026-03-31 14:30`), or use Excel date cells.
+   Do not use "March 2026", "Q2" or "TBC": empty is better than a guess.
+7. **Phone numbers, postcodes and codes with leading zeros:** format those columns as **Text** in Excel before typing, or the
+   leading zero is lost.
+8. **Use the listed values for choice columns** (for example `HIGH`, `CLOSED`, `CARE_HOME`). Capitals, spaces and hyphens do not
+   matter (`in progress` means `IN_PROGRESS`). The column reference at the end lists every allowed value.
+9. **Several values in one cell** are separated with a semicolon: `OAK;WIL`.
+10. **Remove duplicates yourself.** A row that repeats another row in the file, or matches a record already in the system, is left
+    out. Decide which one is right before you upload.
+11. **No formulas that matter.** Excel files are read by the values last saved; formulas are never calculated by the importer.
+    Paste as values if in doubt.
+12. **No passwords and no macros.** Password-protected workbooks and macro-enabled files (`.xlsm`) are refused. Save a copy as `.xlsx`.
+13. **Size limits:** 5 MB and 5,000 records per file. Split larger files by home, region or year. An Excel file may have up to
+    200 columns; if the workbook has several sheets you choose which one holds the records.
+14. **Save a copy of the cleaned file** that you uploaded, unchanged, with the batch id once it exists.
+
+## Excel or CSV
+
+Both are accepted and give the same result.
+
+- **Excel (.xlsx)** is easier for most people: it keeps real dates and has the Instructions sheet. Only the first sheet with records
+  is read, unless the workbook has several sheets, in which case the upload panel lets you pick the right one before you upload.
+  Older `.xls`, `.ods` and macro files are refused; save as `.xlsx`.
+- **CSV (comma separated)** works too. Cells containing commas go in double quotes. Save as UTF-8 if your tool offers it, so names
+  with accents survive.
+
+## The steps
 
 | # | Step | Where / how | Owner | Done when |
 |---|---|---|---|---|
-| 1 | **Receive client data** | Secure transfer only. Record the file names, dates and who sent them in the sign-off sheet below. Store files in the restricted project folder, never in email. | Migration lead | Every file listed, with a record count the client states ("expected total") |
-| 2 | **Review source formats** | Open each file. Note columns, date formats, codes used for homes and regions, how people are identified (email), duplicate rows, free text that is really a list. | Migration lead | A one-page note per file of what needs cleaning |
-| 3 | **Map source fields to GrowthPlug Care** | Download the template for the record type (Data import → Start an import → Download template). Match the client's columns to the template's. Spreadsheet work stays in the spreadsheet; the screen also lets you pair any differently named column with the right field. | Migration lead + client data owner | Each file has a mapping that covers every required column |
-| 4 | **Clean and validate records** | Fix the spreadsheet: dates as `2026-03-31` or `31/03/2026`, enum values as listed below, one row per record, region and home codes that exist, people by email. Save as **CSV (comma separated)**. | Client data owner | A CSV per record type |
-| 5 | **Import into staging** | Upload in the *development* environment: Start an import → choose the record type → enter the expected total → upload → match columns → Save and check. Then Send for approval, a second person approves, then Import now. Follow the loading order below. | Migration lead + approver | Every batch in development shows *Imported* |
-| 6 | **Generate migration exception reports** | On each batch, "Download problems (CSV)" lists every row that was left out with the reason. The same list is on screen under "Rows with problems". | Migration lead | An exception report per batch, sent to the client |
-| 7 | **Obtain client validation** | The client opens the staging site and checks a sample against their own records: counts per home, five named people, three open actions, one incident, one risk, one complaint, a policy. Corrected rows come back as a **new CSV** and are imported as a new batch. | Client data owner | Written confirmation that staging matches |
-| 8 | **Import approved data into production** | Repeat steps 5–6 in production with the files the client validated. Same order, same expected totals, a different approver from the uploader. | Migration lead + approver | Every production batch shows *Imported* |
-| 9 | **Reconcile totals** | Open each batch: the reconciliation card shows records in the file, the client's expected total, imported, and left out. Sign-off is **blocked** unless imported + left out = rows in the file and the expected total (if given) equals the rows in the file. Then compare with the client's own counts in the app (care homes, people per home, open actions, risks). | Approver | Every batch reconciles with no issues |
-| 10 | **Record migration sign-off** | On each batch, enter a sign-off note (what was checked, who agreed) and press *Sign off*. Complete the sign-off sheet below and keep it with the project records. | Approver (not the uploader) + client | Every batch shows *Signed off*; the sheet is signed |
+| 1 | **Receive client data** | Secure transfer only. Record file names, dates and who sent them on the sign-off sheet. | Migration lead | Every file listed, with the client's expected total |
+| 2 | **Review source formats** | Open each file. Note columns, date formats, codes used for homes and regions, how people are identified, duplicates, free text that is really a list. | Migration lead | A one-page note per file |
+| 3 | **Map source fields** | Download the template. Match the client's columns to the template's. | Migration lead + client data owner | Every required column has a source |
+| 4 | **Clean and validate** | Follow "Preparing the source data". | Client data owner | One cleaned file per record type |
+| 5 | **Import into staging** | Development environment: Start an import → record type → expected total → upload → match columns → *Save and check the file* → **Preview** → *Send for approval* → a second person *Approve* → someone else *Import now*. Follow the loading order below. | Migration lead + approver | Every batch in development shows *Imported* |
+| 6 | **Exception reports** | On each batch, *Download problems (CSV)* lists every row that was left out and why. The same list is on screen under "Rows with problems". | Migration lead | Reports sent to the client |
+| 7 | **Client validation** | The client checks the staging site against their records. Corrections come back as a **new file** and a new batch. | Client data owner | Written confirmation that staging matches |
+| 8 | **Production load** | Repeat steps 5 and 6 in production with the validated files, same order, same expected totals, a different approver from the uploader. | Migration lead + approver | Every production batch shows *Imported* |
+| 9 | **Reconcile totals** | The reconciliation card shows records in the file, the client's expected total, imported, and left out. Sign-off is **blocked** unless imported + left out = rows in the file and the expected total (if given) equals the rows in the file. Then compare with the client's counts in the app. | Approver | Every batch reconciles with no issues |
+| 10 | **Sign off** | Enter a sign-off note (what was checked, who agreed) and press *Sign off*. Complete the sign-off sheet below. | Approver (not the uploader) + client | Every batch shows *Signed off* |
 
 ## Loading order
 
@@ -51,14 +121,52 @@ message such as "Care home XYZ does not exist. Import care homes first."
 
 1. Regions
 2. Care homes (needs regions)
-3. People (needs regions and homes; departments must already exist if you use the department column)
+3. People (needs regions and homes; a department used in the file must already exist)
 4. Compliance register (needs homes and people)
 5. Audit templates (independent)
 6. Corrective actions, risks, incidents, complaints, documents (need homes and people)
-7. Training records (need people; courses are created from the course code and name the first time they appear)
+7. Training records (need people; a course is created from its code and name the first time it appears)
+8. Attach document files (after the documents batch is imported)
 
-After people are loaded, **check the roles**: nobody can be imported as an organisation administrator, so give those roles
-by hand in Administration → People.
+## Previewing before you commit
+
+After the file has been checked, press **Preview what will happen**. For every row it says *Create* or *Skip* and, for creates, a
+sentence about what would be made ("Create care home Oakfield House (OAK) in region SE"), plus anything created along the way
+(a new compliance category, a new training course). **A preview saves nothing.** Preview as often as you like while you correct
+the file. After a batch has been imported the preview is closed.
+
+## Attaching document files
+
+Documents import as details only (title, category, owner, dates, status and the **File name** column). To add the files:
+
+1. Import the documents batch and make sure it shows *Imported*.
+2. On the batch page, in **Attach the document files**, choose up to 50 files at a time. Repeat until none are waiting.
+3. Each file goes to the document whose *File name* matches it. Capital letters and folder names are ignored, so
+   `Policies/Medication-Policy.PDF` matches `medication-policy.pdf`.
+4. The screen then lists files that matched no document, files that could not be used (wrong type, over 15 MB), and
+   documents that already had a file. **An existing file is never replaced.**
+5. Documents imported without a *File name* cannot be matched; add their files from the document page.
+6. Allowed types: PDF, Word, Excel, text, images.
+
+Files attached this way are only readable through the documents screens, which apply each document's confidentiality rules.
+
+## Undoing an import
+
+If a batch turns out to be wrong you can undo it for **7 days after it was imported**.
+
+- **Who:** someone with the approve permission who is neither the person who uploaded the file nor the person who pressed *Import now*.
+  They must give a reason (at least 10 characters).
+- **What happens:** the records the batch created are removed (marked deleted and kept for the audit trail), their codes and
+  email addresses are freed so a corrected file can be imported again, and the batch is marked *Undone*. People who were never
+  invited are removed; training records have no recycle bin, so they are deleted outright.
+- **What stays:** categories and training courses that the import created stay. Delete them in Settings if you do not want them.
+- **When it is refused:** the screen lists every record in the way, with the reason. Typical reasons: the record has been edited
+  since the import; a home now has residents, people, audits or other records attached; a person has been invited or has signed in;
+  a policy has acknowledgements or a newer version; a risk, incident or complaint has files, tasks, actions or new notes.
+  Fix or remove what is in the way, or leave the record and correct it by hand.
+- **Order matters:** undo later batches first. Homes cannot be undone while people, compliance entries or other records still
+  point at them, and regions cannot be undone while homes sit in them.
+- After seven days an import can no longer be undone from the screen. Correct records by hand instead.
 
 ## What can go wrong, and what it means
 
@@ -71,24 +179,32 @@ by hand in Administration → People.
 | "Some records changed since approval, so the file was checked again and needs approving once more." | Someone created a clashing record between approval and import. | Approve the re-checked batch again. |
 | "The import failed and nothing was saved." | A technical error rolled the whole batch back. | Check the activity log, try again, ask support if it repeats. |
 | "The client expected N records but the file has M." | The file is not the file the client counted. | Find the missing or extra rows with the client before signing off. |
+| "Choose a CSV or Excel (.xlsx) file to upload." | No file chosen, or a type we do not read. | Use `.csv` or `.xlsx`. |
+| "Macro-enabled workbooks (.xlsm) are not accepted." | The file can contain macros. | Open it and Save As `.xlsx`. |
+| "That is an older .xls file or a password-protected workbook." | Old format or password. | Save as `.xlsx` without a password. |
+| "The workbook has no sheet called …" | The sheet name changed. | Pick the sheet again in the upload panel. |
+| "The sheet has more than N rows / columns." | Too big. | Split into smaller files. |
+| "This file unpacks to far more than its size." | The file is not an ordinary spreadsheet. | Save a clean copy from Excel. |
+| "Every column in the file needs a heading." / "Two columns … same heading." | A blank or repeated heading in row 1. | Fix row 1. |
+| "Care home code is required" / "… does not exist." | The code is spelled differently from the care homes import. | Use exactly the code from the homes file. |
+| "Date … is not a date." | Text such as "TBC" or a month name. | Use a real date or leave it empty. |
+| "This import cannot be rolled back because things have changed since it ran." | A record was edited or used. | Read the list on screen; remove the blocker or correct by hand. |
+| "The 7 days allowed for rolling back this import have passed." | Too late to undo. | Correct records by hand. |
 
-## CSV layouts
+## Column reference
 
-Save every file as CSV (comma separated). The first row is the heading row. Headings may be the names below or the field names;
-any other heading can be paired by hand on the *Match the columns* step. Cells containing commas go in double quotes. Dates are
-`YYYY-MM-DD` or `DD/MM/YYYY` (times as `2026-03-31 14:30`). Several values in one cell are separated with `;`. A file can hold up to
-5,000 records and 5 MB; split larger files. Yes/no columns accept `yes`, `no`, `y`, `n`, `true`, `false`, `1`, `0`.
-Choice columns are not case sensitive and treat spaces as underscores (`in progress` means `IN_PROGRESS`).
+Headings may be the names below or the field names; any other heading can be paired by hand on the *Match the columns* step.
+Cells containing commas go in double quotes in CSV. Yes/no columns accept `yes`, `no`, `y`, `n`, `true`, `false`, `1`, `0`.
 
 **Audit templates** use one row per question. Rows with the same *Template code* form one template (the template name and pass
 mark must match on every row). Sections appear in the order they first appear in the file. Choices are written `Label:score`
-separated by `|`, with a score from 0 to 100. Templates arrive as **drafts** unless *Template status* is `PUBLISHED`; review
-and publish them before scheduling audits.
+separated by `|`, with a score from 0 to 100. Templates arrive as **drafts** unless *Template status* is `PUBLISHED`; review and
+publish them before scheduling audits.
 
-**Training** creates a course the first time a course code appears (it needs the course name then). The expiry date is worked
-out from the number of months a course is valid for when it is left blank.
+**Training** creates a course the first time a course code appears (it needs the course name then). The expiry date is worked out
+from the number of months a course is valid for when it is left blank.
 
-**Documents** import the details and the file *name* only. Attach each file afterwards from the document page, then publish.
+**Documents** import the details and the file *name*; attach the files afterwards (see above).
 
 The tables below are generated from the importer's own definitions. "Needed" means the importer will not accept the row without it.
 
@@ -337,7 +453,6 @@ Import after: USERS.
 | Expires on | No | Worked out from the course when blank. Example: `2027-03-05` |
 | Score | No | 0 to 100. Example: `92` |
 | Certificate reference | No |   Example: `CERT-88121` |
-
 
 ## Sign-off sheet
 

@@ -44,11 +44,13 @@ export function cleanMapping(columns: ImportColumn[], headers: string[], mapping
 export interface StoredMapping {
   fields: Record<string, string>;
   headers: string[];
+  /** The worksheet the records came from, for an Excel upload. */
+  sheetName: string | null;
 }
 
-export const packMapping = (fields: Record<string, string>, headers: string[]): Prisma.InputJsonObject => ({ fields, headers });
+export const packMapping = (fields: Record<string, string>, headers: string[], sheetName: string | null = null): Prisma.InputJsonObject => ({ fields, headers, sheetName });
 
 export function unpackMapping(stored: unknown): StoredMapping {
   const value = (stored ?? {}) as Partial<StoredMapping>;
-  return { fields: value.fields ?? {}, headers: value.headers ?? [] };
+  return { fields: value.fields ?? {}, headers: value.headers ?? [], sheetName: value.sheetName ?? null };
 }

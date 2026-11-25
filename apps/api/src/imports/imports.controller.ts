@@ -1,20 +1,23 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
-import { MAX_IMPORT_BYTES } from './constants/import.constants';
-import { CreateImportDto, ListImportRowsDto, ListImportsDto, RejectImportDto, SaveMappingDto, SignOffDto } from './dto/import.dto';
+import { MAX_UPLOAD_BYTES } from '../evidence/constants/evidence.constants';
+import type { UploadedFileInput } from '../evidence/evidence.service';
+import { MAX_ATTACH_FILES, MAX_IMPORT_BYTES } from './constants/import.constants';
+import { CreateImportDto, InspectImportDto, ListImportRowsDto, ListImportsDto, RejectImportDto, RollbackImportDto, SaveMappingDto, SignOffDto, TemplateQueryDto } from './dto/import.dto';
 import { ImportsService, type UploadedImportFile } from './imports.service';
 
-function sendCsv(response: Response, fileName: string, content: string) {
-  response.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  response.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);
+function sendFile(response: Response, file: { fileName: string; content: Buffer | string; contentType: string }) {
+  response.setHeader('Content-Type', file.contentType);
+  response.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.fileName)}"`);
   response.setHeader('Cache-Control', 'private, no-store');
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  response.end(`﻿${content}`);
+  // A byte-order mark makes Excel read a CSV as UTF-8.
+  response.end(typeof file.content === 'string' ? `\ufeff${file.content}` : file.content);
 }
 
 /** Data migration. Fixed paths come before :id. Creating and approving need the permission held organisation-wide. */
@@ -30,9 +33,8 @@ export class ImportsController {
 
   @Get('templates/:entity')
   @RequirePermission('dataImport', 'view', 'organisation')
-  template(@Param('entity') entity: string, @Query('example') example: string | undefined, @Res() response: Response) {
-    const file = this.imports.template(entity, example === 'true');
-    sendCsv(response, file.fileName, file.content);
+  template(@Param('entity') entity: string, @Query() query: TemplateQueryDto, @Res() response: Response) {
+    sendFile(response, this.imports.template(entity, query.example === 'true', query.format === 'xlsx' ? 'xlsx' : 'csv'));
   }
 
   @Get()
@@ -46,6 +48,15 @@ export class ImportsController {
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_IMPORT_BYTES, files: 1 } }))
   create(@CurrentUser() user: RequestUser, @UploadedFile() file: UploadedImportFile, @Body() dto: CreateImportDto) {
     return this.imports.create(user, file, dto);
+  }
+
+  /** Reads a chosen file without storing it, so the right worksheet can be picked first. */
+  @Post('inspect')
+  @HttpCode(200)
+  @RequirePermission('dataImport', 'create', 'organisation')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_IMPORT_BYTES, files: 1 } }))
+  inspect(@UploadedFile() file: UploadedImportFile, @Body() dto: InspectImportDto) {
+    return this.imports.inspect(file, dto.sheet);
   }
 
   @Get(':id')
@@ -77,7 +88,41 @@ export class ImportsController {
   @RequirePermission('dataImport', 'view', 'organisation')
   async exceptions(@CurrentUser() user: RequestUser, @Param('id') id: string, @Res() response: Response) {
     const file = await this.imports.exceptions(user, id);
-    sendCsv(response, file.fileName, file.content);
+    sendFile(response, { ...file, contentType: 'text/csv; charset=utf-8' });
+  }
+
+  /** A dry run: what the import would do, with nothing written. */
+  @Post(':id/preview')
+  @HttpCode(200)
+  @RequirePermission('dataImport', 'create', 'organisation')
+  preview(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.imports.preview(user, id);
+  }
+
+  @Get(':id/rollback')
+  @RequirePermission('dataImport', 'approve', 'organisation')
+  rollbackCheck(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.imports.rollbackCheck(user, id);
+  }
+
+  @Post(':id/rollback')
+  @HttpCode(200)
+  @RequirePermission('dataImport', 'approve', 'organisation')
+  rollback(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: RollbackImportDto) {
+    return this.imports.rollback(user, id, dto.reason);
+  }
+
+  @Get(':id/attachments')
+  @RequirePermission('dataImport', 'view', 'organisation')
+  attachmentStatus(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.imports.attachmentStatus(user, id);
+  }
+
+  @Post(':id/attachments')
+  @RequirePermission('dataImport', 'create', 'organisation')
+  @UseInterceptors(FilesInterceptor('files', MAX_ATTACH_FILES, { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_ATTACH_FILES } }))
+  attachFiles(@CurrentUser() user: RequestUser, @Param('id') id: string, @UploadedFiles() files: UploadedFileInput[]) {
+    return this.imports.attachFiles(user, id, files);
   }
 
   @Post(':id/stage')

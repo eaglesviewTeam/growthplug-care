@@ -30,7 +30,7 @@ export default function ImportsPage() {
         emptyHint={canCreate ? 'Bring existing homes, people, registers and records across from a spreadsheet.' : undefined}
         columns={[
           { key: 'file', header: 'File', render: (row) => <><div className="cell-title">{row.entityLabel}</div><div className="cell-sub">{row.fileName}</div></> },
-          { key: 'status', header: 'Status', render: (row) => <StatusFrom map={IMPORT_STATUS_LABELS} value={row.status} /> },
+          { key: 'status', header: 'Status', render: (row) => (row.rolledBack ? <span>Undone</span> : <StatusFrom map={IMPORT_STATUS_LABELS} value={row.status} />) },
           { key: 'records', header: 'Records', render: (row) => `${row.importedRows || row.validRows} of ${row.totalRows}` },
           { key: 'by', header: 'Uploaded by', render: (row) => row.uploadedBy?.displayName ?? '—' },
           { key: 'when', header: 'When', render: (row) => formatDateTime(row.createdAt) },
