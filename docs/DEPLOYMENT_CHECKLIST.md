@@ -88,25 +88,40 @@ Follow `docs/MIGRATION_RUNBOOK.md` for the loading order and sign-off. In short:
 - [ ] SMTP credentials are set and a test message arrives (invite one test user, or reset a test password). Without
       `SMTP_HOST`, email is only written to the log.
 - [ ] In-app notifications work for a test user and respect their preferences (profile menu → Notification settings).
-- [ ] **All six scheduled jobs are configured.** On Cloud Run and Render the in-process timers are off, so these are called
-      over HTTP with the shared secret. Every call is `POST {API_BASE_URL}/api/v1/cron/<name>` with the header
-      `x-cron-secret: <CRON_SECRET>`. Wake a sleeping Render service by calling `/api/v1/health` first (see
-      `.github/workflows/cron-development-sweep.yml`).
+- [ ] **All scheduled jobs are configured (17).** On Cloud Run and Render the in-process timers are off (`INTERNAL_CRON=false`),
+      so each job is called over HTTP with the shared secret. Every call is `POST {API_BASE_URL}/api/v1/cron/<name>` with the
+      header `x-cron-secret: <CRON_SECRET>`. Wake a sleeping Render service by calling `/api/v1/health` first (see
+      `.github/workflows/cron-development-sweep.yml`). The list below was taken from `grep "Post('.*-sweep'" apps/api/src`; if a
+      sweep is added later, add a row here.
 
-| Job | Path | What it does | Suggested time |
-|---|---|---|---|
-| Compliance | `/cron/compliance-sweep` | Review reminders, overdue escalation, action escalation | 06:00 daily |
-| Complaints | `/cron/complaint-sweep` | Acknowledgement and response deadline reminders | 06:30 daily |
-| Risks | `/cron/risk-sweep` | Risk review reminders and tasks | 06:30 daily |
-| Documents | `/cron/document-sweep` | Review due, expiry, acknowledgement reminders and escalation | 07:00 daily |
-| Workforce | `/cron/workforce-sweep` | Training, registration, competency, supervision and appraisal expiry reminders | 07:00 daily |
-| Escalation | `/cron/escalation-sweep` | Applies the configured escalation rules to overdue work | 07:30 daily |
+| # | Job | Path | What it does | In-process time (UTC) used as the suggested time |
+|---|---|---|---|---|
+| 1 | Insights | `/cron/insights-sweep` | Regenerates insights and the month's benchmark snapshot | 05:30 |
+| 2 | Compliance | `/cron/compliance-sweep` | Review reminders, overdue escalation, action escalation | 06:00 |
+| 3 | Maintenance | `/cron/maintenance-sweep` | Raises planned jobs when a schedule comes due; warranty and service-due reminders | 06:10 |
+| 4 | Housekeeping | `/cron/housekeeping-sweep` | Turns due cleaning schedules into checks and tasks; tells the home manager about checks left undone | 06:15 |
+| 5 | Residents | `/cron/resident-sweep` | Reminds key worker and home manager before a deprivation of liberty authorisation ends (generic wording only) | 06:20 |
+| 6 | Continuity | `/cron/continuity-sweep` | Plan review, test and preparedness check reminders, once per due date | 06:25 |
+| 7 | Complaints | `/cron/complaint-sweep` | Acknowledgement and response deadline reminders | 06:30 |
+| 8 | Risks | `/cron/risk-sweep` | Risk review reminders and tasks | 06:30 |
+| 9 | Transport | `/cron/transport-sweep` | Vehicle MOT, tax, insurance and service dates, reminded at 60, 30 and 7 days and on the day | 06:35 |
+| 10 | Care | `/cron/care-sweep` | Moves care plans past their review date to "review due"; one task and reminder per review (no resident names) | 06:40 |
+| 11 | Documents | `/cron/document-sweep` | Review due, expiry, acknowledgement reminders and escalation | 06:45 |
+| 12 | Business | `/cron/business-sweep` | Keeps contract and licence status in date, reminds owners of milestones once, flags overspends | 06:50 |
+| 13 | Procurement | `/cron/procurement-sweep` | Chases deliveries that have not arrived and approvals that have waited too long | 06:55 |
+| 14 | Workforce | `/cron/workforce-sweep` | Training, registration, competency, supervision and appraisal expiry reminders | 06:45 |
+| 15 | Escalation | `/cron/escalation-sweep` | Applies the configured escalation rules to overdue work | 07:00 |
+| 16 | Intelligence | `/cron/intelligence-sweep` | Reminds editors about updates unseen for a week and updates taking effect within 30 days | 06:05 |
+| 17 | Catering | `/cron/catering-sweep` | Evening: tells the home manager when a published menu's kitchen checks were not logged today | 17:30 |
 
-- [ ] The Terraform in `growthplug-care-infra/api/scripts/terraform/scheduler.tf` currently creates **only** the compliance
-      sweep job. Add Cloud Scheduler jobs for the other five before go-live (copy the `compliance_sweep` resource). The
-      development workflow `cron-development-sweep.yml` is also compliance only and its schedule is commented out.
+Run the escalation sweep **after** the others so overdue items found that morning are included. All jobs are safe to run twice in
+a day: reminders are recorded and not repeated.
+
+- [ ] `growthplug-care-infra/api/scripts/terraform/scheduler.tf` creates one Cloud Scheduler job per sweep (all 17, staggered by
+      minute from the hour in `sweep_schedule`). Add a name to `local.sweeps` there when the API gains a new sweep. The
+      development workflow `cron-development-sweep.yml` calls the same 17; its schedule is commented out until the dev API is set up.
 - [ ] Each job was run once by hand and returned HTTP 200 (`curl -X POST … -H "x-cron-secret: …"`). A wrong or missing secret
-      returns 403.
+      returns 403. The e2e suite checks both for the six original sweeps; run the rest by hand.
 
 ## 7. Security checks
 
@@ -121,6 +136,20 @@ Follow `docs/MIGRATION_RUNBOOK.md` for the loading order and sign-off. In short:
 - [ ] Cross-organisation isolation passed (`11-isolation-and-boundaries` in the e2e suite).
 - [ ] Platform administrator and organisation administrator accounts use strong, unique passwords and MFA.
 - [ ] A penetration test or independent review is booked or has been waived in writing by the client.
+
+### Resident, clinical and intelligence data (phases 7 and 8)
+
+- [ ] `docs/DATA_PROTECTION_NOTES.md` has been read by the client's data protection lead, and the open items in it have owners.
+- [ ] `ENCRYPTION_SECRET` is the production value from the start: resident NHS numbers are encrypted with it and cannot be read
+      if it changes.
+- [ ] Only the roles that need them hold `resident:*` and `clinical:*`. Check the roles screen: staff members hold
+      `resident:view` and limited `clinical` (view, create) by default, and read-only reviewers and auditors hold neither.
+- [ ] Resident files (linked to a Resident, Care plan or Assessment) are not visible in the evidence list for someone without
+      `resident:view` or `clinical:view` (covered by `14-residents-and-care` in the e2e suite).
+- [ ] The kitchen role (`catering:view` only) sees dietary lists with a first name, initial, room and diet, nothing more.
+- [ ] `ANTHROPIC_API_KEY` is **unset** unless the client has approved sending the fields listed in the data protection notes to
+      the provider. Without it the assistant, classification, plans and reports use fixed rules and wording.
+- [ ] Infection outbreaks hold counts only. Do not add named residents to outbreak notes, and brief managers accordingly.
 
 ## 8. Backups and monitoring
 

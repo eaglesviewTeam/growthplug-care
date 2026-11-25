@@ -1,0 +1,113 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import type { OccupancyRow, ResidentSummary } from '@growthplug-care/shared-types';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { OccupancyStrip } from '../../../components/residents/OccupancyStrip';
+import { ResidentProfilePanel } from '../../../components/residents/ResidentProfilePanel';
+import { RESIDENT_GROUP_OPTIONS, RESIDENT_STATUS_OPTIONS, RESIDENT_STATUS_TONES } from '../../../constants/residents';
+import { services } from '../../../lib/api';
+import { usePermission } from '../../../lib/usePermission';
+import { useCareHomeStore } from '../../../store/care-home.store';
+
+function ResidentsView() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const careHomeContext = useCareHomeStore((state) => state.careHomeId);
+  const canView = usePermission('resident:view');
+  const canCreate = usePermission('resident:create');
+  const canManageRooms = usePermission('resident:assign');
+  const [adding, setAdding] = useState(false);
+  const [occupancy, setOccupancy] = useState<OccupancyRow[]>([]);
+  const [filters, setFilters] = useState<Record<string, string>>({
+    search: '',
+    group: params.get('group') ?? '',
+    status: params.get('status') ?? '',
+    mine: params.get('mine') ?? '',
+    dolsExpiring: params.get('dolsExpiring') ?? '',
+    careHomeId: careHomeContext,
+  });
+  const list = usePaginatedList<ResidentSummary>((query) => services.residents.list(query), filters);
+
+  useEffect(() => {
+    if (canView) services.residents.occupancy(careHomeContext ? { careHomeId: careHomeContext } : undefined).then(setOccupancy).catch(() => undefined);
+  }, [canView, careHomeContext]);
+
+  return (
+    <>
+      <PageHeader
+        title="Residents"
+        subtitle="Everyone living at, or moving into, your homes. Personal and health information: access is recorded."
+        actions={
+          <>
+            {canManageRooms ? <Link href="/residents/rooms/" className="btn">Rooms</Link> : null}
+            {canCreate ? <button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Record an enquiry</button> : null}
+          </>
+        }
+      />
+      {canView ? (
+        <>
+          <OccupancyStrip rows={occupancy} showHomes={!careHomeContext} />
+          <div className="card flush">
+            <ListToolbar
+              values={filters}
+              onChange={setFilters}
+              searchPlaceholder="Search by name or reference…"
+              filters={[{ key: 'status', label: 'stages', options: RESIDENT_STATUS_OPTIONS }]}
+            >
+              <select aria-label="Who to show" value={filters['group']} onChange={(event) => setFilters({ ...filters, group: event.target.value })} style={{ width: 'auto' }}>
+                {RESIDENT_GROUP_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+              <select aria-label="Whose residents" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+                <option value="">All residents I can see</option>
+                <option value="true">Only those I am key worker for</option>
+              </select>
+              {filters['dolsExpiring'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, dolsExpiring: '' })}>Authorisation ending soon ✕</button> : null}
+            </ListToolbar>
+            {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
+            <DataTable
+              loading={list.loading}
+              rows={list.rows}
+              rowKey={(row) => row.id}
+              onRowClick={(row) => router.push(`/residents/detail/?id=${row.id}`)}
+              emptyTitle="No residents to show"
+              emptyHint={canCreate ? 'Use “Record an enquiry” when someone asks about a place.' : undefined}
+              columns={[
+                { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title">{row.displayName}</div><div className="cell-sub">{row.reference} · {row.careHomeName}{row.ageYears !== null ? ` · ${row.ageYears} years old` : ''}</div></> },
+                { key: 'room', header: 'Room', render: (row) => row.roomName ?? <span className="muted">None</span> },
+                { key: 'status', header: 'Stage', render: (row) => <StatusFrom map={RESIDENT_STATUS_TONES} value={row.status} /> },
+                { key: 'admitted', header: 'Moved in', render: (row) => (row.admissionDate ? formatDate(row.admissionDate) : <span className="muted">—</span>) },
+                { key: 'keyWorker', header: 'Key worker', render: (row) => row.keyWorkerName ?? <span className="muted">Not assigned</span> },
+                {
+                  key: 'flags',
+                  header: 'Notes',
+                  render: (row) => (
+                    <div className="row" style={{ gap: '.35rem', flexWrap: 'wrap' }}>
+                      {row.hasAllergies ? <span className="badge r">Allergies</span> : null}
+                      {row.dolsExpiringSoon ? <span className="badge a">Authorisation ending</span> : null}
+                      {['ADMITTED', 'ON_LEAVE', 'IN_HOSPITAL'].includes(row.status) && !row.hasEmergencyContact ? <span className="badge a">No emergency contact</span> : null}
+                    </div>
+                  ),
+                },
+              ]}
+            />
+            <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
+          </div>
+        </>
+      ) : (
+        <div className="card empty"><strong>You can record enquiries but not read resident records.</strong><p>Each enquiry goes to the people who manage admissions for the home.</p></div>
+      )}
+      {adding ? <ResidentProfilePanel onClose={() => setAdding(false)} onCreated={(created, canOpen) => (canOpen ? router.push(`/residents/detail/?id=${created.id}`) : list.reload())} /> : null}
+    </>
+  );
+}
+
+export default function ResidentsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ResidentsView />
+    </Suspense>
+  );
+}

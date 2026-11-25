@@ -15,6 +15,17 @@ import {
   Target,
   BarChart3,
   GraduationCap,
+  Users,
+  HeartPulse,
+  Building2,
+  Wrench,
+  Droplets,
+  UtensilsCrossed,
+  ShoppingCart,
+  Siren,
+  Truck,
+  Landmark,
+  Lightbulb,
 } from 'lucide-react';
 import type { NavSection } from '../interfaces/navigation.interface';
 
@@ -52,9 +63,36 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    title: 'Residents',
+    items: [
+      { label: 'Residents', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
+      { label: 'Care & clinical', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { label: 'Assets & premises', href: '/assets', icon: Building2, module: 'operations', anyOf: ['asset:view'] },
+      { label: 'Maintenance', href: '/maintenance', icon: Wrench, module: 'operations', anyOf: ['maintenance:view', 'maintenance:create'] },
+      { label: 'Housekeeping & IPC', href: '/housekeeping', icon: Droplets, module: 'operations', anyOf: ['housekeeping:view', 'housekeeping:create'] },
+      { label: 'Catering', href: '/catering', icon: UtensilsCrossed, module: 'operations', anyOf: ['catering:view'] },
+      { label: 'Procurement', href: '/procurement', icon: ShoppingCart, module: 'operations', anyOf: ['procurement:view', 'procurement:create'] },
+      { label: 'Business continuity', href: '/continuity', icon: Siren, module: 'operations', anyOf: ['continuity:view'] },
+      { label: 'Transport', href: '/transport', icon: Truck, module: 'operations', anyOf: ['transport:view', 'transport:create'] },
+    ],
+  },
+  {
+    title: 'Business',
+    items: [{ label: 'Finance & IT', href: '/business', icon: Landmark, module: 'business', anyOf: ['business:view'] }],
+  },
+  {
     title: 'Insight',
     items: [
       { label: 'Reports & analytics', href: '/reports', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
+      { label: 'Insights & intelligence', href: '/insights', icon: Lightbulb, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Regulatory updates', href: '/intelligence/regulatory', icon: ShieldCheck, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Improvement plans', href: '/intelligence/plans', icon: Target, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Management reports', href: '/intelligence/reports', icon: FileText, module: 'ai', anyOf: ['insight:view'] },
       { label: 'AI compliance assistant', href: '/assistant', icon: Brain, module: 'ai', anyOf: ['assistant:view'] },
     ],
   },

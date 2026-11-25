@@ -1,3 +1,15 @@
+import { INTELLIGENCE_ENDPOINTS } from './api-endpoints.intelligence';
+import { INSIGHT_ENDPOINTS } from './api-endpoints.insight';
+import { BUSINESS_ENDPOINTS } from './api-endpoints.business';
+import { TRANSPORT_ENDPOINTS } from './api-endpoints.transport';
+import { CONTINUITY_ENDPOINTS } from './api-endpoints.continuity';
+import { PROCUREMENT_ENDPOINTS } from './api-endpoints.procurement';
+import { CATERING_ENDPOINTS } from './api-endpoints.catering';
+import { HOUSEKEEPING_ENDPOINTS } from './api-endpoints.housekeeping';
+import { MAINTENANCE_ENDPOINTS } from './api-endpoints.maintenance';
+import { ASSET_ENDPOINTS } from './api-endpoints.asset';
+import { CARE_ENDPOINTS } from './api-endpoints.care';
+import { RESIDENT_ENDPOINTS } from './api-endpoints.resident';
 import { NOTIFICATION_SETTING_ENDPOINTS } from './api-endpoints.notification-setting';
 import { DATA_IMPORT_ENDPOINTS } from './api-endpoints.data-import';
 import { ASSISTANT_ENDPOINTS } from './api-endpoints.assistant';
@@ -118,6 +130,18 @@ export const API_ENDPOINTS = {
   assistant: ASSISTANT_ENDPOINTS,
   imports: DATA_IMPORT_ENDPOINTS,
   notificationSettings: NOTIFICATION_SETTING_ENDPOINTS,
+  residents: RESIDENT_ENDPOINTS,
+  care: CARE_ENDPOINTS,
+  assets: ASSET_ENDPOINTS,
+  maintenance: MAINTENANCE_ENDPOINTS,
+  housekeeping: HOUSEKEEPING_ENDPOINTS,
+  catering: CATERING_ENDPOINTS,
+  procurement: PROCUREMENT_ENDPOINTS,
+  continuity: CONTINUITY_ENDPOINTS,
+  transport: TRANSPORT_ENDPOINTS,
+  business: BUSINESS_ENDPOINTS,
+  insights: INSIGHT_ENDPOINTS,
+  intelligence: INTELLIGENCE_ENDPOINTS,
   dashboard: { overview: '/dashboard/overview', group: '/dashboard/group' },
   auditLogs: '/audit-logs',
 } as const;

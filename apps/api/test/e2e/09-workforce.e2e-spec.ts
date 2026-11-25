@@ -165,7 +165,7 @@ describe('workforce: required training, expiry, registrations, supervision', () 
       const before = await database().notification.count({ where: { userId: priyaId } });
       const result = await fetch(`${testApp.baseUrl}/cron/workforce-sweep`, { method: 'POST', headers: { 'x-cron-secret': process.env['CRON_SECRET'] ?? '' } });
       expect(result.status).toBe(200);
-      const notes = await database().notification.findMany({ where: { OR: [{ userId: priyaId }] }, orderBy: { createdAt: 'desc' }, take: 10 });
+      const notes = await database().notification.findMany({ where: { userId: priyaId }, orderBy: { createdAt: 'desc' } });
       expect(notes.length).toBeGreaterThanOrEqual(before);
       for (const note of notes) expect(`${note.title} ${note.body ?? ''}`).not.toContain('12A3456E');
       // Running it again the same day does not repeat the reminders.

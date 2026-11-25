@@ -1,0 +1,22 @@
+/** API paths for procurement. */
+export const PROCUREMENT_ENDPOINTS = {
+  stats: '/procurement/stats',
+  spend: '/procurement/spend',
+  suppliers: '/procurement/suppliers',
+  supplier: (id: string) => `/procurement/suppliers/${id}`,
+  approveSupplier: (id: string) => `/procurement/suppliers/${id}/approve`,
+  suspendSupplier: (id: string) => `/procurement/suppliers/${id}/suspend`,
+  requests: '/procurement/requests',
+  request: (id: string) => `/procurement/requests/${id}`,
+  submitRequest: (id: string) => `/procurement/requests/${id}/submit`,
+  approveRequest: (id: string) => `/procurement/requests/${id}/approve`,
+  rejectRequest: (id: string) => `/procurement/requests/${id}/reject`,
+  cancelRequest: (id: string) => `/procurement/requests/${id}/cancel`,
+  requestActivity: (id: string) => `/procurement/requests/${id}/activity`,
+  orders: '/procurement/orders',
+  order: (id: string) => `/procurement/orders/${id}`,
+  sendOrder: (id: string) => `/procurement/orders/${id}/send`,
+  cancelOrder: (id: string) => `/procurement/orders/${id}/cancel`,
+  receiveOrder: (id: string) => `/procurement/orders/${id}/receive`,
+  orderActivity: (id: string) => `/procurement/orders/${id}/activity`,
+} as const;

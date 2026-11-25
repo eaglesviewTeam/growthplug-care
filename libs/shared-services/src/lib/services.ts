@@ -44,6 +44,18 @@ import { createReportServices } from './services.report';
 import { createAssistantServices } from './services.assistant';
 import { createDataImportServices } from './services.data-import';
 import { createNotificationSettingServices } from './services.notification-setting';
+import { createResidentServices } from './services.resident';
+import { createCareServices } from './services.care';
+import { createAssetServices } from './services.asset';
+import { createMaintenanceServices } from './services.maintenance';
+import { createHousekeepingServices } from './services.housekeeping';
+import { createCateringServices } from './services.catering';
+import { createProcurementServices } from './services.procurement';
+import { createContinuityServices } from './services.continuity';
+import { createTransportServices } from './services.transport';
+import { createBusinessServices } from './services.business';
+import { createInsightServices } from './services.insight';
+import { createIntelligenceServices } from './services.intelligence';
 import { API_ENDPOINTS as E } from './api-endpoints';
 import type { ApiClient } from './api-client.types';
 import type { ResourceCatalogue } from './services.types';
@@ -207,6 +219,18 @@ export function createServices(api: ApiClient) {
     assistant: createAssistantServices(api),
     imports: createDataImportServices(api),
     notificationSettings: createNotificationSettingServices(api),
+    residents: createResidentServices(api),
+    care: createCareServices(api),
+    assets: createAssetServices(api),
+    maintenance: createMaintenanceServices(api),
+    housekeeping: createHousekeepingServices(api),
+    catering: createCateringServices(api),
+    procurement: createProcurementServices(api),
+    continuity: createContinuityServices(api),
+    transport: createTransportServices(api),
+    business: createBusinessServices(api),
+    insights: createInsightServices(api),
+    intelligence: createIntelligenceServices(api),
     dashboard: {
       overview: (filters?: DashboardFilters) => api.get<DashboardOverview>(E.dashboard.overview, filters),
       group: (filters?: GroupFilters) => api.get<GroupDashboard>(E.dashboard.group, filters),

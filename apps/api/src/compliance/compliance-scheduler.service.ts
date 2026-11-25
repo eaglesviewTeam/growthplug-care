@@ -147,6 +147,19 @@ export class ComplianceSchedulerService {
     if (task.sourceType === 'Complaint') return `/complaints/detail/?id=${task.sourceId}`;
     if (task.sourceType === 'Document') return `/documents/detail/?id=${task.sourceId}`;
     if (task.sourceType === 'DocumentAcknowledgement') return '/documents/acknowledgements/';
+    if (task.sourceType === 'Resident') return `/residents/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'CarePlan') return `/care/plans/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'WorkOrder') return `/maintenance/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'Asset') return `/assets/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'CleaningCheck') return `/housekeeping/checks/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'IpcOutbreak') return `/housekeeping/outbreaks/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'PurchaseRequest') return `/procurement/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'PurchaseOrder') return `/procurement/orders/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'BusinessContract') return `/business/contracts/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'PreparednessCheck') return `/continuity/?tab=checks&ref=${task.sourceId}`;
+    if (task.sourceType === 'ContinuityPlan') return `/continuity/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'TransportBooking') return `/transport/bookings/detail/?id=${task.sourceId}`;
+    if (task.sourceType === 'Vehicle') return `/transport/detail/?id=${task.sourceId}`;
     return `/compliance/detail/?id=${task.sourceId}`;
   }
 }

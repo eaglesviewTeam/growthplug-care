@@ -14,4 +14,4 @@ export const ALLOWED_EVIDENCE_TYPES: Record<string, string[]> = {
 export const MAX_UPLOAD_BYTES = Number(process.env['MAX_UPLOAD_MB'] ?? 15) * 1024 * 1024;
 
 /** Record types evidence can be attached to, with the permission needed to attach. */
-export const EVIDENCE_LINK_TYPES = ['ComplianceAssignment', 'ComplianceReview', 'Audit', 'CorrectiveAction', 'Complaint', 'SafeguardingCase', 'Incident', 'Risk', 'TrainingRecord'] as const;
+export const EVIDENCE_LINK_TYPES = ['ComplianceAssignment', 'ComplianceReview', 'Audit', 'CorrectiveAction', 'Complaint', 'SafeguardingCase', 'Incident', 'Risk', 'TrainingRecord', 'Resident', 'CarePlan', 'ResidentAssessment', 'Asset', 'WorkOrder', 'ContinuityPlan', 'Vehicle', 'PurchaseOrder', 'BusinessContract'] as const;

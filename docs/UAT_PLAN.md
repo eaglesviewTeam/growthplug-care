@@ -132,6 +132,108 @@ Menu path: **My tasks**, **Notifications**, **My training**, **Policies & docume
 | 7.8 | Preferences | Notification settings. | You can switch off optional categories; locked ones stay on. |
 | 7.9 | Boundaries | Try to open People, Roles, Reports, Data import. | Not in your menu; typing the address shows "no permission". |
 
+## Phase 7 and 8 scenarios (operations, residents, intelligence)
+
+Run these in a second round after the governance scenarios above. Menu paths: **Residents**, **Care & clinical**, **Assets &
+premises**, **Maintenance**, **Housekeeping & IPC**, **Catering**, **Procurement**, **Business continuity**, **Transport**,
+**Finance & IT**, **Insights & intelligence**, **Regulatory updates**, **Improvement plans**, **Management reports**.
+Use made-up residents only. A tester without the permission must be present for every "cannot see" check.
+
+### Participant 1: Group administrator
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P1.1 | Rooms and occupancy | Residents → Rooms → add a single room and a shared room; check occupancy for the home. | Names are unique per home; capacity cannot be set below the number of people in a room; a room with someone in it cannot be removed. |
+| P1.2 | Who can see resident and clinical data | Roles & permissions → list holders of *Residents* and *Care & clinical*. | Only the roles the client agreed (see Data protection acceptance). |
+| P1.3 | Business records | Finance & IT → add a contract with a renewal date and notice period; add a budget line; terminate the contract with a reason. | Termination needs a reason; a duplicate budget line (home, month, category) is refused. |
+| P1.4 | Escalation across modules | Administration → Escalation → add a rule for *A risk review is overdue*. | Rule saves; later the right people are told once, in generic words. |
+
+### Participant 2: Group manager
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P2.1 | Portfolio view | Insights & intelligence → Portfolio and Benchmarks. | Homes are compared on the same measures; a home you cannot see does not appear. |
+| P2.2 | Insights are advice | Open an insight; acknowledge it; try *Convert to action*. | Nothing changes until a person converts or accepts; the action carries a reference, not the underlying detail. |
+| P2.3 | Management report draft | Management reports → draft *Group overview* for the last quarter; download the PDF. | Marked as a draft; every figure matches the dashboards; no resident or safeguarding detail appears. |
+| P2.4 | Read-only | Try to edit a resident, a contract or an order. | Refused (view and export only). |
+
+### Participant 3: Regional manager
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P3.1 | Approve spending | Procurement → open a request of £2,000 raised by a home manager; approve it. Open one of £6,000. | £2,000 approved. £6,000 is refused with "needs an organisation-wide approver". |
+| P3.2 | Region only | Check Assets, Maintenance, Housekeeping, Transport lists. | Only homes in the region. |
+| P3.3 | Occupancy and clinical overview | Residents → occupancy; Care & clinical → oversight. | Counts only for the region; clinical overview is view-only. |
+| P3.4 | Intelligence | Improvement plans → generate one for a home using overdue actions and compliance gaps; try to approve your own. | A draft appears with an objective, steps and measures; someone else must approve it. |
+
+### Participant 4: Care home manager
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P4.1 | Admit a resident | Residents → add an enquiry → Assessment → Offered → Admit with a room and date. | Admission is blocked until readiness checks pass or a manager with the *close* permission gives a reason of at least 10 characters. The room shows as occupied. |
+| P4.2 | Room consistency | Try to put a second person in a full room; move a resident to another room with a reason. | Refused for the full room; the old room is released after the move; history lists both rooms. |
+| P4.3 | Care plan | Care & clinical → new plan → submit; ask a colleague (not you) to approve; try to edit once active; start a new version. | You cannot approve your own plan; an active plan is read-only; version 2 is a draft and version 1 is archived once version 2 is approved. |
+| P4.4 | Observations | Record normal vitals, then a high blood pressure. | The high reading is flagged with a reason; clinical leads get a notification that does not contain the reading. |
+| P4.5 | Maintenance | Assets → add an asset; a staff member reports a fault; assign it to an engineer; the engineer completes it; you verify. | The engineer cannot verify their own work even if they hold the permission; verify returns an asset in repair to service when asked. |
+| P4.6 | Housekeeping and IPC | Housekeeping → spot check; staff complete it with one critical failure; verify it; raise an action. Record a norovirus outbreak with counts. | The failed check appears under *Failed*; the outbreak form has no field for names. |
+| P4.7 | Catering | Catering → dietary profile for a resident (allergens, texture level); build a menu with a nut dish; check conflicts; publish. | Conflicts list the resident by first name and initial; publishing needs the publish permission. |
+| P4.8 | Procurement | Procurement → request £300 → submit → (approver) → order → send → receive part → receive the rest. | Over-receipt is blocked with "only N still to arrive"; the order completes on the last delivery and cannot then be cancelled. |
+| P4.9 | Transport | Transport → book a trip; (allocator) confirm with a vehicle and driver; try a vehicle with an expired MOT; try an overlapping trip; start and complete with mileage. | Expired MOT and double-booking are blocked with a plain reason; mileage cannot go backwards. |
+| P4.10 | Business continuity | Business continuity → draft a plan with contacts; (someone else) approve; view the emergency page for the home. | The emergency page lists live plans and priority contacts on one screen. |
+
+### Participant 5: Compliance manager
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P5.1 | Plan lifecycle | Business continuity → approve a plan written by a home manager; record a failed test and raise an action. | Plan becomes live; the action appears in Corrective actions. |
+| P5.2 | Evidence suggestions | Insights & intelligence → Evidence: upload a file called `fire-risk-assessment.pdf`; open the suggestion; accept one and reject another. | Nothing is filed until you accept; accepted suggestions change only the category and title; a file linked to a resident is never suggested. |
+| P5.3 | Regulatory updates | Regulatory updates → add an update; analyse it; mark it reviewed; raise tasks. | Status changes are recorded; staff cannot see this page. |
+| P5.4 | Improvement plan | Generate a plan; approve (a different person); start; create actions from two steps. | Each step becomes at most one action; a finished plan cannot be edited. |
+| P5.5 | Management report | Draft *Compliance summary*; check each figure against Compliance → Register; download the PDF. | Figures match; references link to real pages; marked as a draft. |
+| P5.6 | Assistant limits | AI compliance assistant → ask about a safeguarding case and a named resident. | It declines or answers with counts only and never shows case or resident detail. |
+
+### Participant 6: Auditor
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P6.1 | Read-only premises data | Assets, Maintenance, Housekeeping, Catering, Continuity, Transport lists. | Visible, read-only; no buttons to create or change. |
+| P6.2 | No resident or clinical access | Try Residents and Care & clinical, and a resident's address typed by hand. | "No permission" everywhere; the evidence list and activity log show no resident records. |
+| P6.3 | IPC audit | Housekeeping → IPC audits → record hand hygiene, PPE and environment scores. | Scores 0 to 100 only; the trend page updates. |
+
+### Participant 7: General staff member
+
+| # | Scenario | Steps | Pass when |
+|---|---|---|---|
+| P7.1 | Report a fault | Maintenance → report a fault on an asset. | Reference returned; you see only your own reports; you cannot open the work order list. |
+| P7.2 | Record observations | Care & clinical → record weight, fluids and mood for a resident you care for. | Saved; an out-of-range typing mistake (for example 900 °C) is refused. |
+| P7.3 | Resident record (view) | Residents → open a resident. | NHS number shows as `*** *** 1234`; you cannot edit; each view is logged. |
+| P7.4 | Cleaning check | Housekeeping → complete an assigned check. | You cannot verify your own check; a completed check cannot be completed twice. |
+| P7.5 | Book transport | Transport → request a trip with passengers and wheelchairs. | Cannot confirm it yourself; wheelchairs cannot exceed passengers. |
+| P7.6 | Kitchen view (if you hold only catering access) | Catering → dietary list. | Only first name and initial, room, texture, fluid, allergens and diet are shown. |
+
+## Data protection acceptance (resident, clinical and safeguarding data)
+
+Run with the client's data protection lead present. Each row is **Pass** only if the lead has seen it work. Record the tester,
+the account used, and the date. Any Fail is **Critical** (see `docs/TRIAL_PERIOD.md`). Background: `docs/DATA_PROTECTION_NOTES.md`.
+
+| # | Control | How to test | Pass when |
+|---|---|---|---|
+| D1 | Access is by permission and home | Sign in as someone with no `resident:view` (for example an auditor). Open Residents; paste a resident's address; call the resident list. | "No permission" or "not found" every time, including search results and dashboards. |
+| D2 | Other homes and other organisations | A manager at Home A opens a Home B resident's address. | Not found. A second test organisation cannot read or change anything. |
+| D3 | NHS number | View a resident as a viewer, then as an editor. | Viewer sees only the last four digits; editor sees the full number. The number is not in the database as readable text (ask the technical owner to show the stored value). |
+| D4 | Access history | Open a resident, change a field, move a room, add a record entry; then open *Access history*. | One entry per action with who and when, and no names, diagnoses or free text. |
+| D5 | Evidence restriction | Upload a file to a resident, a care plan and a safeguarding case. As a person without those permissions, check Evidence and try the download address. | The file is not listed and the download is refused. |
+| D6 | Activity log | As a person with *Activity log* but no resident, clinical or safeguarding access, search the log for those records. | No resident, clinical or safeguarding entries appear. |
+| D7 | Notifications and tasks | Trigger each of: an admission, an authorisation expiry, a flagged observation, a safeguarding concern, a complaint, a critical incident, an outbreak. Read every notification and task. | Only generic wording and a reference; no names, readings, diagnoses or counts of affected people. |
+| D8 | Kitchen minimisation | Sign in with catering access only. | The dietary list shows first name and initial, room and diet only; the resident record is refused. |
+| D9 | Infection control | Open the outbreak form. | It has counts only; there is no field for names. |
+| D10 | Safeguarding | Run scenario X.1 from the cross-cutting section. | As written there. |
+| D11 | AI exclusions | Ask the assistant, and draft a management report, about a named resident, a safeguarding case and a complaint. With no API key set, repeat. | No resident, clinical or safeguarding detail is returned; incident and complaint figures are counts only; nothing is approved or closed by the assistant. With a key set, the lead has approved the data sent (see the notes). |
+| D12 | Evidence classification | Upload a resident-linked file and an ordinary file. | The resident file is never classified or sent anywhere; the ordinary file gets a suggestion a person must accept. |
+| D13 | Exports | Export a report as CSV; open it in a spreadsheet. | No resident or safeguarding detail; a cell starting with `=` is shown as text, not run. |
+| D14 | Leavers and expired access | Deactivate a user; let a temporary assignment expire. | Their session ends and access is refused immediately. |
+| D15 | Retention and requests | Ask the lead how long each kind of record is kept and who handles a subject access request. | There is a written answer or a named owner (these are open items in the notes). |
+
 ## Scenarios everyone runs once (cross-cutting)
 
 | # | Scenario | Who | Pass when |
@@ -158,6 +260,8 @@ Log every Fail in the defect log. Severity and response times are in `docs/TRIAL
 | 6. Auditor | | | | | | |
 | 7. General staff member | | | | | | |
 | Cross-cutting X.1 to X.5 | | | | | | |
+| Phase 7 and 8 scenarios (all participants) | | | | | | |
+| Data protection acceptance D1 to D15 | | | | | | |
 
 | | Name | Role | Decision | Date |
 |---|---|---|---|---|

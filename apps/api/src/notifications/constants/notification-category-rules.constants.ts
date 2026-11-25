@@ -16,6 +16,8 @@ export const NOTIFICATION_CATEGORY_RULES: readonly NotificationCategoryRule[] = 
   { category: 'training', pattern: /^training\./ },
   { category: 'decisions_and_rejections', pattern: /\.(returned|rejected|decision|approved|reopened)$/ },
   { category: 'reminders_and_overdue', pattern: /overdue|review\.due$|review-due|reminder|deadline/ },
+  { category: 'reminders_and_overdue', pattern: /^(housekeeping\.check_|catering\.checks_missing|maintenance\.asset_due|continuity\.|transport\.|business\.|resident\.|care\.review|procurement\.)/ },
+  { category: 'complaints_and_risks', pattern: /^(ipc\.|maintenance\.urgent|catering\.check_failed|care\.flag)/ },
   { category: 'assignments', pattern: /\.(assigned|raised)$/ },
   { category: 'complaints_and_risks', pattern: /^(incident|complaint|risk)\./ },
 ];

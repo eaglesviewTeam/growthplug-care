@@ -94,6 +94,13 @@ export const TASK_TYPES = [
   'COMPLAINT',
   'DOCUMENT',
   'TRAINING',
+  'CARE',
+  'MAINTENANCE',
+  'HOUSEKEEPING',
+  'PROCUREMENT',
+  'CONTINUITY',
+  'TRANSPORT',
+  'BUSINESS',
   'GENERAL',
 ] as const;
 export type TaskType = (typeof TASK_TYPES)[number];

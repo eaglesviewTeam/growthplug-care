@@ -1,0 +1,20 @@
+/** API paths for care and clinical oversight. */
+export const CARE_ENDPOINTS = {
+  oversight: '/care/oversight',
+  oversightItems: '/care/oversight/items',
+  stats: '/care/stats',
+  assessmentTypes: '/care/assessment-types',
+  residents: '/care/residents',
+  residentSummary: (residentId: string) => `/care/residents/${residentId}/summary`,
+  plans: '/care/plans',
+  plan: (id: string) => `/care/plans/${id}`,
+  submitPlan: (id: string) => `/care/plans/${id}/submit`,
+  approvePlan: (id: string) => `/care/plans/${id}/approve`,
+  reviewPlan: (id: string) => `/care/plans/${id}/review`,
+  archivePlan: (id: string) => `/care/plans/${id}/archive`,
+  newPlanVersion: (id: string) => `/care/plans/${id}/new-version`,
+  planActivity: (id: string) => `/care/plans/${id}/activity`,
+  assessments: '/care/assessments',
+  assessment: (id: string) => `/care/assessments/${id}`,
+  observations: '/care/observations',
+} as const;

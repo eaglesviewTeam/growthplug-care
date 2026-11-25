@@ -1,7 +1,7 @@
-name: "Cron | Development Compliance Sweep"
+name: "Cron | Development Sweeps"
 
 # The free Render instance sleeps, so its own daily timer cannot be relied on. This calls
-# the sweep over HTTP after waking the service. Paused by default: uncomment the schedule
+# every module's sweep over HTTP after waking the service. Paused by default: uncomment the schedule
 # once the development API is set up.
 
 on:
@@ -11,7 +11,7 @@ on:
 
 jobs:
   trigger:
-    name: Compliance sweep (Dev)
+    name: Daily sweeps (Dev)
     runs-on: ubuntu-latest
     environment: development
     steps:
@@ -25,14 +25,20 @@ jobs:
           echo "::error::The API did not become healthy in time."
           exit 1
 
-      - name: Run the sweep
+      - name: Run the sweeps
         run: |
-          HTTP_STATUS=$(curl -s -o /tmp/body -w "%{http_code}" --max-time 120 -X POST \
-            "${{ vars.API_BASE_URL }}/api/v1/cron/compliance-sweep" \
-            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}")
-          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
-            echo "Sweep done: $(cat /tmp/body)"
-          else
-            echo "::error::The API returned HTTP $HTTP_STATUS"
-            exit 1
-          fi
+          # One sweep per module; each is independent, so one failure does not stop the others.
+          SWEEPS="compliance complaint risk document workforce resident care maintenance housekeeping catering procurement business continuity transport intelligence insights escalation"
+          FAILED=0
+          for NAME in $SWEEPS; do
+            HTTP_STATUS=$(curl -s -o /tmp/body -w "%{http_code}" --max-time 120 -X POST \
+              "${{ vars.API_BASE_URL }}/api/v1/cron/${NAME}-sweep" \
+              -H "x-cron-secret: ${{ secrets.CRON_SECRET }}")
+            if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+              echo "${NAME}-sweep done: $(cat /tmp/body)"
+            else
+              echo "::error::${NAME}-sweep returned HTTP $HTTP_STATUS"
+              FAILED=1
+            fi
+          done
+          exit $FAILED

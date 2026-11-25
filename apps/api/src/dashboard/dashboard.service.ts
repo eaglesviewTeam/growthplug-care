@@ -8,6 +8,7 @@ import { ComplaintsService } from '../complaints/complaints.service';
 import { IncidentsService } from '../incidents/incidents.service';
 import { RisksService } from '../risks/risks.service';
 import { SafeguardingService } from '../safeguarding/safeguarding.service';
+import { DashboardOperationsService } from './dashboard-operations.service';
 import { AuditsService } from '../audits/audits.service';
 import { ComplianceRegisterService } from '../compliance/compliance-register.service';
 import { computeComplianceScore } from '../compliance/helpers/compliance-score.helper';
@@ -28,6 +29,7 @@ export class DashboardService {
     private readonly compliance: ComplianceRegisterService,
     private readonly audits: AuditsService,
     private readonly actions: ActionsService,
+    private readonly operations: DashboardOperationsService,
     private readonly incidents: IncidentsService,
     private readonly safeguarding: SafeguardingService,
     private readonly risks: RisksService,
@@ -44,7 +46,7 @@ export class DashboardService {
 
     const canSeeAudits = this.access.scope(user, 'audit:view').homeIds.length > 0 || user.access.organisation.includes('audit:view');
     const canSee = (key: 'incident:view' | 'risk:view' | 'complaint:view' | 'safeguarding:view') => this.access.scope(user, key).homeIds.length > 0 || user.access.organisation.includes(key);
-    const [tasks, compliance, upcoming, activity, audits, actions, incidents, safeguarding, risks, complaints, policies, workforce] = await Promise.all([
+    const [tasks, compliance, upcoming, activity, audits, actions, incidents, safeguarding, risks, complaints, policies, workforce, operations] = await Promise.all([
       this.taskSummary(user, today, tomorrow),
       canSeeCompliance ? this.complianceSummary(user, homeIds, today) : Promise.resolve(null),
       canSeeCompliance ? this.upcomingReviews(user, homeIds, today) : Promise.resolve([]),
@@ -57,6 +59,7 @@ export class DashboardService {
       canSee('complaint:view') ? this.complaints.stats(user, homeIds) : Promise.resolve(null),
       this.policySummary(user, homeIds, query),
       this.workforceSummary(user, homeIds),
+      this.operations.summary(user, homeIds),
     ]);
     const comparison = canSeeCompliance && homes.length > 1 ? await this.compare(user, homes, today) : [];
 
@@ -70,6 +73,7 @@ export class DashboardService {
       safeguarding,
       risks,
       complaints,
+      operations,
       policies,
       workforce,
       tasks,

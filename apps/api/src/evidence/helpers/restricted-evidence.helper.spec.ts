@@ -36,3 +36,37 @@ describe('restricted evidence', () => {
     expect(evidenceListFilter(oneHome).AND).toHaveLength(2);
   });
 });
+
+import { canReadEvidenceFor, evidenceVisibilityFilter, RESTRICTED_EVIDENCE_PERMISSIONS } from './restricted-evidence.helper';
+
+describe('restricted evidence permission registry', () => {
+  const grants = (held: Record<string, { all: boolean; homeIds: string[] }>) => (key: string) => held[key] ?? { all: false, homeIds: [] };
+
+  it('maps each restricted record type to its own permission', () => {
+    expect(RESTRICTED_EVIDENCE_PERMISSIONS).toEqual({
+      SafeguardingCase: 'safeguarding:view',
+      Resident: 'resident:view',
+      CarePlan: 'clinical:view',
+      ResidentAssessment: 'clinical:view',
+    });
+  });
+
+  it('shows a resident file only in homes where resident:view is held', () => {
+    const scopeFor = grants({ 'resident:view': { all: false, homeIds: ['home-1'] } });
+    expect(canReadEvidenceFor({ linkedEntityType: 'Resident', careHomeId: 'home-1' }, scopeFor)).toBe(true);
+    expect(canReadEvidenceFor({ linkedEntityType: 'Resident', careHomeId: 'home-2' }, scopeFor)).toBe(false);
+  });
+
+  it('keeps clinical files behind clinical:view, not resident:view', () => {
+    const scopeFor = grants({ 'resident:view': { all: true, homeIds: [] } });
+    expect(canReadEvidenceFor({ linkedEntityType: 'CarePlan', careHomeId: 'home-1' }, scopeFor)).toBe(false);
+    expect(canReadEvidenceFor({ linkedEntityType: 'ResidentAssessment', careHomeId: 'home-1' }, grants({ 'clinical:view': { all: true, homeIds: [] } }))).toBe(true);
+  });
+
+  it('builds one list clause per restricted type the user cannot read everywhere', () => {
+    const everything = () => ({ all: true, homeIds: [] });
+    expect(evidenceVisibilityFilter(everything).AND).toHaveLength(1);
+    const filter = evidenceVisibilityFilter(grants({ 'safeguarding:view': { all: true, homeIds: [] } }));
+    expect(filter.AND).toHaveLength(4);
+  });
+});

@@ -18,6 +18,18 @@ import { WorkforceModule } from './workforce/workforce.module';
 import { ReportsModule } from './reports/reports.module';
 import { AssistantModule } from './assistant/assistant.module';
 import { ImportsModule } from './imports/imports.module';
+import { ResidentsModule } from './residents/residents.module';
+import { CareModule } from './care/care.module';
+import { AssetsModule } from './assets/assets.module';
+import { MaintenanceModule } from './maintenance/maintenance.module';
+import { HousekeepingModule } from './housekeeping/housekeeping.module';
+import { CateringModule } from './catering/catering.module';
+import { ProcurementModule } from './procurement/procurement.module';
+import { ContinuityModule } from './continuity/continuity.module';
+import { TransportModule } from './transport/transport.module';
+import { BusinessModule } from './business/business.module';
+import { InsightsModule } from './insights/insights.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 import { AuthModule } from './auth/auth.module';
 import { CareHomesModule } from './care-homes/care-homes.module';
 import { appConfig, validateEnv } from './common/config/app.config';
@@ -77,6 +89,18 @@ import { UsersModule } from './users/users.module';
     ReportsModule,
     AssistantModule,
     ImportsModule,
+    ResidentsModule,
+    CareModule,
+    AssetsModule,
+    MaintenanceModule,
+    HousekeepingModule,
+    CateringModule,
+    ProcurementModule,
+    ContinuityModule,
+    TransportModule,
+    BusinessModule,
+    InsightsModule,
+    IntelligenceModule,
     DashboardModule,
     CronModule,
   ],

@@ -116,6 +116,13 @@ enum TaskType {
   COMPLAINT
   DOCUMENT
   TRAINING
+  CARE
+  MAINTENANCE
+  HOUSEKEEPING
+  PROCUREMENT
+  CONTINUITY
+  TRANSPORT
+  BUSINESS
   GENERAL
 
   @@map("task_type")
@@ -443,6 +450,320 @@ enum ImportRowStatus {
   @@map("import_row_status")
 }
 
+enum ResidentStatus {
+  ENQUIRY
+  ASSESSMENT
+  OFFERED
+  ADMITTED
+  ON_LEAVE
+  IN_HOSPITAL
+  DISCHARGED
+  DECEASED
+  DECLINED
+
+  @@map("resident_status")
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+
+  @@map("room_status")
+}
+
+enum ResidentResuscitationStatus {
+  NOT_RECORDED
+  FOR_RESUSCITATION
+  DNACPR_IN_PLACE
+
+  @@map("resident_resuscitation_status")
+}
+
+enum CarePlanStatus {
+  DRAFT
+  ACTIVE
+  UNDER_REVIEW
+  ARCHIVED
+
+  @@map("care_plan_status")
+}
+
+enum AssessmentType {
+  PRE_ADMISSION
+  FALLS
+  PRESSURE_ULCER
+  NUTRITION
+  MOBILITY
+  MENTAL_CAPACITY
+  PAIN
+  CONTINENCE
+  OTHER
+
+  @@map("assessment_type")
+}
+
+enum ObservationType {
+  VITALS
+  WEIGHT
+  FLUID_INTAKE
+  FOOD_INTAKE
+  BOWEL
+  MOOD
+  REPOSITIONING
+  BLOOD_GLUCOSE
+  OTHER
+
+  @@map("observation_type")
+}
+
+enum AssetCategory {
+  BUILDING
+  FACILITY
+  EQUIPMENT
+  FURNITURE
+  MEDICAL_DEVICE
+  IT_EQUIPMENT
+  OTHER
+
+  @@map("asset_category")
+}
+
+enum AssetStatus {
+  ACTIVE
+  IN_REPAIR
+  OUT_OF_SERVICE
+  RETIRED
+  DISPOSED
+
+  @@map("asset_status")
+}
+
+enum WorkOrderType {
+  PREVENTIVE
+  REACTIVE
+  INSPECTION
+
+  @@map("work_order_type")
+}
+
+enum WorkOrderStatus {
+  REPORTED
+  ASSIGNED
+  IN_PROGRESS
+  AWAITING_PARTS
+  COMPLETED
+  VERIFIED
+  CANCELLED
+
+  @@map("work_order_status")
+}
+
+enum OutbreakType {
+  NOROVIRUS
+  COVID_19
+  INFLUENZA
+  SCABIES
+  C_DIFFICILE
+  OTHER
+
+  @@map("outbreak_type")
+}
+
+enum OutbreakStatus {
+  SUSPECTED
+  CONFIRMED
+  CONTAINED
+  CLOSED
+
+  @@map("outbreak_status")
+}
+
+enum MenuStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("menu_status")
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  TEA
+  SUPPER
+  SNACK
+
+  @@map("meal_type")
+}
+
+enum KitchenCheckType {
+  FRIDGE_TEMPERATURE
+  FREEZER_TEMPERATURE
+  HOT_HOLDING
+  PROBE_CALIBRATION
+  CLEANING
+  DELIVERY
+  OPENING
+  CLOSING
+
+  @@map("kitchen_check_type")
+}
+
+enum SupplierStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+
+  @@map("supplier_status")
+}
+
+enum PurchaseRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+
+  @@map("purchase_request_status")
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+
+  @@map("purchase_order_status")
+}
+
+enum ContinuityPlanType {
+  EMERGENCY
+  BUSINESS_CONTINUITY
+  EVACUATION
+  PANDEMIC
+  UTILITY_FAILURE
+  OTHER
+
+  @@map("continuity_plan_type")
+}
+
+enum ContinuityPlanStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+
+  @@map("continuity_plan_status")
+}
+
+enum PreparednessCheckType {
+  FIRE_DRILL
+  EVACUATION_DRILL
+  GENERATOR_TEST
+  EMERGENCY_LIGHTING
+  CONTACT_LIST
+  EMERGENCY_EQUIPMENT
+  PLAN_EXERCISE
+  OTHER
+
+  @@map("preparedness_check_type")
+}
+
+enum CheckOutcome {
+  PASS
+  FAIL
+
+  @@map("check_outcome")
+}
+
+enum VehicleStatus {
+  IN_SERVICE
+  OFF_ROAD
+  SOLD
+
+  @@map("vehicle_status")
+}
+
+enum TransportBookingStatus {
+  REQUESTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@map("transport_booking_status")
+}
+
+enum ContractStatus {
+  ACTIVE
+  EXPIRING
+  EXPIRED
+  TERMINATED
+
+  @@map("contract_status")
+}
+
+enum LicenceStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+
+  @@map("licence_status")
+}
+
+enum InsightKind {
+  PREDICTED_NON_COMPLIANCE
+  RISK_SIGNAL
+  AUDIT_RECOMMENDATION
+  WORKFLOW_RECOMMENDATION
+  BENCHMARK
+  PORTFOLIO
+
+  @@map("insight_kind")
+}
+
+enum InsightStatus {
+  NEW
+  ACKNOWLEDGED
+  ACTIONED
+  DISMISSED
+  RESOLVED
+
+  @@map("insight_status")
+}
+
+enum ClassificationStatus {
+  SUGGESTED
+  ACCEPTED
+  REJECTED
+
+  @@map("classification_status")
+}
+
+enum RegulatoryUpdateStatus {
+  NEW
+  REVIEWED
+  ACTIONED
+  DISMISSED
+
+  @@map("regulatory_update_status")
+}
+
+enum ImprovementPlanStatus {
+  DRAFT
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+
+  @@map("improvement_plan_status")
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Platform level (not owned by an organisation)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -558,10 +879,10 @@ model CareHome {
   updatedBy            Json?                  @map("updated_by")
   deletedBy            Json?                  @map("deleted_by")
 
-  organisation          Organisation           @relation(fields: [organisationId], references: [id])
-  region                Region?                @relation(fields: [regionId], references: [id])
-  homeManager           User?                  @relation("HomeManager", fields: [homeManagerId], references: [id])
-  deputyManager         User?                  @relation("HomeDeputyManager", fields: [deputyManagerId], references: [id])
+  organisation          Organisation             @relation(fields: [organisationId], references: [id])
+  region                Region?                  @relation(fields: [regionId], references: [id])
+  homeManager           User?                    @relation("HomeManager", fields: [homeManagerId], references: [id])
+  deputyManager         User?                    @relation("HomeDeputyManager", fields: [deputyManagerId], references: [id])
   departments           Department[]
   assignments           UserRoleAssignment[]
   complianceAssignments ComplianceAssignment[]
@@ -572,6 +893,33 @@ model CareHome {
   risks                 Risk[]
   complaints            Complaint[]
   documents             Document[]
+  rooms                 Room[]
+  residents             Resident[]
+  carePlans             CarePlan[]
+  residentAssessments   ResidentAssessment[]
+  careObservations      CareObservation[]
+  assets                Asset[]
+  maintenanceSchedules  MaintenanceSchedule[]
+  workOrders            WorkOrder[]
+  cleaningSchedules     CleaningSchedule[]
+  cleaningChecks        CleaningCheck[]
+  ipcOutbreaks          IpcOutbreak[]
+  ipcAudits             IpcAudit[]
+  dietaryProfiles       ResidentDietaryProfile[]
+  menus                 Menu[]
+  kitchenChecks         KitchenCheck[]
+  purchaseRequests      PurchaseRequest[]
+  purchaseOrders        PurchaseOrder[]
+  budgetLines           BudgetLine[]
+  businessContracts     BusinessContract[]
+  itLicences            ItLicence[]
+  continuityPlans       ContinuityPlan[]
+  preparednessChecks    PreparednessCheck[]
+  vehicles              Vehicle[]
+  transportBookings     TransportBooking[]
+  insights              Insight[]
+  benchmarkSnapshots    BenchmarkSnapshot[]
+  improvementPlans      ImprovementPlan[]
 
   @@unique([organisationId, code])
   @@index([organisationId, regionId])
@@ -1879,4 +2227,1146 @@ model ImportRow {
 
   @@index([batchId, status])
   @@map("import_rows")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 7 and 8: operations, residents, business and intelligence
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Room {
+  id             String     @id @default(uuid())
+  organisationId String     @map("organisation_id")
+  careHomeId     String     @map("care_home_id")
+  name           String
+  floor          String?
+  roomType       String     @default("Single") @map("room_type")
+  capacity       Int        @default(1)
+  status         RoomStatus @default(AVAILABLE)
+  notes          String?
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+  createdBy      Json?      @map("created_by")
+  updatedBy      Json?      @map("updated_by")
+  deletedBy      Json?      @map("deleted_by")
+
+  careHome    CareHome                 @relation(fields: [careHomeId], references: [id])
+  allocations ResidentRoomAllocation[]
+  residents   Resident[]
+
+  @@unique([careHomeId, name])
+  @@index([organisationId, careHomeId, status])
+  @@map("rooms")
+}
+
+model Resident {
+  id                  String                      @id @default(uuid())
+  organisationId      String                      @map("organisation_id")
+  careHomeId          String                      @map("care_home_id")
+  reference           String
+  firstName           String                      @map("first_name")
+  lastName            String                      @map("last_name")
+  preferredName       String?                     @map("preferred_name")
+  dateOfBirth         DateTime?                   @map("date_of_birth")
+  gender              String?
+  nhsNumberEncrypted  String?                     @map("nhs_number_encrypted")
+  status              ResidentStatus              @default(ENQUIRY)
+  roomId              String?                     @map("room_id")
+  enquiryDate         DateTime?                   @map("enquiry_date")
+  admissionDate       DateTime?                   @map("admission_date")
+  dischargeDate       DateTime?                   @map("discharge_date")
+  dischargeReason     String?                     @map("discharge_reason")
+  fundingType         String?                     @map("funding_type")
+  previousAddress     String?                     @map("previous_address")
+  gpName              String?                     @map("gp_name")
+  gpPractice          String?                     @map("gp_practice")
+  gpPhone             String?                     @map("gp_phone")
+  allergies           String[]                    @default([])
+  medicalConditions   String?                     @map("medical_conditions")
+  mobility            String?
+  communicationNeeds  String?                     @map("communication_needs")
+  religion            String?
+  culturalNeeds       String?                     @map("cultural_needs")
+  lackOfCapacity      Boolean                     @default(false) @map("lack_of_capacity")
+  dolsInPlace         Boolean                     @default(false) @map("dols_in_place")
+  dolsExpiry          DateTime?                   @map("dols_expiry")
+  resuscitationStatus ResidentResuscitationStatus @default(NOT_RECORDED) @map("resuscitation_status")
+  keyWorkerId         String?                     @map("key_worker_id")
+  notes               String?
+  createdAt           DateTime                    @default(now()) @map("created_at")
+  updatedAt           DateTime                    @updatedAt @map("updated_at")
+  deletedAt           DateTime?                   @map("deleted_at")
+  createdBy           Json?                       @map("created_by")
+  updatedBy           Json?                       @map("updated_by")
+  deletedBy           Json?                       @map("deleted_by")
+
+  careHome       CareHome                 @relation(fields: [careHomeId], references: [id])
+  room           Room?                    @relation(fields: [roomId], references: [id])
+  contacts       ResidentContact[]
+  allocations    ResidentRoomAllocation[]
+  entries        ResidentRecordEntry[]
+  accesses       ResidentAccessEntry[]
+  carePlans      CarePlan[]
+  assessments    ResidentAssessment[]
+  observations   CareObservation[]
+  dietaryProfile ResidentDietaryProfile?
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("residents")
+}
+
+model ResidentContact {
+  id                        String    @id @default(uuid())
+  organisationId            String    @map("organisation_id")
+  residentId                String    @map("resident_id")
+  name                      String
+  relationship              String?
+  phone                     String?
+  email                     String?
+  isNextOfKin               Boolean   @default(false) @map("is_next_of_kin")
+  isEmergencyContact        Boolean   @default(false) @map("is_emergency_contact")
+  hasLastingPowerOfAttorney Boolean   @default(false) @map("has_lasting_power_of_attorney")
+  powerOfAttorneyType       String?   @map("power_of_attorney_type")
+  notes                     String?
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @updatedAt @map("updated_at")
+  deletedAt                 DateTime? @map("deleted_at")
+  createdBy                 Json?     @map("created_by")
+  updatedBy                 Json?     @map("updated_by")
+  deletedBy                 Json?     @map("deleted_by")
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId])
+  @@map("resident_contacts")
+}
+
+model ResidentRoomAllocation {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  residentId     String    @map("resident_id")
+  roomId         String    @map("room_id")
+  fromDate       DateTime  @map("from_date")
+  toDate         DateTime? @map("to_date")
+  reason         String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  room     Room     @relation(fields: [roomId], references: [id])
+
+  @@index([residentId])
+  @@index([roomId])
+  @@map("resident_room_allocations")
+}
+
+model ResidentRecordEntry {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  residentId     String   @map("resident_id")
+  category       String
+  body           String
+  authorId       String   @map("author_id")
+  authorName     String   @map("author_name")
+  occurredAt     DateTime @default(now()) @map("occurred_at")
+  isConfidential Boolean  @default(false) @map("is_confidential")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId, occurredAt])
+  @@map("resident_record_entries")
+}
+
+model ResidentAccessEntry {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  residentId     String   @map("resident_id")
+  userId         String   @map("user_id")
+  userName       String   @map("user_name")
+  action         String
+  detail         String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId, createdAt])
+  @@map("resident_access_entries")
+}
+
+model CarePlan {
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  careHomeId     String         @map("care_home_id")
+  residentId     String         @map("resident_id")
+  reference      String
+  title          String
+  domain         String
+  summary        String?
+  goals          String?
+  interventions  String?
+  risks          String?
+  preferences    String?
+  status         CarePlanStatus @default(DRAFT)
+  versionNumber  Int            @default(1) @map("version_number")
+  startDate      DateTime?      @map("start_date")
+  reviewDate     DateTime?      @map("review_date")
+  authorId       String         @map("author_id")
+  approvedById   String?        @map("approved_by_id")
+  approvedAt     DateTime?      @map("approved_at")
+  supersedesId   String?        @map("supersedes_id")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
+
+  careHome CareHome     @relation(fields: [careHomeId], references: [id])
+  resident Resident     @relation(fields: [residentId], references: [id])
+  reviews  CareReview[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([residentId])
+  @@index([reviewDate])
+  @@map("care_plans")
+}
+
+model CareReview {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  carePlanId       String    @map("care_plan_id")
+  reviewedAt       DateTime  @map("reviewed_at")
+  reviewerId       String    @map("reviewer_id")
+  outcome          String
+  notes            String?
+  nextReviewAt     DateTime? @map("next_review_at")
+  residentInvolved Boolean   @default(false) @map("resident_involved")
+  familyInvolved   Boolean   @default(false) @map("family_involved")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  carePlan CarePlan @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+
+  @@index([carePlanId, reviewedAt])
+  @@map("care_reviews")
+}
+
+model ResidentAssessment {
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  careHomeId     String         @map("care_home_id")
+  residentId     String         @map("resident_id")
+  type           AssessmentType
+  assessedAt     DateTime       @map("assessed_at")
+  assessorId     String         @map("assessor_id")
+  score          Int?
+  riskLevel      RiskLevel?     @map("risk_level")
+  answers        Json           @default("{}")
+  outcome        String?
+  nextDueAt      DateTime?      @map("next_due_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+  resident Resident @relation(fields: [residentId], references: [id])
+
+  @@index([organisationId, careHomeId, type])
+  @@index([residentId, assessedAt])
+  @@index([nextDueAt])
+  @@map("resident_assessments")
+}
+
+model CareObservation {
+  id             String          @id @default(uuid())
+  organisationId String          @map("organisation_id")
+  careHomeId     String          @map("care_home_id")
+  residentId     String          @map("resident_id")
+  type           ObservationType
+  recordedAt     DateTime        @map("recorded_at")
+  recordedById   String          @map("recorded_by_id")
+  recordedByName String          @map("recorded_by_name")
+  valueNumber    Float?          @map("value_number")
+  valueSecondary Float?          @map("value_secondary")
+  unit           String?
+  valueText      String?         @map("value_text")
+  isFlagged      Boolean         @default(false) @map("is_flagged")
+  flagReason     String?         @map("flag_reason")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+  resident Resident @relation(fields: [residentId], references: [id])
+
+  @@index([residentId, type, recordedAt])
+  @@index([organisationId, careHomeId, isFlagged])
+  @@map("care_observations")
+}
+
+model Asset {
+  id             String        @id @default(uuid())
+  organisationId String        @map("organisation_id")
+  careHomeId     String?       @map("care_home_id")
+  reference      String
+  category       AssetCategory
+  name           String
+  location       String?
+  parentAssetId  String?       @map("parent_asset_id")
+  manufacturer   String?
+  modelName      String?       @map("model_name")
+  serialNumber   String?       @map("serial_number")
+  purchaseDate   DateTime?     @map("purchase_date")
+  purchaseCost   Decimal?      @map("purchase_cost")
+  supplierId     String?       @map("supplier_id")
+  warrantyExpiry DateTime?     @map("warranty_expiry")
+  status         AssetStatus   @default(ACTIVE)
+  condition      String?
+  lastServiceAt  DateTime?     @map("last_service_at")
+  nextServiceDue DateTime?     @map("next_service_due")
+  ownerId        String?       @map("owner_id")
+  notes          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+  createdBy      Json?         @map("created_by")
+  updatedBy      Json?         @map("updated_by")
+  deletedBy      Json?         @map("deleted_by")
+
+  careHome   CareHome?             @relation(fields: [careHomeId], references: [id])
+  workOrders WorkOrder[]
+  schedules  MaintenanceSchedule[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, category, status])
+  @@index([nextServiceDue])
+  @@map("assets")
+}
+
+model MaintenanceSchedule {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  assetId        String?   @map("asset_id")
+  title          String
+  description    String?
+  frequencyDays  Int       @map("frequency_days")
+  nextDueAt      DateTime  @map("next_due_at")
+  assigneeId     String?   @map("assignee_id")
+  checklist      Json      @default("[]")
+  priority       RiskLevel @default(MEDIUM)
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  careHome   CareHome    @relation(fields: [careHomeId], references: [id])
+  asset      Asset?      @relation(fields: [assetId], references: [id])
+  workOrders WorkOrder[]
+
+  @@index([organisationId, careHomeId, isActive])
+  @@index([nextDueAt])
+  @@map("maintenance_schedules")
+}
+
+model WorkOrder {
+  id               String          @id @default(uuid())
+  organisationId   String          @map("organisation_id")
+  careHomeId       String          @map("care_home_id")
+  reference        String
+  type             WorkOrderType
+  assetId          String?         @map("asset_id")
+  scheduleId       String?         @map("schedule_id")
+  title            String
+  description      String?
+  location         String?
+  priority         RiskLevel       @default(MEDIUM)
+  status           WorkOrderStatus @default(REPORTED)
+  reportedById     String          @map("reported_by_id")
+  assigneeId       String?         @map("assignee_id")
+  dueDate          DateTime?       @map("due_date")
+  startedAt        DateTime?       @map("started_at")
+  completedAt      DateTime?       @map("completed_at")
+  verifiedById     String?         @map("verified_by_id")
+  verifiedAt       DateTime?       @map("verified_at")
+  cost             Decimal?
+  labourHours      Float?          @map("labour_hours")
+  resolutionNotes  String?         @map("resolution_notes")
+  checklistResults Json            @default("[]") @map("checklist_results")
+  inspectionPassed Boolean?        @map("inspection_passed")
+  supplierId       String?         @map("supplier_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+  deletedAt        DateTime?       @map("deleted_at")
+  createdBy        Json?           @map("created_by")
+  updatedBy        Json?           @map("updated_by")
+  deletedBy        Json?           @map("deleted_by")
+
+  careHome CareHome             @relation(fields: [careHomeId], references: [id])
+  asset    Asset?               @relation(fields: [assetId], references: [id])
+  schedule MaintenanceSchedule? @relation(fields: [scheduleId], references: [id])
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([assigneeId, status])
+  @@index([dueDate])
+  @@map("work_orders")
+}
+
+model CleaningSchedule {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  area           String
+  title          String
+  frequencyDays  Int       @default(1) @map("frequency_days")
+  checklist      Json      @default("[]")
+  assigneeId     String?   @map("assignee_id")
+  nextDueAt      DateTime  @map("next_due_at")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  careHome CareHome        @relation(fields: [careHomeId], references: [id])
+  checks   CleaningCheck[]
+
+  @@index([organisationId, careHomeId, isActive])
+  @@index([nextDueAt])
+  @@map("cleaning_schedules")
+}
+
+model CleaningCheck {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  scheduleId     String?   @map("schedule_id")
+  area           String
+  scheduledFor   DateTime  @map("scheduled_for")
+  completedAt    DateTime? @map("completed_at")
+  completedById  String?   @map("completed_by_id")
+  results        Json      @default("[]")
+  score          Int?
+  passed         Boolean?
+  notes          String?
+  verifiedById   String?   @map("verified_by_id")
+  verifiedAt     DateTime? @map("verified_at")
+  isSpotCheck    Boolean   @default(false) @map("is_spot_check")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  careHome CareHome          @relation(fields: [careHomeId], references: [id])
+  schedule CleaningSchedule? @relation(fields: [scheduleId], references: [id])
+
+  @@index([organisationId, careHomeId, scheduledFor])
+  @@index([scheduleId])
+  @@map("cleaning_checks")
+}
+
+model IpcOutbreak {
+  id                    String         @id @default(uuid())
+  organisationId        String         @map("organisation_id")
+  careHomeId            String         @map("care_home_id")
+  reference             String
+  type                  OutbreakType
+  status                OutbreakStatus @default(SUSPECTED)
+  title                 String
+  startedAt             DateTime       @map("started_at")
+  area                  String?
+  residentsAffected     Int            @default(0) @map("residents_affected")
+  staffAffected         Int            @default(0) @map("staff_affected")
+  controlMeasures       String?        @map("control_measures")
+  isolationInPlace      Boolean        @default(false) @map("isolation_in_place")
+  reportedToAuthorityAt DateTime?      @map("reported_to_authority_at")
+  authorityReference    String?        @map("authority_reference")
+  leadId                String?        @map("lead_id")
+  containedAt           DateTime?      @map("contained_at")
+  closedAt              DateTime?      @map("closed_at")
+  closureNotes          String?        @map("closure_notes")
+  lessonsLearned        String?        @map("lessons_learned")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+  deletedAt             DateTime?      @map("deleted_at")
+  createdBy             Json?          @map("created_by")
+  updatedBy             Json?          @map("updated_by")
+  deletedBy             Json?          @map("deleted_by")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("ipc_outbreaks")
+}
+
+model IpcAudit {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  careHomeId       String    @map("care_home_id")
+  area             String
+  auditedAt        DateTime  @map("audited_at")
+  auditorId        String    @map("auditor_id")
+  handHygieneScore Int?      @map("hand_hygiene_score")
+  ppeScore         Int?      @map("ppe_score")
+  environmentScore Int?      @map("environment_score")
+  overallScore     Int?      @map("overall_score")
+  findings         String?
+  nextDueAt        DateTime? @map("next_due_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+  createdBy        Json?     @map("created_by")
+  updatedBy        Json?     @map("updated_by")
+  deletedBy        Json?     @map("deleted_by")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@index([organisationId, careHomeId, auditedAt])
+  @@map("ipc_audits")
+}
+
+model ResidentDietaryProfile {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  dietType       String?   @map("diet_type")
+  textureLevel   String?   @map("texture_level")
+  fluidLevel     String?   @map("fluid_level")
+  allergens      String[]  @default([])
+  likes          String?
+  dislikes       String?
+  supportNeeded  String?   @map("support_needed")
+  isVegetarian   Boolean   @default(false) @map("is_vegetarian")
+  isHalal        Boolean   @default(false) @map("is_halal")
+  notes          String?
+  reviewedAt     DateTime? @map("reviewed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@unique([residentId])
+  @@map("resident_dietary_profiles")
+}
+
+model Menu {
+  id             String     @id @default(uuid())
+  organisationId String     @map("organisation_id")
+  careHomeId     String?    @map("care_home_id")
+  name           String
+  status         MenuStatus @default(DRAFT)
+  startDate      DateTime   @map("start_date")
+  endDate        DateTime?  @map("end_date")
+  cycleWeeks     Int        @default(1) @map("cycle_weeks")
+  publishedAt    DateTime?  @map("published_at")
+  publishedById  String?    @map("published_by_id")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+  createdBy      Json?      @map("created_by")
+  updatedBy      Json?      @map("updated_by")
+  deletedBy      Json?      @map("deleted_by")
+
+  careHome CareHome?  @relation(fields: [careHomeId], references: [id])
+  items    MenuItem[]
+
+  @@index([organisationId, careHomeId, status])
+  @@map("menus")
+}
+
+model MenuItem {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  menuId         String   @map("menu_id")
+  weekNumber     Int      @default(1) @map("week_number")
+  dayOfWeek      Int      @map("day_of_week")
+  mealType       MealType @map("meal_type")
+  name           String
+  description    String?
+  allergens      String[] @default([])
+  dietaryTags    String[] @default([]) @map("dietary_tags")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  menu Menu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@index([menuId, weekNumber, dayOfWeek])
+  @@map("menu_items")
+}
+
+model KitchenCheck {
+  id               String           @id @default(uuid())
+  organisationId   String           @map("organisation_id")
+  careHomeId       String           @map("care_home_id")
+  checkType        KitchenCheckType @map("check_type")
+  equipment        String?
+  recordedAt       DateTime         @map("recorded_at")
+  recordedById     String           @map("recorded_by_id")
+  valueNumber      Float?           @map("value_number")
+  passed           Boolean          @default(true)
+  notes            String?
+  correctiveAction String?          @map("corrective_action")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@index([organisationId, careHomeId, checkType, recordedAt])
+  @@map("kitchen_checks")
+}
+
+model Supplier {
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  name           String
+  category       String?
+  contactName    String?        @map("contact_name")
+  email          String?
+  phone          String?
+  address        String?
+  status         SupplierStatus @default(PENDING)
+  rating         Int?
+  paymentTerms   String?        @map("payment_terms")
+  notes          String?
+  approvedById   String?        @map("approved_by_id")
+  approvedAt     DateTime?      @map("approved_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
+
+  orders    PurchaseOrder[]
+  contracts BusinessContract[]
+
+  @@unique([organisationId, name])
+  @@index([organisationId, status])
+  @@map("suppliers")
+}
+
+model PurchaseRequest {
+  id               String                @id @default(uuid())
+  organisationId   String                @map("organisation_id")
+  careHomeId       String                @map("care_home_id")
+  reference        String
+  title            String
+  justification    String?
+  requestedById    String                @map("requested_by_id")
+  status           PurchaseRequestStatus @default(DRAFT)
+  totalEstimate    Decimal               @default(0) @map("total_estimate")
+  neededBy         DateTime?             @map("needed_by")
+  submittedAt      DateTime?             @map("submitted_at")
+  approvedById     String?               @map("approved_by_id")
+  approvedAt       DateTime?             @map("approved_at")
+  decisionComments String?               @map("decision_comments")
+  budgetCategory   String?               @map("budget_category")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  deletedAt        DateTime?             @map("deleted_at")
+  createdBy        Json?                 @map("created_by")
+  updatedBy        Json?                 @map("updated_by")
+  deletedBy        Json?                 @map("deleted_by")
+
+  careHome CareHome              @relation(fields: [careHomeId], references: [id])
+  lines    PurchaseRequestLine[]
+  orders   PurchaseOrder[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestLine {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  requestId      String   @map("request_id")
+  description    String
+  quantity       Decimal
+  unit           String?
+  unitPrice      Decimal  @map("unit_price")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  request PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("purchase_request_lines")
+}
+
+model PurchaseOrder {
+  id             String              @id @default(uuid())
+  organisationId String              @map("organisation_id")
+  careHomeId     String              @map("care_home_id")
+  reference      String
+  requestId      String?             @map("request_id")
+  supplierId     String              @map("supplier_id")
+  status         PurchaseOrderStatus @default(DRAFT)
+  orderedAt      DateTime?           @map("ordered_at")
+  expectedAt     DateTime?           @map("expected_at")
+  total          Decimal             @default(0)
+  notes          String?
+  createdById    String              @map("created_by_id")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  deletedAt      DateTime?           @map("deleted_at")
+  createdBy      Json?               @map("created_by")
+  updatedBy      Json?               @map("updated_by")
+  deletedBy      Json?               @map("deleted_by")
+
+  careHome CareHome            @relation(fields: [careHomeId], references: [id])
+  request  PurchaseRequest?    @relation(fields: [requestId], references: [id])
+  supplier Supplier            @relation(fields: [supplierId], references: [id])
+  lines    PurchaseOrderLine[]
+  receipts GoodsReceipt[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([supplierId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id               String   @id @default(uuid())
+  organisationId   String   @map("organisation_id")
+  orderId          String   @map("order_id")
+  description      String
+  quantity         Decimal
+  unit             String?
+  unitPrice        Decimal  @map("unit_price")
+  receivedQuantity Decimal  @default(0) @map("received_quantity")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  order PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("purchase_order_lines")
+}
+
+model GoodsReceipt {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  orderId        String   @map("order_id")
+  receivedAt     DateTime @map("received_at")
+  receivedById   String   @map("received_by_id")
+  notes          String?
+  lines          Json     @default("[]")
+  hasDiscrepancy Boolean  @default(false) @map("has_discrepancy")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  order PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("goods_receipts")
+}
+
+model BudgetLine {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String?   @map("care_home_id")
+  financialYear  Int       @map("financial_year")
+  month          Int?
+  category       String
+  budgetAmount   Decimal   @map("budget_amount")
+  actualAmount   Decimal   @default(0) @map("actual_amount")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  careHome CareHome? @relation(fields: [careHomeId], references: [id])
+
+  @@unique([organisationId, careHomeId, financialYear, month, category])
+  @@index([organisationId, financialYear])
+  @@map("budget_lines")
+}
+
+model BusinessContract {
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  careHomeId     String?        @map("care_home_id")
+  reference      String
+  title          String
+  supplierId     String?        @map("supplier_id")
+  counterparty   String?
+  startDate      DateTime       @map("start_date")
+  endDate        DateTime?      @map("end_date")
+  value          Decimal?
+  renewalDate    DateTime?      @map("renewal_date")
+  noticeDays     Int            @default(30) @map("notice_days")
+  status         ContractStatus @default(ACTIVE)
+  ownerId        String?        @map("owner_id")
+  autoRenews     Boolean        @default(false) @map("auto_renews")
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
+
+  careHome CareHome? @relation(fields: [careHomeId], references: [id])
+  supplier Supplier? @relation(fields: [supplierId], references: [id])
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, status])
+  @@index([endDate])
+  @@map("business_contracts")
+}
+
+model ItLicence {
+  id             String        @id @default(uuid())
+  organisationId String        @map("organisation_id")
+  careHomeId     String?       @map("care_home_id")
+  name           String
+  vendor         String?
+  seats          Int           @default(1)
+  seatsUsed      Int           @default(0) @map("seats_used")
+  annualCost     Decimal?      @map("annual_cost")
+  renewalDate    DateTime?     @map("renewal_date")
+  status         LicenceStatus @default(ACTIVE)
+  ownerId        String?       @map("owner_id")
+  notes          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+  createdBy      Json?         @map("created_by")
+  updatedBy      Json?         @map("updated_by")
+  deletedBy      Json?         @map("deleted_by")
+
+  careHome CareHome? @relation(fields: [careHomeId], references: [id])
+
+  @@index([organisationId, status])
+  @@index([renewalDate])
+  @@map("it_licences")
+}
+
+model ContinuityPlan {
+  id             String               @id @default(uuid())
+  organisationId String               @map("organisation_id")
+  careHomeId     String?              @map("care_home_id")
+  reference      String
+  type           ContinuityPlanType
+  title          String
+  scenario       String?
+  content        String?
+  ownerId        String               @map("owner_id")
+  status         ContinuityPlanStatus @default(DRAFT)
+  versionNumber  Int                  @default(1) @map("version_number")
+  lastTestedAt   DateTime?            @map("last_tested_at")
+  nextTestDue    DateTime?            @map("next_test_due")
+  reviewDate     DateTime?            @map("review_date")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  deletedAt      DateTime?            @map("deleted_at")
+  createdBy      Json?                @map("created_by")
+  updatedBy      Json?                @map("updated_by")
+  deletedBy      Json?                @map("deleted_by")
+
+  careHome CareHome?           @relation(fields: [careHomeId], references: [id])
+  contacts ContinuityContact[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, status])
+  @@map("continuity_plans")
+}
+
+model ContinuityContact {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  planId         String   @map("plan_id")
+  name           String
+  role           String?
+  phone          String
+  email          String?
+  priority       Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  plan ContinuityPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@map("continuity_contacts")
+}
+
+model PreparednessCheck {
+  id              String                @id @default(uuid())
+  organisationId  String                @map("organisation_id")
+  careHomeId      String                @map("care_home_id")
+  checkType       PreparednessCheckType @map("check_type")
+  title           String
+  frequencyDays   Int                   @map("frequency_days")
+  nextDueAt       DateTime              @map("next_due_at")
+  lastCompletedAt DateTime?             @map("last_completed_at")
+  assigneeId      String?               @map("assignee_id")
+  isActive        Boolean               @default(true) @map("is_active")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+  deletedAt       DateTime?             @map("deleted_at")
+  createdBy       Json?                 @map("created_by")
+  updatedBy       Json?                 @map("updated_by")
+  deletedBy       Json?                 @map("deleted_by")
+
+  careHome CareHome             @relation(fields: [careHomeId], references: [id])
+  records  PreparednessRecord[]
+
+  @@index([organisationId, careHomeId, isActive])
+  @@index([nextDueAt])
+  @@map("preparedness_checks")
+}
+
+model PreparednessRecord {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  checkId        String       @map("check_id")
+  performedAt    DateTime     @map("performed_at")
+  performedById  String       @map("performed_by_id")
+  outcome        CheckOutcome
+  notes          String?
+  issues         String?
+  participants   Int?
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  check PreparednessCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([checkId, performedAt])
+  @@map("preparedness_records")
+}
+
+model Vehicle {
+  id               String        @id @default(uuid())
+  organisationId   String        @map("organisation_id")
+  careHomeId       String        @map("care_home_id")
+  reference        String
+  registration     String
+  make             String?
+  modelName        String?       @map("model_name")
+  vehicleType      String        @default("Minibus") @map("vehicle_type")
+  seats            Int           @default(4)
+  wheelchairSpaces Int           @default(0) @map("wheelchair_spaces")
+  status           VehicleStatus @default(IN_SERVICE)
+  motDue           DateTime?     @map("mot_due")
+  taxDue           DateTime?     @map("tax_due")
+  insuranceExpiry  DateTime?     @map("insurance_expiry")
+  serviceDue       DateTime?     @map("service_due")
+  mileage          Int?
+  notes            String?
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  deletedAt        DateTime?     @map("deleted_at")
+  createdBy        Json?         @map("created_by")
+  updatedBy        Json?         @map("updated_by")
+  deletedBy        Json?         @map("deleted_by")
+
+  careHome    CareHome            @relation(fields: [careHomeId], references: [id])
+  inspections VehicleInspection[]
+  bookings    TransportBooking[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("vehicles")
+}
+
+model VehicleInspection {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  vehicleId      String   @map("vehicle_id")
+  inspectedAt    DateTime @map("inspected_at")
+  inspectorId    String   @map("inspector_id")
+  results        Json     @default("[]")
+  passed         Boolean
+  defects        String?
+  mileage        Int?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, inspectedAt])
+  @@map("vehicle_inspections")
+}
+
+model TransportBooking {
+  id              String                 @id @default(uuid())
+  organisationId  String                 @map("organisation_id")
+  careHomeId      String                 @map("care_home_id")
+  reference       String
+  vehicleId       String?                @map("vehicle_id")
+  driverId        String?                @map("driver_id")
+  requestedById   String                 @map("requested_by_id")
+  purpose         String
+  destination     String
+  departAt        DateTime               @map("depart_at")
+  returnAt        DateTime?              @map("return_at")
+  passengerCount  Int                    @default(1) @map("passenger_count")
+  wheelchairCount Int                    @default(0) @map("wheelchair_count")
+  residentIds     String[]               @default([]) @map("resident_ids")
+  status          TransportBookingStatus @default(REQUESTED)
+  mileageStart    Int?                   @map("mileage_start")
+  mileageEnd      Int?                   @map("mileage_end")
+  notes           String?
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
+  deletedAt       DateTime?              @map("deleted_at")
+  createdBy       Json?                  @map("created_by")
+  updatedBy       Json?                  @map("updated_by")
+  deletedBy       Json?                  @map("deleted_by")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+  vehicle  Vehicle? @relation(fields: [vehicleId], references: [id])
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([vehicleId, departAt])
+  @@map("transport_bookings")
+}
+
+model Insight {
+  id             String        @id @default(uuid())
+  organisationId String        @map("organisation_id")
+  careHomeId     String?       @map("care_home_id")
+  kind           InsightKind
+  sourceKey      String        @map("source_key")
+  title          String
+  summary        String
+  severity       RiskLevel     @default(MEDIUM)
+  score          Float?
+  evidence       Json          @default("[]")
+  recommendation String?
+  status         InsightStatus @default(NEW)
+  generatedAt    DateTime      @default(now()) @map("generated_at")
+  actedById      String?       @map("acted_by_id")
+  actedAt        DateTime?     @map("acted_at")
+  actionNotes    String?       @map("action_notes")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  careHome CareHome? @relation(fields: [careHomeId], references: [id])
+
+  @@unique([organisationId, sourceKey])
+  @@index([organisationId, kind, status])
+  @@index([organisationId, careHomeId])
+  @@map("insights")
+}
+
+model BenchmarkSnapshot {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  periodStart    DateTime @map("period_start")
+  periodEnd      DateTime @map("period_end")
+  metrics        Json
+  rank           Int?
+  peerCount      Int?     @map("peer_count")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@unique([organisationId, careHomeId, periodStart])
+  @@index([organisationId, periodStart])
+  @@map("benchmark_snapshots")
+}
+
+model EvidenceClassification {
+  id                     String               @id @default(uuid())
+  organisationId         String               @map("organisation_id")
+  evidenceId             String               @map("evidence_id")
+  suggestedCategory      String?              @map("suggested_category")
+  suggestedRequirementId String?              @map("suggested_requirement_id")
+  suggestedTitle         String?              @map("suggested_title")
+  confidence             Float                @default(0)
+  status                 ClassificationStatus @default(SUGGESTED)
+  provider               String
+  reviewedById           String?              @map("reviewed_by_id")
+  reviewedAt             DateTime?            @map("reviewed_at")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+
+  @@unique([evidenceId])
+  @@index([organisationId, status])
+  @@map("evidence_classifications")
+}
+
+model RegulatoryUpdate {
+  id                     String                 @id @default(uuid())
+  organisationId         String                 @map("organisation_id")
+  title                  String
+  source                 String
+  sourceUrl              String?                @map("source_url")
+  summary                String
+  body                   String?
+  publishedAt            DateTime?              @map("published_at")
+  effectiveDate          DateTime?              @map("effective_date")
+  status                 RegulatoryUpdateStatus @default(NEW)
+  impactSummary          String?                @map("impact_summary")
+  affectedRequirementIds String[]               @default([]) @map("affected_requirement_ids")
+  reviewedById           String?                @map("reviewed_by_id")
+  reviewedAt             DateTime?              @map("reviewed_at")
+  createdAt              DateTime               @default(now()) @map("created_at")
+  updatedAt              DateTime               @updatedAt @map("updated_at")
+  deletedAt              DateTime?              @map("deleted_at")
+  createdBy              Json?                  @map("created_by")
+  updatedBy              Json?                  @map("updated_by")
+  deletedBy              Json?                  @map("deleted_by")
+
+  @@index([organisationId, status])
+  @@map("regulatory_updates")
+}
+
+model ImprovementPlan {
+  id               String                @id @default(uuid())
+  organisationId   String                @map("organisation_id")
+  careHomeId       String?               @map("care_home_id")
+  reference        String
+  title            String
+  scope            String?
+  status           ImprovementPlanStatus @default(DRAFT)
+  isGenerated      Boolean               @default(false) @map("is_generated")
+  content          Json                  @default("{}")
+  sourceInsightIds String[]              @default([]) @map("source_insight_ids")
+  ownerId          String?               @map("owner_id")
+  targetDate       DateTime?             @map("target_date")
+  approvedById     String?               @map("approved_by_id")
+  approvedAt       DateTime?             @map("approved_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  deletedAt        DateTime?             @map("deleted_at")
+  createdBy        Json?                 @map("created_by")
+  updatedBy        Json?                 @map("updated_by")
+  deletedBy        Json?                 @map("deleted_by")
+
+  careHome CareHome? @relation(fields: [careHomeId], references: [id])
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, status])
+  @@map("improvement_plans")
 }

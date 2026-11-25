@@ -1,3 +1,14 @@
+import type { AssetStats } from './asset.types';
+import type { BusinessStats } from './business.types';
+import type { CareStats } from './care.types';
+import type { CateringStats } from './catering.types';
+import type { ContinuityStats } from './continuity.types';
+import type { HousekeepingStats } from './housekeeping.types';
+import type { InsightStats } from './insight.types';
+import type { MaintenanceStats } from './maintenance.types';
+import type { ProcurementStats } from './procurement.types';
+import type { ResidentStats } from './resident.types';
+import type { TransportStats } from './transport.types';
 import type { ComplaintStats } from './complaint.types';
 import type { IncidentStats } from './incident.types';
 import type { RiskStats } from './risk.types';
@@ -83,6 +94,7 @@ export interface DashboardOverview {
   safeguarding: SafeguardingStats | null;
   risks: RiskStats | null;
   complaints: ComplaintStats | null;
+  operations: OperationsDashboard;
   policies: DashboardPolicySummary | null;
   workforce: DashboardWorkforceSummary | null;
   tasks: DashboardTaskSummary;
@@ -221,4 +233,19 @@ export interface GroupDashboard {
   /** Incidents reported and complaints received per month. */
   incidentsAndComplaints: GroupSeriesChart | null;
   improvement: GroupImprovement | null;
+}
+
+/** Counts from the Phase 7 and 8 modules; each is null when the user may not see that module. */
+export interface OperationsDashboard {
+  residents: ResidentStats | null;
+  care: CareStats | null;
+  assets: AssetStats | null;
+  maintenance: MaintenanceStats | null;
+  housekeeping: HousekeepingStats | null;
+  catering: CateringStats | null;
+  procurement: ProcurementStats | null;
+  continuity: ContinuityStats | null;
+  transport: TransportStats | null;
+  business: BusinessStats | null;
+  insights: InsightStats | null;
 }

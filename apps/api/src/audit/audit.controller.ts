@@ -1,12 +1,19 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import type { AuditLogView, Paginated, RequestUser } from '@growthplug-care/shared-types';
+import type { AuditLogView, Paginated, PermissionKey, RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { Pagination } from '../common/dto/pagination.dto';
 import { dateRangeFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { ListAuditLogsDto } from './dto/list-audit-logs.dto';
+
+/** Entity types (comma separated) whose log entries need a permission on the record's home. */
+const RESTRICTED_AUDIT_ENTITIES: Record<string, PermissionKey> = {
+  SafeguardingCase: 'safeguarding:view',
+  Resident: 'resident:view',
+  'CarePlan,ResidentAssessment,CareObservation,CareOversight': 'clinical:view',
+};
 
 @Controller('audit-logs')
 export class AuditController {
@@ -19,11 +26,14 @@ export class AuditController {
   @RequirePermission('auditLog', 'view')
   async list(@CurrentUser() user: RequestUser, @Query() query: ListAuditLogsDto): Promise<Paginated<AuditLogView>> {
     const scope = this.access.scope(user, 'auditLog:view');
-    const safeguarding = this.access.scope(user, 'safeguarding:view');
+    // Entries about restricted records are shown only for homes where the viewer may read that kind of record.
+    const hidden = Object.entries(RESTRICTED_AUDIT_ENTITIES).flatMap(([entityTypes, key]) => {
+      const readable = this.access.scope(user, key);
+      return readable.all ? [] : [{ entityType: { in: entityTypes.split(',') }, careHomeId: { notIn: readable.homeIds } }];
+    });
     const where = {
       ...scopeToOrganisation(user.organisationId),
-      // Safeguarding entries are shown only for homes where the viewer may read safeguarding cases.
-      ...(safeguarding.all ? {} : { NOT: { entityType: 'SafeguardingCase', careHomeId: { notIn: safeguarding.homeIds } } }),
+      ...(hidden.length ? { NOT: hidden } : {}),
       ...(scope.all ? {} : { careHomeId: { in: scope.homeIds } }),
       ...(query.entityType ? { entityType: query.entityType } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
