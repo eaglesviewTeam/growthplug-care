@@ -54,7 +54,7 @@ export default function OverviewPage() {
   const needsAttention = compliance.breakdown.PARTIALLY_COMPLIANT + compliance.breakdown.NON_COMPLIANT;
   return (
     <>
-      <CareHero title={`${greeting()}, ${firstName}`} subtitle={`${data.scope.label} · updated ${formatDateTime(data.generatedAt)}`} />
+      <CareHero title={`${greeting()}, ${firstName}`} subtitle={`${data.scope.label} · updated ${formatDateTime(data.generatedAt)}`} actions={data.scope.careHomeCount > 1 ? <Link href="/overview/group/" className="btn">Compare my homes</Link> : undefined} />
       <div className="grid kpis">
         <div className="kpi score">
           <ScoreRing score={compliance.score} label="Compliance score" />
@@ -64,14 +64,18 @@ export default function OverviewPage() {
         <KpiCard label="Not assessed yet" value={compliance.breakdown.NOT_ASSESSED} tone={compliance.breakdown.NOT_ASSESSED ? 'a' : 'g'} detail="no review on record" href="/compliance/?status=NOT_ASSESSED" />
         <KpiCard label="Overdue reviews" value={compliance.overdueReviews} tone={compliance.overdueReviews ? 'r' : 'g'} detail="past their due date" href="/compliance/?overdue=true" />
         <KpiCard label="Waiting for approval" value={compliance.awaitingApproval} tone={compliance.awaitingApproval ? 'b' : undefined} detail="submitted reviews" href="/compliance/?awaitingApproval=true" />
-        {data.audits ? <KpiCard label="Overdue audits" value={data.audits.overdue} tone={data.audits.overdue ? 'r' : 'g'} detail={`${data.audits.scheduled} scheduled`} href="/audits/?overdue=true" /> : null}
+        {data.audits ? <KpiCard label="Outstanding audits" value={data.audits.scheduled + data.audits.inProgress} tone={data.audits.scheduled + data.audits.inProgress ? 'b' : 'g'} detail={`${data.audits.scheduled} not started · ${data.audits.inProgress} in progress`} href="/audits/" /> : null}
+        {data.audits ? <KpiCard label="Overdue audits" value={data.audits.overdue} tone={data.audits.overdue ? 'r' : 'g'} detail="past their due date" href="/audits/?overdue=true" /> : null}
         {data.actions ? <KpiCard label="Overdue actions" value={data.actions.overdue} tone={data.actions.overdue ? 'r' : 'g'} detail={`${data.actions.open} open · ${data.actions.highPriority} high priority`} href="/actions/?overdue=true" /> : null}
         {data.actions ? <KpiCard label="Actions to verify" value={data.actions.awaitingVerification} tone={data.actions.awaitingVerification ? 'b' : undefined} detail={`${data.actions.dueToday} due today · ${data.actions.completed} completed`} href="/actions/?status=SUBMITTED" /> : null}
         {data.audits ? <KpiCard label="Audits to review" value={data.audits.awaitingReview} tone={data.audits.awaitingReview ? 'b' : undefined} detail={`${data.audits.failed} failed · ${data.audits.openFindings} findings`} href="/audits/?status=SUBMITTED" /> : null}
         {data.incidents ? <KpiCard label="Open incidents" value={data.incidents.open} tone={data.incidents.critical ? 'r' : data.incidents.awaitingTriage ? 'a' : 'g'} detail={`${data.incidents.awaitingTriage} to triage · ${data.incidents.critical} critical`} href="/incidents/" /> : null}
         {data.safeguarding ? <KpiCard label="Open safeguarding" value={data.safeguarding.open} tone={data.safeguarding.awaitingAssignment ? 'a' : 'g'} detail={`${data.safeguarding.awaitingAssignment} need a lead · ${data.safeguarding.referralsPending} referrals pending`} href="/safeguarding/" /> : null}
-        {data.risks ? <KpiCard label="Open risks" value={data.risks.open} tone={data.risks.critical ? 'r' : data.risks.reviewsOverdue ? 'a' : 'g'} detail={`${data.risks.critical} critical · ${data.risks.reviewsOverdue} reviews overdue`} href="/risks/" /> : null}
+        {data.risks ? <KpiCard label="Critical risks" value={data.risks.critical} tone={data.risks.critical ? 'r' : 'g'} detail={`${data.risks.reviewsOverdue} reviews overdue`} href="/risks/?band=CRITICAL" /> : null}
+        {data.risks ? <KpiCard label="High risks" value={data.risks.high} tone={data.risks.high ? 'a' : 'g'} detail={`${data.risks.open} open risks in total`} href="/risks/?band=HIGH" /> : null}
         {data.complaints ? <KpiCard label="Open complaints" value={data.complaints.open} tone={data.complaints.overdue ? 'r' : data.complaints.dueSoon ? 'a' : 'g'} detail={`${data.complaints.overdue} overdue · ${data.complaints.dueSoon} due soon`} href="/complaints/" /> : null}
+        {data.policies ? <KpiCard label="Policies acknowledged" value={`${data.policies.completionPercent}%`} tone={data.policies.overdue ? 'r' : data.policies.outstanding ? 'a' : 'g'} detail={data.policies.total ? `${data.policies.outstanding} outstanding · ${data.policies.overdue} overdue` : 'Nothing to acknowledge yet'} href="/documents/acknowledgements/" /> : null}
+        {data.workforce ? <KpiCard label="Training in date" value={`${data.workforce.compliancePercent}%`} tone={data.workforce.expired || data.workforce.missing ? 'r' : data.workforce.expiring ? 'a' : 'g'} detail={data.workforce.requiredCount ? `${data.workforce.expired} expired · ${data.workforce.expiring} expiring · ${data.workforce.missing} missing` : 'No training is required yet'} href="/workforce/outstanding/" /> : null}
         <KpiCard label="My tasks" value={tasks.open} tone={tasks.overdue ? 'r' : undefined} detail={tasks.overdue ? `${tasks.overdue} overdue · ${tasks.dueToday} due today` : `${tasks.dueToday} due today`} href="/my-tasks/" />
       </div>
       <div className="grid two">

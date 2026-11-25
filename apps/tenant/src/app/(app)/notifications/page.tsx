@@ -1,14 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { NotificationView } from '@growthplug-care/shared-types';
 import { PageHeader, Paginator, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
+import { NOTIFICATION_CATEGORY_CHIPS } from '../../../constants/notifications';
 import { services } from '../../../lib/api';
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const [filters, setFilters] = useState<Record<string, string>>({ status: '' });
+  const [filters, setFilters] = useState<Record<string, string>>({ status: '', category: '' });
   const list = usePaginatedList<NotificationView>((query) => services.notifications.list(query), filters);
 
   async function open(notification: NotificationView) {
@@ -27,8 +29,13 @@ export default function NotificationsPage() {
       <PageHeader
         title="Notifications"
         subtitle="Messages for you. They never include private case details."
-        actions={<><button type="button" className="btn" onClick={() => setFilters({ status: filters['status'] ? '' : 'UNREAD' })}>{filters['status'] ? 'Show all' : 'Only unread'}</button><button type="button" className="btn" onClick={readAll}>Mark all as read</button></>}
+        actions={<><button type="button" className="btn" onClick={() => setFilters({ ...filters, status: filters['status'] ? '' : 'UNREAD' })}>{filters['status'] ? 'Show all' : 'Only unread'}</button><button type="button" className="btn" onClick={readAll}>Mark all as read</button><Link href="/notification-settings/" className="btn">Settings</Link></>}
       />
+      <div className="row" role="group" aria-label="Filter by kind of message" style={{ flexWrap: 'wrap', gap: '.5rem', marginBottom: '1rem' }}>
+        {NOTIFICATION_CATEGORY_CHIPS.map((chip) => (
+          <button key={chip.value} type="button" className={`btn small${(filters['category'] ?? '') === chip.value ? ' primary' : ''}`} aria-pressed={(filters['category'] ?? '') === chip.value} style={{ minHeight: 44 }} onClick={() => setFilters({ ...filters, category: chip.value })}>{chip.label}</button>
+        ))}
+      </div>
       <div className="card flush">
         {!list.rows.length && !list.loading ? <div className="empty"><strong>No notifications</strong></div> : null}
         <ul className="timeline" style={{ padding: '0 1.1rem' }}>

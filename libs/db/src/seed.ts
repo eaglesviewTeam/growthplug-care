@@ -4,9 +4,11 @@ import * as bcrypt from 'bcrypt';
 import { SYSTEM_ROLES } from '@growthplug-care/shared-types';
 import { PrismaClient } from './generated-client';
 import { seedComplaints } from './seeds/complaints.seed';
+import { seedDocuments } from './seeds/documents.seed';
 import { seedIncidents } from './seeds/incidents.seed';
 import { seedDemoRisks } from './seeds/risks.seed';
 import { seedSafeguarding } from './seeds/safeguarding.seed';
+import { seedWorkforce } from './seeds/workforce.seed';
 import { seedProduction } from './production-seed';
 import { DEMO_PASSWORD, DEMO_ADMIN, DEMO_DEPARTMENTS, DEMO_HOMES, DEMO_AUDIT_TEMPLATE, DEMO_CORRECTIVE_ACTIONS, DEMO_REGIONS, DEMO_REQUIREMENTS, DEMO_STAFF_TASKS, DEMO_USERS } from './seeds/demo-data.constants';
 
@@ -35,7 +37,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const organisation = await prisma.organisation.create({
-    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL' },
+    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
   });
   const organisationId = organisation.id;
 
@@ -227,6 +229,8 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const safeguardingCount = await seedSafeguarding(prisma, { organisationId, year, homes, users });
   const riskCount = await seedDemoRisks(prisma, { organisationId, year, homes, users });
   await seedComplaints(prisma, { organisationId, homes, users });
+  const documentCount = await seedDocuments(prisma, { organisationId, year, homes, users });
+  await seedWorkforce(prisma, { organisationId, users });
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
@@ -237,6 +241,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'INC', year, lastValue: incidentCount },
       { organisationId, prefix: 'SG', year, lastValue: safeguardingCount },
       { organisationId, prefix: 'RSK', year, lastValue: riskCount },
+      { organisationId, prefix: 'DOC', year, lastValue: documentCount },
     ],
   });
   printLogins();

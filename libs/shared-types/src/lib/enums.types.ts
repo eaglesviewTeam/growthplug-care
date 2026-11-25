@@ -92,6 +92,8 @@ export const TASK_TYPES = [
   'SAFEGUARDING',
   'RISK',
   'COMPLAINT',
+  'DOCUMENT',
+  'TRAINING',
   'GENERAL',
 ] as const;
 export type TaskType = (typeof TASK_TYPES)[number];

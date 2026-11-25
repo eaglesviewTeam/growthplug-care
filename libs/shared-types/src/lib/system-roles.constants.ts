@@ -34,6 +34,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Director / Group Management',
     description: 'Views organisation-wide performance, compliance and reports.',
     permissions: [
+      ...grant('document', VIEW_EXPORT),
+      ...grant('workforce', VIEW_EXPORT),
+      ...grant('assistant', VIEW),
       ...grant('incident', VIEW_EXPORT),
       ...grant('risk', VIEW_EXPORT),
       ...grant('complaint', VIEW_EXPORT),
@@ -56,6 +59,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Regional Manager',
     description: 'Monitors and manages the homes in an assigned region.',
     permissions: [
+      ...grant('document', ['view', 'create', 'edit', 'submit', 'export']),
+      ...grant('workforce', ['view', 'create', 'edit', 'assign', 'export']),
+      ...grant('assistant', VIEW),
       ...grant('incident', ['view', 'create', 'edit', 'assign', 'close', 'export']),
       ...grant('risk', ['view', 'create', 'edit', 'assign', 'close', 'export']),
       ...grant('complaint', ['view', 'create', 'edit', 'assign', 'close', 'export']),
@@ -80,6 +86,10 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Compliance Manager',
     description: 'Manages compliance registers, reviews and governance.',
     permissions: [
+      ...grant('document', 'all'),
+      ...grant('workforce', 'all'),
+      ...grant('assistant', VIEW),
+      ...grant('dataImport', VIEW),
       ...grant('incident', 'all'),
       ...grant('risk', 'all'),
       ...grant('complaint', 'all'),
@@ -103,6 +113,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Quality Assurance Manager',
     description: 'Reviews standards, results and improvement actions.',
     permissions: [
+      ...grant('document', ['view', 'approve', 'reject', 'publish', 'export']),
+      ...grant('workforce', VIEW_EXPORT),
+      ...grant('assistant', VIEW),
       ...grant('incident', ['view', 'close', 'export']),
       ...grant('risk', ['view', 'edit', 'export']),
       ...grant('complaint', ['view', 'close', 'export']),
@@ -123,6 +136,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Care Home Manager',
     description: 'Manages all authorised activity in an assigned home.',
     permissions: [
+      ...grant('document', ['view', 'create', 'edit', 'submit']),
+      ...grant('workforce', ['view', 'create', 'edit', 'assign']),
+      ...grant('assistant', VIEW),
       ...grant('incident', ['view', 'create', 'edit', 'assign', 'close']),
       ...grant('risk', ['view', 'create', 'edit', 'assign']),
       ...grant('complaint', ['view', 'create', 'edit', 'assign', 'close']),
@@ -145,6 +161,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Deputy Home Manager',
     description: 'Supports home management and oversees assigned activities.',
     permissions: [
+      ...grant('document', VIEW),
+      ...grant('workforce', ['view', 'create', 'edit']),
       ...grant('incident', ['view', 'create', 'edit']),
       ...grant('risk', ['view', 'create']),
       ...grant('complaint', ['view', 'create', 'edit']),
@@ -165,6 +183,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Compliance Officer',
     description: 'Completes compliance activities and monitors outstanding requirements.',
     permissions: [
+      ...grant('document', ['view', 'create', 'edit', 'submit']),
+      ...grant('workforce', ['view', 'edit']),
+      ...grant('assistant', VIEW),
       ...grant('incident', ['view', 'create', 'edit']),
       ...grant('risk', ['view', 'create', 'edit']),
       ...grant('complaint', VIEW),
@@ -183,6 +204,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Department Manager',
     description: 'Manages department-specific responsibilities.',
     permissions: [
+      ...grant('document', VIEW),
+      ...grant('workforce', VIEW),
       ...grant('incident', ['view', 'create']),
       ...grant('complaint', ['create']),
       ...grant('safeguarding', ['create']),
@@ -200,6 +223,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Staff Member',
     description: 'Completes assigned tasks and submits reports.',
     permissions: [
+      ...grant('document', VIEW),
       ...grant('incident', ['create']),
       ...grant('complaint', ['create']),
       ...grant('safeguarding', ['create']),
@@ -216,6 +240,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Auditor / Inspector',
     description: 'Conducts assigned audits and inspections.',
     permissions: [
+      ...grant('document', VIEW),
       ...grant('incident', ['create']),
       ...grant('safeguarding', ['create']),
       ...grant('audit', ['view', 'submit']),
@@ -232,6 +257,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Read-only Reviewer',
     description: 'Views permitted information and reports without changing records.',
     permissions: [
+      ...grant('document', VIEW),
+      ...grant('workforce', VIEW),
+      ...grant('assistant', VIEW),
       ...grant('incident', VIEW),
       ...grant('risk', VIEW),
       ...grant('complaint', VIEW),

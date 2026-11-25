@@ -13,6 +13,11 @@ import { IncidentsModule } from './incidents/incidents.module';
 import { SafeguardingModule } from './safeguarding/safeguarding.module';
 import { RisksModule } from './risks/risks.module';
 import { ComplaintsModule } from './complaints/complaints.module';
+import { DocumentsModule } from './documents/documents.module';
+import { WorkforceModule } from './workforce/workforce.module';
+import { ReportsModule } from './reports/reports.module';
+import { AssistantModule } from './assistant/assistant.module';
+import { ImportsModule } from './imports/imports.module';
 import { AuthModule } from './auth/auth.module';
 import { CareHomesModule } from './care-homes/care-homes.module';
 import { appConfig, validateEnv } from './common/config/app.config';
@@ -67,6 +72,11 @@ import { UsersModule } from './users/users.module';
     SafeguardingModule,
     RisksModule,
     ComplaintsModule,
+    DocumentsModule,
+    WorkforceModule,
+    ReportsModule,
+    AssistantModule,
+    ImportsModule,
     DashboardModule,
     CronModule,
   ],

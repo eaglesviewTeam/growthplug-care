@@ -8,5 +8,7 @@ export function taskLink(task: { sourceType: string | null; sourceId: string | n
   if (task.sourceType === 'SafeguardingCase') return `/safeguarding/detail/?id=${task.sourceId}`;
   if (task.sourceType === 'Risk') return `/risks/detail/?id=${task.sourceId}`;
   if (task.sourceType === 'Complaint') return `/complaints/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'Document') return `/documents/detail/?id=${task.sourceId}`;
+  if (task.sourceType === 'DocumentAcknowledgement') return '/documents/acknowledgements/';
   return null;
 }

@@ -1,7 +1,7 @@
 import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationOptionsDto } from '../common/dto/pagination.dto';
+import { ListNotificationsDto } from './dto/list-notifications.dto';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
@@ -9,7 +9,7 @@ export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get()
-  list(@CurrentUser() user: RequestUser, @Query() query: PaginationOptionsDto) {
+  list(@CurrentUser() user: RequestUser, @Query() query: ListNotificationsDto) {
     return this.notifications.list(user.id, query);
   }
 

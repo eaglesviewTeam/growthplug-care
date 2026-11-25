@@ -1,4 +1,4 @@
-import { canReadEvidence, restrictedEvidenceFilter } from './restricted-evidence.helper';
+import { canReadEvidence, evidenceListFilter, restrictedEvidenceFilter } from './restricted-evidence.helper';
 
 const nobody = { all: false, homeIds: [] };
 const oneHome = { all: false, homeIds: ['home-1'] };
@@ -28,5 +28,11 @@ describe('restricted evidence', () => {
     expect(restrictedEvidenceFilter(oneHome)).toEqual({
       AND: [{ OR: [{ linkedEntityType: null }, { linkedEntityType: { not: 'SafeguardingCase' } }, { careHomeId: { in: ['home-1'] } }] }],
     });
+  });
+
+  it('never serves a document version file through the generic endpoints', () => {
+    expect(canReadEvidence({ linkedEntityType: 'DocumentVersion', careHomeId: 'home-1' }, everywhere)).toBe(false);
+    expect(evidenceListFilter(everywhere)).toEqual({ AND: [{ OR: [{ linkedEntityType: null }, { linkedEntityType: { not: 'DocumentVersion' } }] }] });
+    expect(evidenceListFilter(oneHome).AND).toHaveLength(2);
   });
 });

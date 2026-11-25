@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
-import { homeScopeFor, type DashboardOverview, type HomeComparisonRow, type RequestUser } from '@growthplug-care/shared-types';
+import { homeScopeFor, type DashboardOverview, type DashboardPolicySummary, type DashboardWorkforceSummary, type HomeComparisonRow, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { ActionsService } from '../actions/actions.service';
 import { ComplaintsService } from '../complaints/complaints.service';
@@ -12,6 +12,7 @@ import { AuditsService } from '../audits/audits.service';
 import { ComplianceRegisterService } from '../compliance/compliance-register.service';
 import { computeComplianceScore } from '../compliance/helpers/compliance-score.helper';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
+import { DashboardPeopleService } from './dashboard-people.service';
 import { DashboardQueryDto } from './dto/dashboard.dto';
 
 const UPCOMING_LIMIT = 8;
@@ -31,6 +32,7 @@ export class DashboardService {
     private readonly safeguarding: SafeguardingService,
     private readonly risks: RisksService,
     private readonly complaints: ComplaintsService,
+    private readonly people: DashboardPeopleService,
   ) {}
 
   async overview(user: RequestUser, query: DashboardQueryDto): Promise<DashboardOverview> {
@@ -42,7 +44,7 @@ export class DashboardService {
 
     const canSeeAudits = this.access.scope(user, 'audit:view').homeIds.length > 0 || user.access.organisation.includes('audit:view');
     const canSee = (key: 'incident:view' | 'risk:view' | 'complaint:view' | 'safeguarding:view') => this.access.scope(user, key).homeIds.length > 0 || user.access.organisation.includes(key);
-    const [tasks, compliance, upcoming, activity, audits, actions, incidents, safeguarding, risks, complaints] = await Promise.all([
+    const [tasks, compliance, upcoming, activity, audits, actions, incidents, safeguarding, risks, complaints, policies, workforce] = await Promise.all([
       this.taskSummary(user, today, tomorrow),
       canSeeCompliance ? this.complianceSummary(user, homeIds, today) : Promise.resolve(null),
       canSeeCompliance ? this.upcomingReviews(user, homeIds, today) : Promise.resolve([]),
@@ -53,6 +55,8 @@ export class DashboardService {
       canSee('safeguarding:view') ? this.safeguarding.stats(user, homeIds) : Promise.resolve(null),
       canSee('risk:view') ? this.risks.stats(user, homeIds) : Promise.resolve(null),
       canSee('complaint:view') ? this.complaints.stats(user, homeIds) : Promise.resolve(null),
+      this.policySummary(user, homeIds, query),
+      this.workforceSummary(user, homeIds),
     ]);
     const comparison = canSeeCompliance && homes.length > 1 ? await this.compare(user, homes, today) : [];
 
@@ -66,6 +70,8 @@ export class DashboardService {
       safeguarding,
       risks,
       complaints,
+      policies,
+      workforce,
       tasks,
       upcomingReviews: upcoming,
       recentActivity: activity,
@@ -88,6 +94,31 @@ export class DashboardService {
       select: { id: true, name: true, regionId: true, region: { select: { name: true } } },
       orderBy: { name: 'asc' },
     });
+  }
+
+  private async policySummary(user: RequestUser, homeIds: string[], query: DashboardQueryDto): Promise<DashboardPolicySummary | null> {
+    const permitted = this.people.permittedHomes(user, 'document:view', homeIds);
+    if (!permitted) return null;
+    // People with no home are only part of the picture when the person sees everything and has not narrowed it.
+    const includeWithoutHome = !query.careHomeId && !query.regionId && this.access.scope(user, 'document:view').all;
+    const { total } = await this.people.acknowledgements(user, permitted, includeWithoutHome);
+    return { total: total.total, acknowledged: total.acknowledged, outstanding: total.outstanding, overdue: total.overdue, completionPercent: total.total ? Math.round((total.acknowledged / total.total) * 100) : 100 };
+  }
+
+  private async workforceSummary(user: RequestUser, homeIds: string[]): Promise<DashboardWorkforceSummary | null> {
+    const permitted = this.people.permittedHomes(user, 'workforce:view', homeIds);
+    if (!permitted) return null;
+    const { total } = await this.people.training(user, permitted);
+    return {
+      peopleCount: total.peopleCount,
+      requiredCount: total.requiredCount,
+      inDateCount: total.inDateCount,
+      compliancePercent: total.requiredCount ? Math.round((total.inDateCount / total.requiredCount) * 100) : 100,
+      expired: total.expired,
+      expiring: total.expiring,
+      missing: total.missing,
+      peopleOutstanding: total.peopleOutstanding,
+    };
   }
 
   private async taskSummary(user: RequestUser, today: Date, tomorrow: Date) {

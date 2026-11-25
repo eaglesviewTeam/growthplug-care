@@ -114,6 +114,8 @@ enum TaskType {
   SAFEGUARDING
   RISK
   COMPLAINT
+  DOCUMENT
+  TRAINING
   GENERAL
 
   @@map("task_type")
@@ -349,6 +351,98 @@ enum CommunicationDirection {
   @@map("communication_direction")
 }
 
+enum DocumentKind {
+  POLICY
+  PROCEDURE
+  CERTIFICATE
+  FORM
+  GUIDANCE
+  OTHER
+
+  @@map("document_kind")
+}
+
+enum DocumentStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+  REVIEW_DUE
+  SUPERSEDED
+  ARCHIVED
+
+  @@map("document_status")
+}
+
+enum DocumentConfidentiality {
+  GENERAL
+  RESTRICTED
+  CONFIDENTIAL
+
+  @@map("document_confidentiality")
+}
+
+enum AcknowledgementStatus {
+  PENDING
+  ACKNOWLEDGED
+  SUPERSEDED
+  WAIVED
+
+  @@map("acknowledgement_status")
+}
+
+enum StaffReviewType {
+  SUPERVISION
+  APPRAISAL
+
+  @@map("staff_review_type")
+}
+
+enum TrainingSource {
+  MANUAL
+  BUDLEARN
+  IMPORT
+
+  @@map("training_source")
+}
+
+enum ImportEntity {
+  REGIONS
+  CARE_HOMES
+  USERS
+  COMPLIANCE
+  AUDIT_TEMPLATES
+  ACTIONS
+  RISKS
+  INCIDENTS
+  COMPLAINTS
+  DOCUMENTS
+  TRAINING
+
+  @@map("import_entity")
+}
+
+enum ImportStatus {
+  UPLOADED
+  VALIDATED
+  STAGED
+  APPROVED
+  IMPORTED
+  REJECTED
+  FAILED
+
+  @@map("import_status")
+}
+
+enum ImportRowStatus {
+  VALID
+  INVALID
+  IMPORTED
+  SKIPPED
+
+  @@map("import_row_status")
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Platform level (not owned by an organisation)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -477,6 +571,7 @@ model CareHome {
   safeguardingCases     SafeguardingCase[]
   risks                 Risk[]
   complaints            Complaint[]
+  documents             Document[]
 
   @@unique([organisationId, code])
   @@index([organisationId, regionId])
@@ -545,31 +640,39 @@ model User {
   updatedBy          Json?            @map("updated_by")
   deletedBy          Json?            @map("deleted_by")
 
-  organisation          Organisation           @relation(fields: [organisationId], references: [id])
-  department            Department?            @relation("UserDepartment", fields: [departmentId], references: [id])
-  reportingManager      User?                  @relation("ReportingLine", fields: [reportingManagerId], references: [id])
-  directReports         User[]                 @relation("ReportingLine")
-  assignments           UserRoleAssignment[]
-  sessions              Session[]
-  tokens                AccessToken[]
-  notifications         Notification[]
-  tasks                 Task[]                 @relation("TaskAssignee")
-  managedRegions        Region[]               @relation("RegionManager")
-  managedHomes          CareHome[]             @relation("HomeManager")
-  deputyHomes           CareHome[]             @relation("HomeDeputyManager")
-  managedDepartments    Department[]           @relation("DepartmentManager")
-  ownedAssignments      ComplianceAssignment[] @relation("ComplianceOwner")
-  reviews               ComplianceReview[]     @relation("ComplianceReviewer")
-  auditsAsAuditor       Audit[]                @relation("AuditAuditor")
-  ownedActions          CorrectiveAction[]     @relation("ActionOwner")
-  managedActions        CorrectiveAction[]     @relation("ActionManager")
-  incidentsReported     Incident[]             @relation("IncidentReporter")
-  incidentsInvestigated Incident[]             @relation("IncidentInvestigator")
-  safeguardingReported  SafeguardingCase[]     @relation("SafeguardingReporter")
-  safeguardingLed       SafeguardingCase[]     @relation("SafeguardingLead")
-  risksOwned            Risk[]                 @relation("RiskOwner")
-  risksActioned         Risk[]                 @relation("RiskActionOwner")
-  complaintsHandled     Complaint[]            @relation("ComplaintHandler")
+  organisation            Organisation              @relation(fields: [organisationId], references: [id])
+  department              Department?               @relation("UserDepartment", fields: [departmentId], references: [id])
+  reportingManager        User?                     @relation("ReportingLine", fields: [reportingManagerId], references: [id])
+  directReports           User[]                    @relation("ReportingLine")
+  assignments             UserRoleAssignment[]
+  sessions                Session[]
+  tokens                  AccessToken[]
+  notifications           Notification[]
+  tasks                   Task[]                    @relation("TaskAssignee")
+  managedRegions          Region[]                  @relation("RegionManager")
+  managedHomes            CareHome[]                @relation("HomeManager")
+  deputyHomes             CareHome[]                @relation("HomeDeputyManager")
+  managedDepartments      Department[]              @relation("DepartmentManager")
+  ownedAssignments        ComplianceAssignment[]    @relation("ComplianceOwner")
+  reviews                 ComplianceReview[]        @relation("ComplianceReviewer")
+  auditsAsAuditor         Audit[]                   @relation("AuditAuditor")
+  ownedActions            CorrectiveAction[]        @relation("ActionOwner")
+  managedActions          CorrectiveAction[]        @relation("ActionManager")
+  incidentsReported       Incident[]                @relation("IncidentReporter")
+  incidentsInvestigated   Incident[]                @relation("IncidentInvestigator")
+  safeguardingReported    SafeguardingCase[]        @relation("SafeguardingReporter")
+  safeguardingLed         SafeguardingCase[]        @relation("SafeguardingLead")
+  risksOwned              Risk[]                    @relation("RiskOwner")
+  risksActioned           Risk[]                    @relation("RiskActionOwner")
+  complaintsHandled       Complaint[]               @relation("ComplaintHandler")
+  documentsOwned          Document[]                @relation("DocumentOwner")
+  acknowledgements        DocumentAcknowledgement[]
+  trainingRecords         TrainingRecord[]
+  staffRegistrations      StaffRegistration[]
+  staffQualifications     StaffQualification[]
+  staffCompetencies       StaffCompetency[]
+  staffReviews            StaffReview[]
+  notificationPreferences NotificationPreference[]
 
   @@index([organisationId])
   @@map("users")
@@ -1392,4 +1495,388 @@ model ComplaintCommunication {
 
   @@index([complaintId, occurredAt])
   @@map("complaint_communications")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 4: documents, policies and workforce compliance
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DocumentCategory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  name           String
+  description    String?
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+  deletedBy      Json?     @map("deleted_by")
+
+  documents Document[]
+
+  @@unique([organisationId, name])
+  @@map("document_categories")
+}
+
+/// The container for every version of a document. `status` follows the newest version's lifecycle.
+model Document {
+  id                      String                  @id @default(uuid())
+  organisationId          String                  @map("organisation_id")
+  /// Null means the document applies to the whole organisation.
+  careHomeId              String?                 @map("care_home_id")
+  reference               String
+  kind                    DocumentKind            @default(POLICY)
+  categoryId              String                  @map("category_id")
+  title                   String
+  description             String?
+  ownerId                 String                  @map("owner_id")
+  confidentiality         DocumentConfidentiality @default(GENERAL)
+  status                  DocumentStatus          @default(DRAFT)
+  /// The version staff should read: the latest published one.
+  currentVersionId        String?                 @map("current_version_id")
+  reviewFrequencyMonths   Int?                    @map("review_frequency_months")
+  requiresAcknowledgement Boolean                 @default(false) @map("requires_acknowledgement")
+  /// Who must acknowledge: { allStaff?: boolean, jobTitles?: string[], departmentIds?: string[], roleKeys?: string[], careHomeIds?: string[] }
+  audience                Json                    @default("{}")
+  acknowledgementDueDays  Int                     @default(14) @map("acknowledgement_due_days")
+  createdAt               DateTime                @default(now()) @map("created_at")
+  updatedAt               DateTime                @updatedAt @map("updated_at")
+  deletedAt               DateTime?               @map("deleted_at")
+  createdBy               Json?                   @map("created_by")
+  updatedBy               Json?                   @map("updated_by")
+  deletedBy               Json?                   @map("deleted_by")
+
+  careHome CareHome?         @relation(fields: [careHomeId], references: [id])
+  category DocumentCategory  @relation(fields: [categoryId], references: [id])
+  owner    User              @relation("DocumentOwner", fields: [ownerId], references: [id])
+  versions DocumentVersion[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, status])
+  @@index([organisationId, careHomeId])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id               String         @id @default(uuid())
+  organisationId   String         @map("organisation_id")
+  documentId       String         @map("document_id")
+  versionNumber    Int            @map("version_number")
+  /// Label shown to people, for example "2.1".
+  versionLabel     String         @map("version_label")
+  status           DocumentStatus @default(DRAFT)
+  changeSummary    String?        @map("change_summary")
+  /// The uploaded file lives in the evidence store; this points at that row.
+  evidenceId       String?        @map("evidence_id")
+  fileName         String?        @map("file_name")
+  mimeType         String?        @map("mime_type")
+  /// Plain text pulled from the file so search and the assistant can read it.
+  extractedText    String?        @map("extracted_text")
+  effectiveDate    DateTime?      @map("effective_date")
+  reviewDate       DateTime?      @map("review_date")
+  expiryDate       DateTime?      @map("expiry_date")
+  submittedById    String?        @map("submitted_by_id")
+  submittedAt      DateTime?      @map("submitted_at")
+  approvedById     String?        @map("approved_by_id")
+  approvedAt       DateTime?      @map("approved_at")
+  decisionComments String?        @map("decision_comments")
+  publishedById    String?        @map("published_by_id")
+  publishedAt      DateTime?      @map("published_at")
+  supersededAt     DateTime?      @map("superseded_at")
+  createdById      String         @map("created_by_id")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  document         Document                  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  acknowledgements DocumentAcknowledgement[]
+  downloads        DocumentDownload[]
+
+  @@unique([documentId, versionNumber])
+  @@index([organisationId, status])
+  @@index([reviewDate])
+  @@map("document_versions")
+}
+
+model DocumentAcknowledgement {
+  id             String                @id @default(uuid())
+  organisationId String                @map("organisation_id")
+  documentId     String                @map("document_id")
+  versionId      String                @map("version_id")
+  userId         String                @map("user_id")
+  careHomeId     String?               @map("care_home_id")
+  status         AcknowledgementStatus @default(PENDING)
+  dueDate        DateTime              @map("due_date")
+  openedAt       DateTime?             @map("opened_at")
+  acknowledgedAt DateTime?             @map("acknowledged_at")
+  lastReminderAt DateTime?             @map("last_reminder_at")
+  escalatedAt    DateTime?             @map("escalated_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  version DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id])
+
+  @@unique([versionId, userId])
+  @@index([organisationId, status, dueDate])
+  @@index([userId, status])
+  @@map("document_acknowledgements")
+}
+
+model DocumentDownload {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  documentId     String   @map("document_id")
+  versionId      String   @map("version_id")
+  userId         String   @map("user_id")
+  userName       String   @map("user_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  version DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+  @@map("document_downloads")
+}
+
+/// What training exists, how long it lasts and who needs it.
+model TrainingCourse {
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  code           String
+  name           String
+  description    String?
+  category       String?
+  /// Months a completion stays valid; null means it never expires.
+  validityMonths Int?           @map("validity_months")
+  isMandatory    Boolean        @default(true) @map("is_mandatory")
+  /// Who needs it: { allStaff?: boolean, jobTitles?: string[], departmentIds?: string[], roleKeys?: string[], careHomeIds?: string[] }
+  audience       Json           @default("{}")
+  source         TrainingSource @default(MANUAL)
+  /// The course code in BudLearn, used when the integration arrives.
+  externalCode   String?        @map("external_code")
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
+
+  records TrainingRecord[]
+
+  @@unique([organisationId, code])
+  @@map("training_courses")
+}
+
+model TrainingRecord {
+  id                    String         @id @default(uuid())
+  organisationId        String         @map("organisation_id")
+  userId                String         @map("user_id")
+  courseId              String         @map("course_id")
+  completedAt           DateTime       @map("completed_at")
+  expiresAt             DateTime?      @map("expires_at")
+  score                 Int?
+  certificateEvidenceId String?        @map("certificate_evidence_id")
+  externalReference     String?        @map("external_reference")
+  source                TrainingSource @default(MANUAL)
+  recordedById          String?        @map("recorded_by_id")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  user   User           @relation(fields: [userId], references: [id])
+  course TrainingCourse @relation(fields: [courseId], references: [id])
+
+  @@index([organisationId, userId, courseId])
+  @@index([expiresAt])
+  @@map("training_records")
+}
+
+model StaffQualification {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  userId         String    @map("user_id")
+  title          String
+  awardingBody   String?   @map("awarding_body")
+  awardedAt      DateTime? @map("awarded_at")
+  evidenceId     String?   @map("evidence_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([organisationId, userId])
+  @@map("staff_qualifications")
+}
+
+model StaffRegistration {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  userId             String    @map("user_id")
+  body               String
+  registrationNumber String    @map("registration_number")
+  registeredAt       DateTime? @map("registered_at")
+  expiresAt          DateTime? @map("expires_at")
+  lastCheckedAt      DateTime? @map("last_checked_at")
+  evidenceId         String?   @map("evidence_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([organisationId, userId])
+  @@index([expiresAt])
+  @@map("staff_registrations")
+}
+
+model StaffCompetency {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  userId         String    @map("user_id")
+  competency     String
+  assessedAt     DateTime  @map("assessed_at")
+  assessorId     String?   @map("assessor_id")
+  isCompetent    Boolean   @default(true) @map("is_competent")
+  nextDueAt      DateTime? @map("next_due_at")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([organisationId, userId])
+  @@index([nextDueAt])
+  @@map("staff_competencies")
+}
+
+model StaffReview {
+  id             String          @id @default(uuid())
+  organisationId String          @map("organisation_id")
+  userId         String          @map("user_id")
+  type           StaffReviewType
+  occurredAt     DateTime        @map("occurred_at")
+  nextDueAt      DateTime?       @map("next_due_at")
+  conductedById  String?         @map("conducted_by_id")
+  notes          String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  deletedAt      DateTime?       @map("deleted_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([organisationId, userId, type])
+  @@index([nextDueAt])
+  @@map("staff_reviews")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 5: notification preferences, escalation, assistant log
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A person's choice per kind of notification. No row means the defaults: in-app on, email on.
+model NotificationPreference {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  /// One of NOTIFICATION_CATEGORIES in shared-types.
+  category  String
+  inApp     Boolean  @default(true) @map("in_app")
+  email     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, category])
+  @@map("notification_preferences")
+}
+
+/// Who hears about overdue work, and when. Several rules can match the same trigger.
+model EscalationRule {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  name                  String
+  /// One of ESCALATION_TRIGGERS in shared-types.
+  trigger               String
+  afterDays             Int       @default(7) @map("after_days")
+  notifyHomeManager     Boolean   @default(true) @map("notify_home_manager")
+  notifyRegionalManager Boolean   @default(false) @map("notify_regional_manager")
+  notifyUserIds         String[]  @default([]) @map("notify_user_ids")
+  isActive              Boolean   @default(true) @map("is_active")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+  createdBy             Json?     @map("created_by")
+  updatedBy             Json?     @map("updated_by")
+  deletedBy             Json?     @map("deleted_by")
+
+  @@index([organisationId, trigger, isActive])
+  @@map("escalation_rules")
+}
+
+/// Every question put to the assistant and the records it used, so answers can be reviewed.
+model AssistantInteraction {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  userId         String   @map("user_id")
+  question       String
+  answer         String
+  /// [{ type, id, reference, title }]
+  references     Json     @default("[]")
+  provider       String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organisationId, userId, createdAt])
+  @@map("assistant_interactions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 6: data migration
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ImportBatch {
+  id             String       @id @default(uuid())
+  organisationId String       @map("organisation_id")
+  entity         ImportEntity
+  fileName       String       @map("file_name")
+  status         ImportStatus @default(UPLOADED)
+  /// Source column → target field.
+  mapping        Json         @default("{}")
+  totalRows      Int          @default(0) @map("total_rows")
+  validRows      Int          @default(0) @map("valid_rows")
+  invalidRows    Int          @default(0) @map("invalid_rows")
+  importedRows   Int          @default(0) @map("imported_rows")
+  uploadedById   String       @map("uploaded_by_id")
+  approvedById   String?      @map("approved_by_id")
+  approvedAt     DateTime?    @map("approved_at")
+  importedAt     DateTime?    @map("imported_at")
+  signOffNotes   String?      @map("sign_off_notes")
+  /// Totals the client expected, compared with what was imported at sign-off.
+  expectedTotal  Int?         @map("expected_total")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  rows ImportRow[]
+
+  @@index([organisationId, status])
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id              String          @id @default(uuid())
+  organisationId  String          @map("organisation_id")
+  batchId         String          @map("batch_id")
+  rowNumber       Int             @map("row_number")
+  raw             Json
+  status          ImportRowStatus @default(VALID)
+  errors          Json            @default("[]")
+  createdEntityId String?         @map("created_entity_id")
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, status])
+  @@map("import_rows")
 }

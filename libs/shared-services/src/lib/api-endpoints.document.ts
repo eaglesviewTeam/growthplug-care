@@ -1,0 +1,22 @@
+/** API paths for documents, policies and acknowledgements. */
+export const DOCUMENT_ENDPOINTS = {
+  list: '/documents',
+  stats: '/documents/stats',
+  categories: '/documents/categories',
+  category: (id: string) => `/documents/categories/${id}`,
+  myAcknowledgements: '/documents/my-acknowledgements',
+  openAcknowledgement: (id: string) => `/documents/my-acknowledgements/${id}/open`,
+  acknowledgementFile: (id: string) => `/documents/my-acknowledgements/${id}/file`,
+  acknowledge: (id: string) => `/documents/my-acknowledgements/${id}/acknowledge`,
+  one: (id: string) => `/documents/${id}`,
+  versions: (id: string) => `/documents/${id}/versions`,
+  submit: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/submit`,
+  approve: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/approve`,
+  reject: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/reject`,
+  publish: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/publish`,
+  archive: (id: string) => `/documents/${id}/archive`,
+  download: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/download`,
+  downloads: (id: string) => `/documents/${id}/downloads`,
+  acknowledgementReport: (id: string) => `/documents/${id}/acknowledgements`,
+  activity: (id: string) => `/documents/${id}/activity`,
+} as const;

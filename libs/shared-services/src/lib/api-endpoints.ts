@@ -1,3 +1,9 @@
+import { NOTIFICATION_SETTING_ENDPOINTS } from './api-endpoints.notification-setting';
+import { DATA_IMPORT_ENDPOINTS } from './api-endpoints.data-import';
+import { ASSISTANT_ENDPOINTS } from './api-endpoints.assistant';
+import { REPORT_ENDPOINTS } from './api-endpoints.report';
+import { WORKFORCE_ENDPOINTS } from './api-endpoints.workforce';
+import { DOCUMENT_ENDPOINTS } from './api-endpoints.document';
 import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
 import { RISK_ENDPOINTS } from './api-endpoints.risk';
 import { SAFEGUARDING_ENDPOINTS } from './api-endpoints.safeguarding';
@@ -106,6 +112,12 @@ export const API_ENDPOINTS = {
   safeguarding: SAFEGUARDING_ENDPOINTS,
   risks: RISK_ENDPOINTS,
   complaints: COMPLAINT_ENDPOINTS,
-  dashboard: { overview: '/dashboard/overview' },
+  documents: DOCUMENT_ENDPOINTS,
+  workforce: WORKFORCE_ENDPOINTS,
+  reports: REPORT_ENDPOINTS,
+  assistant: ASSISTANT_ENDPOINTS,
+  imports: DATA_IMPORT_ENDPOINTS,
+  notificationSettings: NOTIFICATION_SETTING_ENDPOINTS,
+  dashboard: { overview: '/dashboard/overview', group: '/dashboard/group' },
   auditLogs: '/audit-logs',
 } as const;

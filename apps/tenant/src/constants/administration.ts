@@ -14,7 +14,9 @@ export const ADMINISTRATION_TABS: AdministrationTab[] = [
   { label: 'People', href: '/administration/users', anyOf: ['user:view'] },
   { label: 'Roles & permissions', href: '/administration/roles', anyOf: ['role:view'] },
   { label: 'Compliance categories', href: '/administration/categories', anyOf: ['compliance:configure'] },
+  { label: 'Escalation rules', href: '/administration/escalation', anyOf: ['organisation:configure'] },
   { label: 'Activity log', href: '/administration/audit-log', anyOf: ['auditLog:view'] },
+  { label: 'Data import', href: '/administration/imports', anyOf: ['dataImport:view'] },
 ];
 
 export const HOME_TYPE_OPTIONS = ['Residential', 'Nursing', 'Dementia care', 'Supported living'].map((value) => ({ value, label: value }));

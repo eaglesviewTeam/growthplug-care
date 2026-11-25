@@ -4,7 +4,7 @@ import type { Readable } from 'stream';
 import { PrismaService } from '@growthplug-care/db';
 import { VERIFICATION_STATUSES, hasPermission, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
-import { restrictedEvidenceFilter, canReadEvidence, RESTRICTED_EVIDENCE_TYPE } from './helpers/restricted-evidence.helper';
+import { evidenceListFilter, canReadEvidence, RESTRICTED_EVIDENCE_TYPE } from './helpers/restricted-evidence.helper';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
@@ -66,7 +66,7 @@ export class EvidenceService {
     const where = {
       ...scopeToOrganisation(user.organisationId),
       ...this.visibleHomes(user),
-      ...restrictedEvidenceFilter(this.access.scope(user, 'safeguarding:view')),
+      ...evidenceListFilter(this.access.scope(user, 'safeguarding:view')),
       ...(query.linkedEntityType ? { linkedEntityType: query.linkedEntityType } : {}),
       ...(query.linkedEntityId ? { linkedEntityId: query.linkedEntityId } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
@@ -157,6 +157,16 @@ export class EvidenceService {
       const incident = await this.prisma.incident.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
       if (!incident) throw new NotFoundException('The linked record was not found.');
       return incident.careHomeId;
+    }
+    if (dto.linkedEntityType === 'TrainingRecord') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const training = await this.prisma.trainingRecord.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }), select: { userId: true } });
+      if (!training) throw new NotFoundException('The linked record was not found.');
+      const placements = await this.prisma.userRoleAssignment.findMany({ where: { userId: training.userId, deletedAt: null, scopeType: 'CARE_HOME' }, select: { careHomeId: true } });
+      const homeIds = placements.map((placement) => placement.careHomeId).filter((id): id is string => !!id);
+      const allowed = user.access.organisation.includes('workforce:create') || homeIds.some((id) => hasPermission(user.access, 'workforce:create', id));
+      if (!allowed) throw new NotFoundException('The linked record was not found.');
+      return homeIds[0] ?? null;
     }
     if (dto.linkedEntityType === 'Risk') {
       if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');

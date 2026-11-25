@@ -22,6 +22,8 @@ export interface TaskView {
 export interface NotificationView {
   id: string;
   type: string;
+  /** One of NOTIFICATION_CATEGORIES; worked out from the type. */
+  category: string;
   title: string;
   body: string | null;
   link: string | null;

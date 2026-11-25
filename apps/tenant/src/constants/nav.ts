@@ -41,18 +41,21 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Corrective actions', href: '/actions', icon: Target, module: 'governance', anyOf: ['correctiveAction:view', 'correctiveAction:submit'] },
       { label: 'Risk management', href: '/risks', icon: Activity, module: 'governance', anyOf: ['risk:view'] },
       { label: 'Complaints & feedback', href: '/complaints', icon: MessageSquare, module: 'governance', anyOf: ['complaint:view', 'complaint:create'] },
-      { label: 'Policies & documents', icon: FileText, module: 'governance', anyOf: ['compliance:view'] },
+      { label: 'Policies & documents', href: '/documents', icon: FileText, module: 'governance', anyOf: ['document:view'] },
     ],
   },
   {
     title: 'People',
-    items: [{ label: 'Workforce & training', icon: GraduationCap, module: 'people', anyOf: ['compliance:view'] }],
+    items: [
+      { label: 'Workforce & training', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
+      { label: 'My training', href: '/workforce/me', icon: GraduationCap, module: 'people' },
+    ],
   },
   {
     title: 'Insight',
     items: [
-      { label: 'Reports & analytics', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
-      { label: 'AI compliance assistant', icon: Brain, module: 'ai', anyOf: ['report:view'] },
+      { label: 'Reports & analytics', href: '/reports', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
+      { label: 'AI compliance assistant', href: '/assistant', icon: Brain, module: 'ai', anyOf: ['assistant:view'] },
     ],
   },
   {

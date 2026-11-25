@@ -6,10 +6,36 @@ import type { CorrectiveActionStatsSummary } from './corrective-action.types';
 import type { ComplianceScore } from './compliance.types';
 import type { AuditStatsSummary } from './audit.types';
 import type { PersonSummary } from './organisation.types';
+import type { RiskLevel } from './enums.types';
 
 export interface DashboardFilters {
   regionId?: string;
   careHomeId?: string;
+}
+
+/** Policy acknowledgement progress across the homes the person may see. */
+export interface DashboardPolicySummary {
+  total: number;
+  acknowledged: number;
+  outstanding: number;
+  /** Outstanding and past their due date. */
+  overdue: number;
+  /** Share acknowledged, 100 when nothing needs acknowledging. */
+  completionPercent: number;
+}
+
+/** Mandatory training in date, across the people in the homes the person may see. */
+export interface DashboardWorkforceSummary {
+  peopleCount: number;
+  requiredCount: number;
+  inDateCount: number;
+  /** Share of required training that is in date (compliant or expiring), 100 when nothing is required. */
+  compliancePercent: number;
+  expired: number;
+  expiring: number;
+  missing: number;
+  /** People with at least one expired or missing course. */
+  peopleOutstanding: number;
 }
 
 export interface DashboardTaskSummary {
@@ -57,9 +83,142 @@ export interface DashboardOverview {
   safeguarding: SafeguardingStats | null;
   risks: RiskStats | null;
   complaints: ComplaintStats | null;
+  policies: DashboardPolicySummary | null;
+  workforce: DashboardWorkforceSummary | null;
   tasks: DashboardTaskSummary;
   upcomingReviews: DashboardUpcomingReview[];
   recentActivity: DashboardActivity[];
   homes: HomeComparisonRow[];
   me: PersonSummary;
+}
+
+// ── Group management dashboard ───────────────────────────────────────────────
+
+export interface GroupFilters {
+  regionId?: string;
+  careHomeId?: string;
+  /** First day of the period, as YYYY-MM-DD. */
+  from?: string;
+  /** Last day of the period, as YYYY-MM-DD. */
+  to?: string;
+}
+
+export const UNDERPERFORMANCE_CODES = ['LOW_COMPLIANCE', 'OVERDUE_ACTIONS', 'LOW_TRAINING', 'LOW_ACKNOWLEDGEMENT'] as const;
+export type UnderperformanceCode = (typeof UNDERPERFORMANCE_CODES)[number];
+
+export interface UnderperformanceReason {
+  code: UnderperformanceCode;
+  /** Plain-language reason, for example "Compliance is 62%, below the 70% expected". */
+  message: string;
+}
+
+/**
+ * One home or region in the comparison. A figure is null when the person has no
+ * access to that module, so the table can hide the column rather than show a false zero.
+ */
+export interface GroupComparisonRow {
+  /** 1 is the strongest performer. */
+  rank: number;
+  id: string;
+  name: string;
+  regionId: string | null;
+  regionName: string | null;
+  /** Homes in this row: always 1 for a home. */
+  homeCount: number;
+  complianceScore: number | null;
+  complianceCompliant: number;
+  complianceApplicable: number;
+  overdueActions: number | null;
+  openIncidents: number | null;
+  highAndCriticalRisks: number | null;
+  openComplaints: number | null;
+  trainingCompliance: number | null;
+  trainingRequired: number;
+  trainingInDate: number;
+  acknowledgementCompletion: number | null;
+  acknowledgementsTotal: number;
+  acknowledgementsDone: number;
+  isUnderperforming: boolean;
+  underperformanceReasons: UnderperformanceReason[];
+}
+
+export interface GroupMonth {
+  /** YYYY-MM */
+  key: string;
+  /** Short label, for example "Mar 2026". */
+  label: string;
+}
+
+export interface GroupSeries {
+  key: string;
+  label: string;
+  /** One value per month; null where there is nothing to report. */
+  values: Array<number | null>;
+}
+
+export interface GroupSeriesChart {
+  months: GroupMonth[];
+  series: GroupSeries[];
+}
+
+export interface GroupRecurringFailure {
+  questionId: string;
+  title: string;
+  occurrences: number;
+  auditCount: number;
+  homeNames: string[];
+  highestSeverity: RiskLevel;
+  lastSeenAt: string;
+}
+
+export interface GroupOverdueHomeRow {
+  careHomeId: string;
+  careHomeName: string;
+  total: number;
+  /** Counts per age bucket, in the same order as `bucketLabels`. */
+  buckets: number[];
+}
+
+export interface GroupOverdueAgeing {
+  bucketLabels: string[];
+  total: number;
+  totals: number[];
+  byHome: GroupOverdueHomeRow[];
+}
+
+export interface GroupImprovement {
+  chart: GroupSeriesChart;
+  raised: number;
+  closed: number;
+  /** Closed as a share of raised in the period; null when nothing was raised. */
+  closureRate: number | null;
+  openNow: number;
+}
+
+/** Which sections the person may see, so the page can explain a gap instead of showing nothing. */
+export interface GroupSections {
+  compliance: boolean;
+  actions: boolean;
+  incidents: boolean;
+  risks: boolean;
+  complaints: boolean;
+  workforce: boolean;
+  policies: boolean;
+  audits: boolean;
+}
+
+export interface GroupDashboard {
+  generatedAt: string;
+  scope: { label: string; careHomeCount: number; regionCount: number };
+  period: { from: string; to: string };
+  sections: GroupSections;
+  homes: GroupComparisonRow[];
+  regions: GroupComparisonRow[];
+  /** Compliance score at each month end: overall and per region. */
+  complianceTrend: GroupSeriesChart | null;
+  recurringFailures: GroupRecurringFailure[] | null;
+  overdueActions: GroupOverdueAgeing | null;
+  /** Incidents reported and complaints received per month. */
+  incidentsAndComplaints: GroupSeriesChart | null;
+  improvement: GroupImprovement | null;
 }
