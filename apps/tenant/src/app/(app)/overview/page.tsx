@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Eye, Scale } from 'lucide-react';
 import type { DashboardOverview } from '@growthplug-care/shared-types';
-import { formatDateTime, toast } from '@growthplug-care/shared-ui';
+import { toast } from '@growthplug-care/shared-ui';
 import { CareHero } from '../../../components/overview/CareHero';
 import { OverviewSummary } from '../../../components/overview/OverviewSummary';
-import { OverviewMetricCard } from '../../../components/overview/OverviewMetricCard';
+import { StatGroupCard } from '../../../components/overview/StatGroupCard';
 import styles from '../../../components/overview/Overview.module.css';
 import { buildStatGroups } from '../../../components/overview/overviewStats';
 import { StatusBreakdown, UpcomingReviews } from '../../../components/overview/OverviewParts';
@@ -16,12 +16,12 @@ import { messageOf } from '../../../lib/validation';
 import { useAuthStore } from '../../../store/auth.store';
 import { useCareHomeStore } from '../../../store/care-home.store';
 
-const METRIC_ORDER = [
-  'Overdue audits', 'Overdue actions', 'Actions to verify', 'Audits to review', 'Open incidents', 'Open safeguarding',
-  'Critical risks', 'High risks', 'Open complaints', 'Policies acknowledged', 'Training in date', 'Occupancy',
-  'Care reviews overdue', 'Open work orders', 'Cleaning checks overdue', 'Special diets', 'Purchases to approve', 'Preparedness checks overdue',
-  'Vehicle compliance issues', 'Contracts expiring', 'New insights', 'My tasks',
-];
+const GROUP_TONES: Record<string, 'quality' | 'safety' | 'operations' | 'admin'> = {
+  'Compliance & Quality': 'quality',
+  'Safety & Risk': 'safety',
+  'Operations & Workforce': 'operations',
+  'Administration & Management': 'admin',
+};
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -62,17 +62,13 @@ export default function OverviewPage() {
     );
   }
 
-  const stats = buildStatGroups(data).flatMap((group) => group.stats).sort((left, right) => {
-    const leftIndex = METRIC_ORDER.indexOf(left.label);
-    const rightIndex = METRIC_ORDER.indexOf(right.label);
-    return (leftIndex < 0 ? METRIC_ORDER.length : leftIndex) - (rightIndex < 0 ? METRIC_ORDER.length : rightIndex);
-  });
+  const groups = buildStatGroups(data);
 
   return (
     <>
       <CareHero
         title={greeting() + ', ' + firstName + ' 👋'}
-        subtitle={data.scope.label + ' · Updated ' + formatDateTime(data.generatedAt)}
+        subtitle="Here's what's happening with your care home today."
         actions={
           <div className={styles.heroActions}>
             {data.scope.careHomeCount > 1 ? <Link href="/overview/group/" className="btn primary"><Scale aria-hidden="true" size={18} /> Compare my homes <ArrowRight aria-hidden="true" size={16} /></Link> : null}
@@ -81,8 +77,8 @@ export default function OverviewPage() {
         }
       />
       <OverviewSummary compliance={compliance} audits={data.audits} />
-      <div className={styles.metricGrid}>
-        {stats.map((stat) => <OverviewMetricCard key={stat.label} stat={stat} />)}
+      <div className={styles.groups}>
+        {groups.map((group) => <StatGroupCard key={group.title} group={group} tone={GROUP_TONES[group.title] ?? 'quality'} />)}
       </div>
       <div className={styles.bottom}>
         <UpcomingReviews items={data.upcomingReviews} />

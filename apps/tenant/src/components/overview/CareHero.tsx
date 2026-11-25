@@ -15,13 +15,15 @@ export function CareHero({ title, subtitle, actions, variant = 'overview' }: Car
   return (
     <section className={className} aria-labelledby="care-hero-title">
       <div className={styles.copy}>
-        <p className={styles.kicker}>GrowthPlug Care · Care, connected</p>
+        {variant === 'landing' ? <p className={styles.kicker}>GrowthPlug Care · Care, connected</p> : null}
         <h1 className={styles.heading} id="care-hero-title">{title}</h1>
         <p className={styles.subtitle}>{subtitle}</p>
-        {actions ? <div className={styles.actions}>{actions}</div> : null}
-        <div className={styles.signals}>
-          <span><ShieldCheck aria-hidden="true" /> Care in view</span>
-          <span><HeartPulse aria-hidden="true" /> Clear follow-through</span>
+        <div className={styles.actionRow}>
+          {actions ? <div className={styles.actions}>{actions}</div> : null}
+          <div className={styles.signals}>
+            {variant === 'landing' ? <span><ShieldCheck aria-hidden="true" /> Care in view</span> : null}
+            <span><HeartPulse aria-hidden="true" /> Clear follow-through</span>
+          </div>
         </div>
       </div>
       <div className={styles.art}>
