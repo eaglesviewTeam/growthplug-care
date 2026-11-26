@@ -29,6 +29,13 @@ import {
 } from 'lucide-react';
 import type { NavSection } from '../interfaces/navigation.interface';
 
+/** Sidebar display names that differ from the item label, keyed by href (or label for roadmap items). */
+export const NAV_LABEL_OVERRIDES: Record<string, string> = {
+  '/overview': 'Dashboard',
+  '/administration': 'Settings',
+  'Help & guidance': 'Help & Support',
+};
+
 /**
  * The product map from the specification. Built modules link to a page; the rest
  * show as "Soon" so people see what is coming without meeting dead ends.

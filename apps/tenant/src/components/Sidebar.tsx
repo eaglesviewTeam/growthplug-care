@@ -2,23 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronDown } from 'lucide-react';
 import { hasPermission, type ModuleKey } from '@growthplug-care/shared-types';
 import type { NavItem } from '../interfaces/navigation.interface';
-import { NAV_SECTIONS } from '../constants/nav';
+import { NAV_LABEL_OVERRIDES, NAV_SECTIONS } from '../constants/nav';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useEffect, useState } from 'react';
 
 const UNREAD_POLL_MS = 60_000;
-const PRIMARY_HREFS = ['/overview', '/audits', '/compliance', '/reports', '/administration'];
-const PRIMARY_LABELS: Record<string, string> = {
-  '/overview': 'Dashboard',
-  '/audits': 'Reviews',
-  '/compliance': 'Compliance',
-  '/reports': 'Reports',
-  '/administration': 'Settings',
-};
 
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const pathname = usePathname();
@@ -41,20 +32,9 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   const permittedItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) =>
     enabled.has(item.module) && (!item.anyOf || item.anyOf.some((key) => hasPermission(profile.access, key))),
   );
-  const primaryItems = PRIMARY_HREFS
-    .map((href) => permittedItems.find((item) => item.href === href))
-    .filter((item): item is NavItem => Boolean(item));
-  const helpItem = permittedItems.find((item) => !item.href && item.label === 'Help & guidance');
-  const primary = [
-    { title: 'Home', items: primaryItems.filter((item) => item.href === '/overview') },
-    { title: 'Governance', items: primaryItems.filter((item) => item.href === '/audits' || item.href === '/compliance') },
-    { title: 'Insight', items: primaryItems.filter((item) => item.href === '/reports') },
-    { title: 'Setup', items: [...primaryItems.filter((item) => item.href === '/administration'), ...(helpItem ? [helpItem] : [])] },
-  ].filter((section) => section.items.length > 0);
-  const primarySet = new Set([...PRIMARY_HREFS, ...(helpItem ? [helpItem.label] : [])]);
-  const extraSections = NAV_SECTIONS.map((section) => ({
+  const sections = NAV_SECTIONS.map((section) => ({
     title: section.title,
-    items: section.items.filter((item) => permittedItems.includes(item) && !primarySet.has(item.href ?? item.label)),
+    items: section.items.filter((item) => permittedItems.includes(item)),
   })).filter((section) => section.items.length > 0);
 
   function renderItem(item: NavItem, label = item.label) {
@@ -84,32 +64,13 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
         <span className="brand-title">GrowthPlug Care<small>Key Operations Every Standard, Every Day.</small></span>
       </Link>
       <nav className="nav" aria-label="Main menu">
-        {primary.map((section) => (
+        {sections.map((section) => (
           <div className="nav-section" key={section.title}>
             <h6>{section.title}</h6>
-            {section.items.map((item) => renderItem(item, item.href ? PRIMARY_LABELS[item.href] ?? item.label : 'Help & Support'))}
+            {section.items.map((item) => renderItem(item, NAV_LABEL_OVERRIDES[item.href ?? item.label] ?? item.label))}
           </div>
         ))}
-        {extraSections.length ? (
-          <details className="nav-more">
-            <summary>More modules <ChevronDown aria-hidden="true" size={15} /></summary>
-            <div className="nav-extra">
-              {extraSections.map((section) => (
-                <div className="nav-section" key={section.title}>
-                  <h6>{section.title}</h6>
-                  {section.items.map((item) => renderItem(item))}
-                </div>
-              ))}
-            </div>
-          </details>
-        ) : null}
       </nav>
-      <aside className="sidebar-promo">
-        <span className="promo-rocket" aria-hidden="true">🚀</span>
-        <strong>Stay on track!</strong>
-        <p>Keep up with your care requirements.</p>
-        <Link href="/reports/">Learn more <ArrowRight aria-hidden="true" size={14} /></Link>
-      </aside>
       <div className="sidebar-foot"><strong>GrowthPlug Care</strong><span>v1.0.0</span></div>
     </aside>
   );
