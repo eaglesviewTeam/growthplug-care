@@ -99,3 +99,9 @@
   .sun, .healthCard, .heart, .wave { animation: none; }
   .wave { stroke-dashoffset: 0; }
 }
+
+/* Dark theme: swap the fixed light tints for theme colours so text stays readable. */
+:global(:root[data-theme='dark']) .hero { border-color: var(--border); background: linear-gradient(115deg, var(--primary-soft) 0%, var(--surface) 60%, var(--surface) 100%); }
+:global(:root[data-theme='dark']) .heading { color: var(--text); }
+:global(:root[data-theme='dark']) .subtitle { color: var(--muted); }
+:global(:root[data-theme='dark']) .landingHero { background: transparent; }

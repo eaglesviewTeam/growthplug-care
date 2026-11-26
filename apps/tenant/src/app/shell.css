@@ -66,3 +66,8 @@
   .user-name { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } .tile:hover { transform: none; } }
+
+/* Dark theme: the light gradients and tints above are fixed colours, so swap them for theme surfaces. */
+:root[data-theme='dark'] .main { background: var(--bg); }
+:root[data-theme='dark'] .connection-state { color: var(--green); }
+:root[data-theme='dark'] .notification-link { border-color: var(--border); background: var(--surface); }
