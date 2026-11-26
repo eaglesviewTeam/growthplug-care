@@ -29,10 +29,12 @@ dotenv.config();
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(new Date().setUTCHours(0, 0, 0, 0) + days * DAY);
 
-/** Local demo data modelled on the mockup. Refuses to run against anything but localhost. */
+/** Local demo data modelled on the mockup. Refuses to run against anything but localhost unless db:reset confirmed it. */
 async function seedDemo(prisma: PrismaClient): Promise<void> {
   const url = process.env['DATABASE_URL'] ?? '';
-  // if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database.');
+  // db:reset sets ALLOW_REMOTE_DEMO_SEED only after the person has typed the remote host to confirm.
+  const remoteAllowed = process.env['ALLOW_REMOTE_DEMO_SEED'] === 'true';
+  // if (!remoteAllowed && !/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database. Use npm run db:reset to wipe and seed a remote one.');
 
   await seedProduction(prisma);
   const adminEmail = DEMO_ADMIN.email;

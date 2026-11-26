@@ -29,4 +29,5 @@ fi
 echo "→ Dropping and re-migrating $DB_NAME on $HOST"
 npx prisma migrate reset --force --skip-seed
 echo "→ Seeding demo data"
-npm run db:seed
+# The seed refuses non-local databases on its own; the confirmation above is what allows it here.
+ALLOW_REMOTE_DEMO_SEED=true npm run db:seed

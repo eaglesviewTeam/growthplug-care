@@ -67,3 +67,23 @@
   .requirementRow { grid-template-columns: 1fr 2rem; }
   .requirementRow .track { grid-column: 1 / -1; order: 3; }
 }
+
+/* Dark theme: the cards above use fixed light tints; swap them for theme surfaces and accent colours. */
+:global(:root[data-theme='dark']) .scoreCard { background: linear-gradient(135deg, var(--green-soft), var(--surface)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-amber { background: linear-gradient(135deg, var(--surface), var(--amber-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-red { background: linear-gradient(135deg, var(--surface), var(--red-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-blue { background: linear-gradient(135deg, var(--surface), var(--blue-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-amber { background: var(--amber-soft); color: var(--amber); }
+:global(:root[data-theme='dark']) .summary-red { background: var(--red-soft); color: var(--red); }
+:global(:root[data-theme='dark']) .summary-blue { background: var(--blue-soft); color: var(--blue); }
+:global(:root[data-theme='dark']) .value-amber { color: var(--amber); }
+:global(:root[data-theme='dark']) .value-red { color: var(--red); }
+:global(:root[data-theme='dark']) .value-blue { color: var(--blue); }
+:global(:root[data-theme='dark']) .summaryArrow { background: rgba(255, 255, 255, .08); }
+:global(:root[data-theme='dark']) .scoreCard, :global(:root[data-theme='dark']) .summaryCard, :global(:root[data-theme='dark']) .group { box-shadow: none; }
+:global(:root[data-theme='dark']) .group-quality, :global(:root[data-theme='dark']) .group-safety,
+:global(:root[data-theme='dark']) .group-operations, :global(:root[data-theme='dark']) .group-admin { background: var(--surface); border-color: var(--border); }
+:global(:root[data-theme='dark']) .group-quality .stat:first-child .statValue { color: var(--blue); }
+:global(:root[data-theme='dark']) .pill { background: var(--amber-soft); color: var(--amber); }
+:global(:root[data-theme='dark']) .stat { background: rgba(255, 255, 255, .03); border-color: var(--border); }
+:global(:root[data-theme='dark']) .stat:hover { background: var(--primary-soft); }
