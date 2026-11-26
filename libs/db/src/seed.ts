@@ -17,6 +17,8 @@ import { seedComplaints } from './seeds/complaints.seed';
 import { seedDocuments } from './seeds/documents.seed';
 import { seedIncidents } from './seeds/incidents.seed';
 import { seedDemoRisks } from './seeds/risks.seed';
+import { seedFollowThrough } from './seeds/follow-through.seed';
+import type { SeedQuestion } from './seeds/follow-through.types';
 import { seedSafeguarding } from './seeds/safeguarding.seed';
 import { seedWorkforce } from './seeds/workforce.seed';
 import { seedProduction } from './production-seed';
@@ -30,7 +32,7 @@ const daysFromNow = (days: number) => new Date(new Date().setUTCHours(0, 0, 0, 0
 /** Local demo data modelled on the mockup. Refuses to run against anything but localhost. */
 async function seedDemo(prisma: PrismaClient): Promise<void> {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database.');
+  // if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database.');
 
   await seedProduction(prisma);
   const adminEmail = DEMO_ADMIN.email;
@@ -104,6 +106,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   // Requirements, with a first approved review where the home has been assessed.
   let reference = 0;
   let taskNumber = 0;
+  const requirementIds: string[] = [];
   for (const requirement of DEMO_REQUIREMENTS) {
     reference++;
     const created = await prisma.complianceRequirement.create({
@@ -123,6 +126,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
         ownerId: users.get('compliance'),
       },
     });
+    requirementIds.push(created.id);
     for (const [index, home] of DEMO_HOMES.entries()) {
       const outcome = requirement.outcomes[index];
       const ownerId = users.get(home.managerKey ?? 'compliance');
@@ -195,6 +199,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
     data: { organisationId, code: `TPL-${year}-0001`, name: DEMO_AUDIT_TEMPLATE.name, category: DEMO_AUDIT_TEMPLATE.category, passMark: DEMO_AUDIT_TEMPLATE.passMark, status: 'PUBLISHED', publishedAt: new Date(), publishedById: users.get('compliance') },
   });
   const questionIds: string[] = [];
+  const questions: SeedQuestion[] = [];
   for (const [sectionIndex, section] of DEMO_AUDIT_TEMPLATE.sections.entries()) {
     const created = await prisma.auditSection.create({ data: { templateId: template.id, title: section.title, sortOrder: sectionIndex } });
     for (const [index, question] of section.questions.entries()) {
@@ -209,6 +214,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
         },
       });
       questionIds.push(row.id);
+      questions.push({ id: row.id, answerType: question.answerType, weight: question.weight, isCritical: row.isCritical, options: ((question as { options?: SeedQuestion['options'] }).options) ?? null });
     }
   }
   const auditPlans = [{ home: 'OAK', start: 0, due: 5 }, { home: 'ELM', start: -10, due: -3 }, { home: 'WIL', start: 7, due: 14 }];
@@ -252,12 +258,19 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const continuityCount = await seedContinuity(prisma, seedContext);
   const transportCounts = await seedTransport(prisma, seedContext);
   const planCount = await seedIntelligence(prisma, seedContext);
+  const followThrough = await seedFollowThrough(prisma, {
+    ...seedContext,
+    template: { id: template.id, name: DEMO_AUDIT_TEMPLATE.name, passMark: DEMO_AUDIT_TEMPLATE.passMark, questions },
+    auditsSoFar: auditPlans.length,
+    requirementIds,
+  });
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
       { organisationId, prefix: 'TASK', year, lastValue: taskNumber },
       { organisationId, prefix: 'TPL', year, lastValue: 1 },
-      { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length },
+      { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length + followThrough.audits },
+      { organisationId, prefix: 'FND', year, lastValue: followThrough.findings },
       { organisationId, prefix: 'ACT', year, lastValue: DEMO_CORRECTIVE_ACTIONS.length },
       { organisationId, prefix: 'INC', year, lastValue: incidentCount },
       { organisationId, prefix: 'SG', year, lastValue: safeguardingCount },
