@@ -73,10 +73,6 @@
 .landingHero .art { width: min(100%, 490px); }
 .landingHero .actionRow { margin-top: 1.25rem; }
 
-:global(.overview-main) .hero { min-height: 190px; padding-top: 3.2rem; }
-:global(.overview-main) .art { position: absolute; top: 0; right: 0; width: min(47%, 560px); height: 100%; }
-:global(.overview-main) .copy { position: relative; z-index: 1; }
-
 @keyframes sunGlow { 0%, 100% { opacity: .62; transform: scale(.97); } 50% { opacity: .9; transform: scale(1.04); } }
 @keyframes cardFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @keyframes heartBeat { 0%, 78%, 100% { transform: scale(1); } 84% { transform: scale(1.14); } 90% { transform: scale(.98); } }
@@ -86,8 +82,6 @@
   .hero { grid-template-columns: 1fr; gap: .35rem; padding: 1rem; }
   .heading { font-size: clamp(1.45rem, 6vw, 1.85rem); }
   .art { width: min(100%, 360px); height: 180px; justify-self: center; margin-top: .15rem; }
-  :global(.overview-main) .hero { padding-top: 3.2rem; }
-  :global(.overview-main) .art { position: relative; top: auto; right: auto; width: min(100%, 360px); }
   .landingHero { gap: .5rem; padding: 2.8rem 0 2.2rem; }
   .landingHero .heading { max-width: 14ch; font-size: clamp(2.5rem, 11vw, 4rem); }
   .landingHero .art { width: min(100%, 420px); }

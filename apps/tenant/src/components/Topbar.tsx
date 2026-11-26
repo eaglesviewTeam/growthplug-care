@@ -29,7 +29,7 @@ function useDismissOnOutsideClick(open: boolean, close: () => void) {
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname().replace(/\/+$/, '') || '/';
   const { profile, signOut } = useAuthStore();
   const { homes } = useCareHomeStore();
   const [addOpen, setAddOpen] = useState(false);
@@ -61,9 +61,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   return (
     <header className="topbar">
       <button type="button" className="btn burger" onClick={onMenu} aria-label="Open the menu">☰</button>
-      {pathname === '/overview' ? (
-        <span className="connection-state"><span aria-hidden="true" />Connected</span>
-      ) : pathname === '/notifications' ? (
+      {pathname === '/notifications' ? (
         <div className="page-breadcrumb" aria-label="Breadcrumb">
           <Link href="/overview/" aria-label="Overview"><Home aria-hidden="true" size={18} /></Link>
           <span aria-hidden="true">›</span>
@@ -74,6 +72,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       ) : homes.length === 1 ? (
         <strong>{homes[0].name}</strong>
       ) : null}
+      {pathname === '/overview' ? <span className="connection-state"><span aria-hidden="true" />Connected</span> : null}
       <span className="grow" />
       {canAddRequirement || canAddTask ? (
         <div className="menu" ref={addRef}>

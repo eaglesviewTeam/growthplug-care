@@ -42,5 +42,5 @@ libs/shared-utils   TOTP, token hashing, secret encryption, review scheduling (a
 ```bash
 npm run typecheck && npx nx run-many -t test
 npm run build && npm run tenant:build && npm run admin:build
-./scripts/reset-local-db.sh      # local DB only
+npm run db:reset                 # wipe, migrate and re-seed (asks first unless local)
 ```

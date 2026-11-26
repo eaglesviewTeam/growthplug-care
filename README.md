@@ -47,7 +47,7 @@ npm run migration:run
 npm run db:seed          # local demo organisation "Zion Care Ltd"; prints the logins
 ```
 
-`./scripts/reset-local-db.sh` drops, migrates and re-seeds the **local** database (it refuses non-local URLs).
+`npm run db:reset` wipes the database in `.env`, re-applies migrations and re-seeds the demo data. For anything other than localhost it asks you to type the host first (`npm run db:reset -- --yes` skips the prompt).
 
 Then in three terminals: `npm run dev`, `npm run tenant:dev`, `npm run admin:dev`. Tenant and admin builds need `API_BASE_URL` and `API_VERSION` (see their `.env.example`).
 
