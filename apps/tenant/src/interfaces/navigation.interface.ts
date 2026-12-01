@@ -11,7 +11,9 @@ export interface NavItem {
   anyOf?: PermissionKey[];
 }
 
+/** One main sidebar entry. Its items become the tabs across the top of the page. */
 export interface NavSection {
   title: string;
+  icon: ComponentType<{ size?: number }>;
   items: NavItem[];
 }

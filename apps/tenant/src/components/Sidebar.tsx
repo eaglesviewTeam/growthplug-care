@@ -2,16 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { hasPermission, type ModuleKey } from '@growthplug-care/shared-types';
-import { BrandLogo } from '@growthplug-care/shared-ui';
-import type { NavItem } from '../interfaces/navigation.interface';
-import { NAV_LABEL_OVERRIDES, NAV_SECTIONS } from '../constants/nav';
+import { useEffect, useState } from 'react';
+import { BrandLogo, initialsOf } from '@growthplug-care/shared-ui';
+import { NAV_HELP_ITEM } from '../constants/nav';
+import { findActiveSection, visibleNavSections } from '../lib/navigation';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
-import { useEffect, useState } from 'react';
 
 const UNREAD_POLL_MS = 60_000;
 
+/** The main sections only. Each section's pages are the tabs across the top of the page (see SectionTabs). */
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const pathname = usePathname();
   const profile = useAuthStore((state) => state.profile);
@@ -29,43 +29,39 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   }, [pathname]);
 
   if (!profile) return null;
-  const enabled = new Set<ModuleKey>(profile.enabledModules);
-  const permittedItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) =>
-    enabled.has(item.module) && (!item.anyOf || item.anyOf.some((key) => hasPermission(profile.access, key))),
-  );
-  const sections = NAV_SECTIONS.map((section) => ({
-    title: section.title,
-    items: section.items.filter((item) => permittedItems.includes(item)),
-  })).filter((section) => section.items.length > 0);
-
-  function renderItem(item: NavItem, label = item.label) {
-    const Icon = item.icon;
-    if (!item.href) {
-      return <span key={item.label} className="planned" aria-disabled="true"><Icon size={19} />{label}<span className="tag">Soon</span></span>;
-    }
-    const active = pathname === item.href || pathname.startsWith(item.href + '/');
-    return (
-      <Link key={item.href} href={item.href + '/'} className={active ? 'on' : undefined} aria-current={active ? 'page' : undefined} onClick={onNavigate}>
-        <Icon size={19} />{label}
-        {item.href === '/notifications' && unread > 0 ? <span className="count" aria-label={unread + ' unread'}>{unread}</span> : null}
-      </Link>
-    );
-  }
+  const sections = visibleNavSections(profile);
+  const activeSection = findActiveSection(sections, pathname);
+  const HelpIcon = NAV_HELP_ITEM.icon;
 
   return (
     <aside className={'sidebar ' + (open ? 'open' : '')} aria-label="Main navigation">
       <Link href="/overview/" className="brand" onClick={onNavigate}>
-        <BrandLogo tone="white" width={142} />
+        <BrandLogo tone="white" width={172} />
       </Link>
       <nav className="nav" aria-label="Main menu">
-        {sections.map((section) => (
-          <div className="nav-section" key={section.title}>
-            <h6>{section.title}</h6>
-            {section.items.map((item) => renderItem(item, NAV_LABEL_OVERRIDES[item.href ?? item.label] ?? item.label))}
-          </div>
-        ))}
+        {sections.map((section) => {
+          const Icon = section.icon;
+          const active = section === activeSection;
+          return (
+            <Link key={section.title} href={section.tabs[0].href + '/'} className={active ? 'on' : undefined} aria-current={active ? 'page' : undefined} onClick={onNavigate}>
+              <Icon size={21} />
+              {section.title}
+              {section.title === 'Home' && unread > 0 ? <span className="count" aria-label={unread + ' unread'}>{unread}</span> : null}
+            </Link>
+          );
+        })}
       </nav>
-      <div className="sidebar-foot"><strong>GrowthPlug Care</strong><span>v1.0.0</span></div>
+      <div className="sidebar-bottom">
+        <span className="planned" aria-disabled="true"><HelpIcon size={21} />{NAV_HELP_ITEM.label}<span className="tag">Soon</span></span>
+        <div className="sidebar-user">
+          <span className="sidebar-avatar" aria-hidden="true">{initialsOf(profile.displayName)}</span>
+          <span className="sidebar-user-text">
+            <strong>{profile.displayName}</strong>
+            <small>{profile.jobTitle ?? profile.organisationName ?? 'GrowthPlug Care'}</small>
+          </span>
+        </div>
+        <div className="sidebar-foot"><span>GrowthPlug Care</span><span>v1.0.0</span></div>
+      </div>
     </aside>
   );
 }
