@@ -7,15 +7,15 @@
   margin-bottom: .75rem;
   padding: .8rem 1.4rem;
   overflow: hidden;
-  border: 1px solid #d8efe9;
+  border: 1px solid #dde3f2;
   border-radius: 20px;
-  background: linear-gradient(115deg, #e5fbf3 0%, #ecfdf8 52%, #def5f7 100%);
+  background: linear-gradient(115deg, #e8efff 0%, #f1f0ff 52%, #f6ecfa 100%);
 }
 
 .copy { min-width: 0; }
 .kicker { margin: 0 0 .45rem; color: var(--primary); font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
-.heading { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; overflow-wrap: anywhere; color: #0f1d3d; }
-.subtitle { max-width: 48rem; margin: .35rem 0 0; color: #344b73; }
+.heading { margin: 0; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; overflow-wrap: anywhere; color: #0b1b4a; }
+.subtitle { max-width: 48rem; margin: .35rem 0 0; color: #3d4a7a; }
 .actionRow { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; margin-top: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .7rem; }
 .signals { display: flex; flex-wrap: wrap; gap: .55rem 1rem; }

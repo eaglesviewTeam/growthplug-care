@@ -1,6 +1,6 @@
 # GrowthPlug Care
 
-*Every Operation. Every Standard. Every Day.*
+*Enabling New Possibilities*
 
 A multi-home care governance and compliance platform. Built from `GrowthPlug Care.docx` (the product specification) and the approved mockup, on the same Nx + NestJS + Prisma + PostgreSQL + Next.js architecture as `eaglesview360`.
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { ThemeButton } from '@growthplug-care/shared-ui';
+import { BrandLogo, ThemeButton } from '@growthplug-care/shared-ui';
 import { useAuthStore } from '../../store/auth.store';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -16,8 +16,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="main">
       <header className="topbar">
-        <div className="logo-mark" aria-hidden="true">G</div>
-        <strong>GrowthPlug Care · Platform</strong>
+        <BrandLogo width={150} />
+        <strong className="platform-label">Platform</strong>
         <span className="grow" />
         <span className="muted small-text">{profile?.displayName}</span>
         <ThemeButton />

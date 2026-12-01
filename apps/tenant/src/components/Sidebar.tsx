@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { hasPermission, type ModuleKey } from '@growthplug-care/shared-types';
+import { BrandLogo } from '@growthplug-care/shared-ui';
 import type { NavItem } from '../interfaces/navigation.interface';
-import { LogoMark } from './LogoMark';
 import { NAV_LABEL_OVERRIDES, NAV_SECTIONS } from '../constants/nav';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
@@ -55,8 +55,7 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   return (
     <aside className={'sidebar ' + (open ? 'open' : '')} aria-label="Main navigation">
       <Link href="/overview/" className="brand" onClick={onNavigate}>
-        <LogoMark />
-        <span className="brand-title">GrowthPlug Care<small>Key Operations Every Standard, Every Day.</small></span>
+        <BrandLogo tone="white" width={142} />
       </Link>
       <nav className="nav" aria-label="Main menu">
         {sections.map((section) => (

@@ -3,7 +3,7 @@ import type { ManagementReportReference, ManagementReportSection } from '@growth
 import { AI_REVIEW_NOTICE } from '../constants/intelligence.constants';
 
 const MARGIN = 50;
-const COLOURS = { ink: '#1f2a24', muted: '#66736b', brand: '#1f6f4a', line: '#d9dfda', warn: '#a35f00' };
+const COLOURS = { ink: '#0b1b4a', muted: '#55608a', brand: '#1a52e8', line: '#dde3f2', warn: '#a35f00' };
 
 export interface ReportPdfModel {
   organisationName: string;

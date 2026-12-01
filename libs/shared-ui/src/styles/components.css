@@ -3,11 +3,12 @@ html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: var(--font-size) / 1.5 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font: 400 var(--font-size) / 1.5 var(--font-sans);
   -webkit-text-size-adjust: 100%;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--primary); }
+h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; }
 h1 { font-size: 1.65rem; margin: 0; }
 h2 { font-size: 1.2rem; margin: 0 0 .6rem; }
 h3 { font-size: 1.05rem; margin: 0 0 .6rem; }
@@ -134,3 +135,9 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .tabs { display: flex; gap: .3rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
 .tabs a, .tabs button { padding: .6rem 1rem; border: 0; background: none; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 600; color: var(--muted); text-decoration: none; min-height: 44px; }
 .tabs a.on, .tabs button.on { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* Logo: colour version on light surfaces, white version in the dark theme (brand guide, "Which file"). */
+.brand-logo { display: block; max-width: 100%; }
+.brand-logo-white { display: none; }
+:root[data-theme='dark'] .brand-logo-colour { display: none; }
+:root[data-theme='dark'] .brand-logo-white { display: block; }
