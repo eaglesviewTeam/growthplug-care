@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { SectionTabs } from '../../components/SectionTabs';
 import { Sidebar } from '../../components/Sidebar';
 import { Topbar } from '../../components/Topbar';
 import { useAuthStore } from '../../store/auth.store';
@@ -32,6 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className={`scrim ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
       <div className="main">
         <Topbar onMenu={() => setMenuOpen(true)} />
+        <SectionTabs />
         <main className="content" id="main-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
