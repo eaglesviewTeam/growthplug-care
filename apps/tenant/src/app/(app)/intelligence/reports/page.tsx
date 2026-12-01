@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { IntelligenceCapabilities, ManagementReportCatalogueItem, ManagementReportDraft } from '@growthplug-care/shared-types';
 import { PageHeader, SelectField, toast } from '@growthplug-care/shared-ui';
-import { IntelligenceTabs } from '../../../../components/intelligence/IntelligenceTabs';
 import { ReportView } from '../../../../components/intelligence/ReportView';
 import { REPORT_PERIOD_OPTIONS } from '../../../../constants/intelligence';
 import { services } from '../../../../lib/api';
@@ -50,7 +49,6 @@ export default function ManagementReportsPage() {
   return (
     <>
       <PageHeader title="Management reports" subtitle="Pick a report, a care home and a period. You get a draft to read, copy or print. Nothing is saved." />
-      <IntelligenceTabs />
       <div className="card">
         <div className="grid two">
           <SelectField label="Report" value={reportKey} onChange={setReportKey} options={available.map((item) => ({ value: item.key, label: item.title }))} hint={catalogue.find((item) => item.key === reportKey)?.description} />

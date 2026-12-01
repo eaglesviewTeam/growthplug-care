@@ -1,4 +1,5 @@
 import {
+  FolderOpen,
   Activity,
   AlertTriangle,
   Bell,
@@ -97,20 +98,22 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Insight',
     icon: BarChart3,
-    expandable: true,
+    groupTabs: true,
     items: [
-      { label: 'Reports', href: '/reports', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
       { label: 'Insights', href: '/insights', icon: Lightbulb, module: 'ai', anyOf: ['insight:view'] },
-      { label: 'Regulatory updates', href: '/intelligence/regulatory', icon: ShieldCheck, module: 'ai', anyOf: ['insight:view'] },
-      { label: 'Improvement plans', href: '/intelligence/plans', icon: Target, module: 'ai', anyOf: ['insight:view'] },
-      { label: 'Management reports', href: '/intelligence/reports', icon: FileText, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Reports', group: 'Reports', href: '/reports', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
+      { label: 'Management reports', group: 'Reports', href: '/intelligence/reports', icon: FileText, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Overview', group: 'Evidence & plans', href: '/intelligence', icon: Lightbulb, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Evidence suggestions', group: 'Evidence & plans', href: '/intelligence/evidence', icon: FolderOpen, module: 'ai', anyOf: ['evidence:edit'] },
+      { label: 'Regulatory updates', group: 'Evidence & plans', href: '/intelligence/regulatory', icon: ShieldCheck, module: 'ai', anyOf: ['insight:view'] },
+      { label: 'Improvement plans', group: 'Evidence & plans', href: '/intelligence/plans', icon: Target, module: 'ai', anyOf: ['insight:view'] },
       { label: 'Assistant', href: '/assistant', icon: Brain, module: 'ai', anyOf: ['assistant:view'] },
     ],
   },
   {
     title: 'Settings',
     icon: Settings,
-    expandable: true,
-    items: ADMINISTRATION_TABS.map((tab) => ({ label: tab.label, href: tab.href, icon: tab.icon, module: 'administration' as const, anyOf: tab.anyOf })),
+    groupTabs: true,
+    items: ADMINISTRATION_TABS.map((tab) => ({ label: tab.label, group: tab.group, href: tab.href, icon: tab.icon, module: 'administration' as const, anyOf: tab.anyOf })),
   },
 ];

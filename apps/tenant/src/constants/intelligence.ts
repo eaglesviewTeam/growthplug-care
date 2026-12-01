@@ -1,17 +1,9 @@
 import { CLASSIFICATION_STATUSES, IMPROVEMENT_PLAN_INPUTS, IMPROVEMENT_PLAN_INPUT_LABELS, IMPROVEMENT_PLAN_STATUSES, MANAGEMENT_REPORT_PERIODS, REGULATORY_STATUSES } from '@growthplug-care/shared-types';
-import type { IntelligenceTab } from '../interfaces/intelligence.interface';
 
 type Tone = 'g' | 'a' | 'r' | 'b' | 'n';
 
 export const AI_REVIEW_NOTICE = 'AI can be wrong. Read it through and check the linked records before you rely on it. Nothing here is applied until a person decides.';
 export const TEMPLATE_MODE_NOTE = 'No AI key is set up, so this was written from fixed templates and the figures only.';
-
-export const INTELLIGENCE_TABS: IntelligenceTab[] = [
-  { href: '/intelligence/evidence/', label: 'Evidence suggestions', permission: 'evidence:edit' },
-  { href: '/intelligence/regulatory/', label: 'Regulatory updates', permission: 'insight:view' },
-  { href: '/intelligence/plans/', label: 'Improvement plans', permission: 'insight:view' },
-  { href: '/intelligence/reports/', label: 'Management reports', permission: 'insight:view' },
-];
 
 export const CLASSIFICATION_TONES: Record<string, { tone: Tone; label: string }> = {
   SUGGESTED: { tone: 'b', label: 'Waiting for review' },

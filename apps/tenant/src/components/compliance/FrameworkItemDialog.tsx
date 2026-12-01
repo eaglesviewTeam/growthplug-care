@@ -72,6 +72,7 @@ export function FrameworkItemDialog({ open, kind, frameworkId, existing, regulat
   const published = existing?.status === 'PUBLISHED';
   return (
     <ModalDialog
+      wide
       open={open}
       title={`${existing ? 'Edit' : 'Add'} ${isStatement ? 'a quality statement' : 'a KLOE'}`}
       onClose={() => !busy && onClose()}

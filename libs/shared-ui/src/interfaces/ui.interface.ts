@@ -90,6 +90,8 @@ export interface ModalDialogProps {
   children: ReactNode;
   /** Buttons along the bottom, usually Cancel and the main action. */
   footer?: ReactNode;
+  /** A wide popup for long forms; the default suits a short one. */
+  wide?: boolean;
 }
 
 export interface ConfirmDialogProps {

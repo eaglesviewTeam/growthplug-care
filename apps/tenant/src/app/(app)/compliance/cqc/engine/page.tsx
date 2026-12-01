@@ -69,9 +69,9 @@ export default function RatingEnginePage() {
         </section>
       </div>
 
-      <ModalDialog open={!!viewing} title={`Rules in version ${viewing?.version ?? ''}`} onClose={() => setViewing(null)} footer={<button type="button" className="btn" onClick={() => setViewing(null)}>Close</button>}>{viewing ? <RuleSummary rules={viewing.rules} /> : null}</ModalDialog>
+      <ModalDialog wide open={!!viewing} title={`Rules in version ${viewing?.version ?? ''}`} onClose={() => setViewing(null)} footer={<button type="button" className="btn" onClick={() => setViewing(null)}>Close</button>}>{viewing ? <RuleSummary rules={viewing.rules} /> : null}</ModalDialog>
 
-      <ModalDialog open={!!editing} title={editing?.id ? 'Edit draft' : 'New methodology version'} onClose={() => !busy && setEditing(null)} footer={<><button type="button" className="btn" onClick={() => setEditing(null)} disabled={busy}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</button></>}>
+      <ModalDialog open={!!editing} wide title={editing?.id ? 'Edit draft' : 'New methodology version'} onClose={() => !busy && setEditing(null)} footer={<><button type="button" className="btn" onClick={() => setEditing(null)} disabled={busy}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</button></>}>
         {editing ? (
           <>
             <TextField label="Name" value={editing.name} onChange={(value) => setEditing({ ...editing, name: value })} required />

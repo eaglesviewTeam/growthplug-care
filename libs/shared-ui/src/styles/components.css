@@ -125,8 +125,8 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .skeleton { background: linear-gradient(90deg, var(--border), var(--bg), var(--border)); background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 10px; min-height: 1.2rem; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-.toast-host { position: fixed; bottom: 1.4rem; left: 50%; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: .5rem; width: min(440px, calc(100% - 2rem)); }
-.toast { background: var(--text); color: var(--bg); padding: .8rem 1.1rem; border-radius: 14px; box-shadow: var(--shadow); }
+.toast-host { position: fixed; top: 1rem; right: 1rem; z-index: 90; pointer-events: none; display: flex; flex-direction: column; gap: .5rem; width: min(440px, calc(100% - 2rem)); }
+.toast { pointer-events: auto; background: var(--text); color: var(--bg); padding: .8rem 1.1rem; border-radius: 14px; box-shadow: var(--shadow); }
 .toast.error { background: var(--red); color: #fff; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { padding: .7rem 0; border-bottom: 1px solid var(--border); display: flex; gap: .8rem; }
@@ -160,6 +160,7 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 
 /* Popup form */
 .dialog.form-dialog { width: min(560px, 100%); max-height: min(90vh, 40rem); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.dialog.form-dialog.wide { width: min(860px, 100%); max-height: min(92vh, 52rem); }
 .form-dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
 .form-dialog-body { padding: 1.1rem 1.2rem .4rem; overflow-y: auto; }
 .form-dialog-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: .9rem 1.2rem; border-top: 1px solid var(--border); }

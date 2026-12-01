@@ -44,5 +44,7 @@ export interface NavSection {
   items: NavItem[];
   /** Every page of the section is its own child in the sidebar, rather than being grouped. */
   expandable?: boolean;
+  /** Each group of pages is one line in the sidebar, and its pages are the tabs across the top of the page. */
+  groupTabs?: boolean;
   menu?: SectionMenuEntry[];
 }

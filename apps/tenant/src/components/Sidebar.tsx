@@ -92,7 +92,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
                 <div className="nav-children" id={'nav-children-' + section.title}>
                   {children.map((child) => {
                     // A child with several pages is a heading with those pages nested beneath it.
-                    if (child.tabs.length > 1) {
+                    if (child.tabs.length > 1 && !section.groupTabs) {
                       const openTab = activeTabHref(child.tabs, pathname);
                       return (
                         <div className="nav-subgroup" key={child.label}>

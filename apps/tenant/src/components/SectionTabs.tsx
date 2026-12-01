@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { hasPermission } from '@growthplug-care/shared-types';
 import { usePathname } from 'next/navigation';
-import { activeTabHref, findActiveSection, isMenuEntryOpen, sectionChildren, visibleMenuEntries, visibleNavSections } from '../lib/navigation';
+import { activeChild, activeTabHref, findActiveSection, isMenuEntryOpen, sectionChildren, visibleMenuEntries, visibleNavSections } from '../lib/navigation';
 import { useAuthStore } from '../store/auth.store';
 
 /**
@@ -35,9 +35,10 @@ export function SectionTabs() {
     );
   }
 
-  // A section with sidebar children lists its pages there, so it has no tab row.
-  if (sectionChildren(section).length) return null;
-  const tabs = section.tabs;
+  // A section with sidebar children lists its pages there, so it has no tab row, unless its groups show their pages as tabs.
+  const groups = sectionChildren(section);
+  if (groups.length && !section.groupTabs) return null;
+  const tabs = section.groupTabs ? (activeChild(groups, pathname)?.tabs ?? []) : section.tabs;
   if (tabs.length < 2) return null;
   const current = activeTabHref(tabs, pathname);
   return (

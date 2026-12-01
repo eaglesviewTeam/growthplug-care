@@ -48,6 +48,7 @@
 /* On a computer the sidebar can be collapsed away; the top bar button brings it back. */
 /* The symbol stands in for the logo whenever the sidebar is out of sight. */
 .topbar-logo { display: none; flex: none; line-height: 0; }
+@media (min-width: 901px) { .shell:not(.collapsed) .overlay.center.wide { left: 288px; } }
 @media (min-width: 901px) { .shell.collapsed .sidebar { display: none; } .shell.collapsed .burger { display: inline-flex; } .shell.collapsed .topbar-logo { display: block; } }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-gradient); color: white; display: grid; place-items: center; font-weight: 700; border: 0; cursor: pointer; }
 .menu { position: relative; }

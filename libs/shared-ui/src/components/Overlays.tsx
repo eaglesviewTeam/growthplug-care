@@ -39,12 +39,12 @@ export function SideSlider({ title, open, onClose, children, footer }: SideSlide
 }
 
 /** A centred popup for a short form. Closes on Escape, on a click outside, or on the close button. */
-export function ModalDialog({ open, title, onClose, children, footer }: ModalDialogProps) {
+export function ModalDialog({ open, title, onClose, children, footer, wide }: ModalDialogProps) {
   useDismiss(open, onClose);
   if (!open) return null;
   return (
-    <div className="overlay center" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="dialog form-dialog" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={'overlay center' + (wide ? ' wide' : '')} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className={'dialog form-dialog' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <header className="form-dialog-head">
           <h2 style={{ margin: 0 }}>{title}</h2>
           <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button>
