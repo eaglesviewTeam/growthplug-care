@@ -8,12 +8,11 @@ import {
   Paperclip,
   PenLine,
   Star,
-  HeartPulse,
   Menu,
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
-import { ThemeButton } from '@growthplug-care/shared-ui';
+import { BrandLogo, BRAND_TAGLINE, ThemeButton } from '@growthplug-care/shared-ui';
 import { CareHero } from '../overview/CareHero';
 import { AuditEvidenceArt, HomesNetworkArt, ProductPreviewArt } from './LandingArt';
 import styles from './CareLandingPage.module.css';
@@ -26,11 +25,7 @@ export function CareLandingPage() {
       <header className={styles.header}>
         <div className={styles.shell + ' ' + styles.headerRow}>
           <Link href="/" className={styles.brand} aria-label="GrowthPlug Care home">
-            <span className={styles.brandMark} aria-hidden="true"><HeartPulse /></span>
-            <span className={styles.brandText}>
-              <strong>GrowthPlug Care</strong>
-              <small>Care, connected</small>
-            </span>
+            <BrandLogo width={190} />
           </Link>
 
           <div className={styles.headerActions}>
@@ -196,11 +191,10 @@ export function CareLandingPage() {
       <footer className={styles.footer}>
         <div className={styles.shell + ' ' + styles.footerGrid}>
           <div className={styles.footerAbout}>
-            <Link href="/" className={styles.footerBrand}>
-              <span className={styles.brandMark} aria-hidden="true"><HeartPulse /></span>
-              GrowthPlug Care
+            <Link href="/" className={styles.footerBrand} aria-label="GrowthPlug Care home">
+              <BrandLogo width={170} />
             </Link>
-            <p>Every operation. Every standard. Every day.</p>
+            <p>{BRAND_TAGLINE}.</p>
             <p>Compliance and governance for care groups, with the people who give care at the centre.</p>
           </div>
 

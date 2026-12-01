@@ -5,7 +5,7 @@ import type { AuditReportModel, AuditReportSectionScore } from './audit-report.t
 import { isScored } from '../helpers/audit-scoring.helper';
 
 const PAGE_MARGIN = 50;
-const COLOURS = { ink: '#1f2a24', muted: '#66736b', brand: '#1f6f4a', line: '#d9dfda', pass: '#1f7a4d', fail: '#b3261e', warn: '#a35f00', soft: '#f1f5f2' };
+const COLOURS = { ink: '#0b1b4a', muted: '#55608a', brand: '#1a52e8', line: '#dde3f2', pass: '#1f7a4d', fail: '#b3261e', warn: '#a35f00', soft: '#f5f7fc' };
 const SEVERITY_COLOURS: Record<string, string> = { LOW: COLOURS.pass, MEDIUM: '#2d5fa8', HIGH: COLOURS.warn, CRITICAL: COLOURS.fail };
 
 const longDate = (value: string | Date | null) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—');

@@ -146,3 +146,12 @@ export interface ToastMessage {
   text: string;
   kind: 'info' | 'error';
 }
+
+export interface BrandLogoProps {
+  /** "lockup" is symbol, GrowthPlug Care and tagline; "symbol" is the circuit G alone. */
+  variant?: 'lockup' | 'symbol';
+  /** "auto" switches to the white version in the dark theme. */
+  tone?: 'auto' | 'colour' | 'white';
+  width: number;
+  className?: string;
+}
