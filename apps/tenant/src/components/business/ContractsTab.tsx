@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { formatPounds, type ContractView } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { CONTRACT_MILESTONE_LABELS, CONTRACT_STATUS_OPTIONS, CONTRACT_STATUS_TONES } from '../../constants/business';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -22,10 +22,10 @@ export function ContractsTab() {
     <>
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search contracts…" filters={[{ key: 'status', label: 'statuses', options: CONTRACT_STATUS_OPTIONS }]}>
-          <select aria-label="Ending" value={filters['expiring']} onChange={(event) => setFilters({ ...filters, expiring: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="Ending" value={filters['expiring']} onChange={(event) => setFilters({ ...filters, expiring: event.target.value })} style={{ width: 'auto' }}>
             <option value="">All contracts</option>
             <option value="true">Ending within 90 days</option>
-          </select>
+          </Select>
           {canCreate ? <button type="button" className="btn primary" onClick={() => setCreating(true)}>＋ Add a contract</button> : null}
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

@@ -6,6 +6,11 @@ import { PrismaClient } from './generated-client';
 import { seedAssetsAndMaintenance } from './seeds/assets.seed';
 import { seedBusiness } from './seeds/business.seed';
 import { seedCare } from './seeds/care.seed';
+import { seedComplianceRequirement } from './seeds/compliance-requirements.seed';
+import { seedCqcAssessments } from './seeds/cqc-assessments.seed';
+import { enrichCqcCatalogue, linkDemoEvidence } from './seeds/cqc-content.seed';
+import { seedCqcFramework } from './seeds/cqc.seed';
+import { seedComplianceEvidence } from './seeds/evidence.seed';
 import { seedCatering } from './seeds/catering.seed';
 import { seedContinuity } from './seeds/continuity.seed';
 import { seedHousekeeping } from './seeds/housekeeping.seed';
@@ -109,76 +114,13 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   let reference = 0;
   let taskNumber = 0;
   const requirementIds: string[] = [];
+  const requirementTitles: Array<{ id: string; title: string }> = [];
   for (const requirement of DEMO_REQUIREMENTS) {
     reference++;
-    const created = await prisma.complianceRequirement.create({
-      data: {
-        organisationId,
-        reference: `COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
-        title: requirement.title,
-        categoryId: categories.get(requirement.category),
-        description: requirement.description,
-        source: requirement.source,
-        sourceReference: requirement.sourceReference,
-        applicability: 'ORGANISATION',
-        frequency: requirement.frequency,
-        effectiveDate: daysFromNow(-120),
-        evidenceRequired: requirement.evidenceRequired,
-        riskLevel: requirement.riskLevel,
-        ownerId: users.get('compliance'),
-      },
-    });
+    const created = await seedComplianceRequirement(prisma, { organisationId, categories, homes, users }, requirement, reference, taskNumber);
+    taskNumber = created.taskNumber;
     requirementIds.push(created.id);
-    for (const [index, home] of DEMO_HOMES.entries()) {
-      const outcome = requirement.outcomes[index];
-      const ownerId = users.get(home.managerKey ?? 'compliance');
-      const homeId = homes.get(home.code);
-      const assignment = await prisma.complianceAssignment.create({
-        data: {
-          organisationId,
-          requirementId: created.id,
-          careHomeId: homeId,
-          ownerId,
-          status: outcome.status,
-          lastReviewedAt: outcome.status === 'NOT_ASSESSED' ? null : daysFromNow(-20),
-          nextReviewDate: daysFromNow(outcome.dueInDays),
-        },
-      });
-      if (outcome.status !== 'NOT_ASSESSED') {
-        await prisma.complianceReview.create({
-          data: {
-            organisationId,
-            assignmentId: assignment.id,
-            requirementId: created.id,
-            careHomeId: homeId,
-            reviewDate: daysFromNow(-20),
-            reviewPeriod: 'Previous cycle',
-            reviewerId: ownerId,
-            previousStatus: 'NOT_ASSESSED',
-            newStatus: outcome.status,
-            comments: outcome.comment ?? 'Reviewed on site; records checked.',
-            approvalStatus: 'APPROVED',
-            approvedById: users.get('compliance'),
-            approvedAt: daysFromNow(-19),
-          },
-        });
-      }
-      taskNumber++;
-      await prisma.task.create({
-        data: {
-          organisationId,
-          careHomeId: homeId,
-          reference: `TASK-${new Date().getUTCFullYear()}-${String(taskNumber).padStart(4, '0')}`,
-          type: 'COMPLIANCE_REVIEW',
-          title: `Review: ${requirement.title}`,
-          description: `Compliance requirement COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
-          assigneeId: ownerId,
-          dueDate: daysFromNow(outcome.dueInDays),
-          sourceType: 'ComplianceAssignment',
-          sourceId: assignment.id,
-        },
-      });
-    }
+    requirementTitles.push({ id: created.id, title: requirement.title });
   }
   for (const task of DEMO_STAFF_TASKS) {
     taskNumber++;
@@ -252,6 +194,11 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const seedContext = { organisationId, year, homes, users };
   const residentCount = await seedResidents(prisma, seedContext);
   await seedCare(prisma, seedContext);
+  await seedCqcFramework(prisma, organisationId, requirementTitles);
+  await seedComplianceEvidence(prisma, organisationId, users.get('compliance') as string);
+  await enrichCqcCatalogue(prisma, organisationId);
+  await linkDemoEvidence(prisma, organisationId);
+  const cqcDemo = await seedCqcAssessments(prisma, { organisationId, homes, users });
   const operationCounts = await seedAssetsAndMaintenance(prisma, seedContext);
   const outbreakCount = await seedHousekeeping(prisma, seedContext);
   await seedCatering(prisma, { organisationId, homes, users });
@@ -269,6 +216,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
+      { organisationId, prefix: 'CQCA', year, lastValue: cqcDemo.assessments },
       { organisationId, prefix: 'TASK', year, lastValue: taskNumber },
       { organisationId, prefix: 'TPL', year, lastValue: 1 },
       { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length + followThrough.audits },

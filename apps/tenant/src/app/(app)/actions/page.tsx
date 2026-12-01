@@ -3,18 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import type { CorrectiveActionSummary } from '@growthplug-care/shared-types';
-import {
-  ACTION_STATUS_TONES,
-  DataTable,
-  ListToolbar,
-  PageHeader,
-  Paginator,
-  RISK_LEVEL_TONES,
-  StatusFrom,
-  describeDue,
-  formatDate,
-  usePaginatedList,
-} from '@growthplug-care/shared-ui';
+import { ACTION_STATUS_TONES, DataTable, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, StatusFrom, describeDue, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { RaiseActionPanel } from '../../../components/actions/RaiseActionPanel';
 import { ACTION_VIEW_OPTIONS, ACTION_VIEW_QUERIES } from '../../../constants/actions';
 import { ACTION_STATUS_OPTIONS, RISK_LEVEL_OPTIONS } from '../../../constants/list-filters';
@@ -51,9 +40,9 @@ function ActionsView() {
           searchPlaceholder="Search actions…"
           filters={[{ key: 'status', label: 'statuses', options: ACTION_STATUS_OPTIONS }, { key: 'priority', label: 'priorities', options: RISK_LEVEL_OPTIONS }]}
         >
-          <select aria-label="Which actions" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
+          <Select aria-label="Which actions" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
             {ACTION_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable

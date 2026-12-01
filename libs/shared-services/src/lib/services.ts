@@ -37,6 +37,7 @@ import type {
 import { createIncidentServices } from './services.incident';
 import { createSafeguardingServices } from './services.safeguarding';
 import { createRiskServices } from './services.risk';
+import { createCqcServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
 import { createWorkforceServices } from './services.workforce';
@@ -142,9 +143,10 @@ export function createServices(api: ApiClient) {
     },
     notifications: {
       list: (query?: ListQuery) => api.get<Paginated<NotificationView>>(E.notifications.list, query),
-      unreadCount: () => api.get<{ count: number }>(E.notifications.unreadCount),
+      /** With a care home, counts that home's notifications plus those about everyone. */
+      unreadCount: (careHomeId?: string) => api.get<{ count: number }>(E.notifications.unreadCount, careHomeId ? { careHomeId } : undefined),
       read: (id: string) => api.post<void>(E.notifications.read(id)),
-      readAll: () => api.post<void>(E.notifications.readAll),
+      readAll: (careHomeId?: string) => api.post<void>(careHomeId ? `${E.notifications.readAll}?careHomeId=${careHomeId}` : E.notifications.readAll),
     },
     evidence: {
       list: (query?: ListQuery) => api.get<Paginated<EvidenceView>>(E.evidence.list, query),
@@ -212,6 +214,7 @@ export function createServices(api: ApiClient) {
     incidents: createIncidentServices(api),
     safeguarding: createSafeguardingServices(api),
     risks: createRiskServices(api),
+    cqc: createCqcServices(api),
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
     workforce: createWorkforceServices(api),

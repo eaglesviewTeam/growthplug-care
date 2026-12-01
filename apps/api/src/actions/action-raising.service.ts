@@ -44,13 +44,14 @@ export class ActionRaisingService {
   async raiseForApprovedReview(user: RequestUser, reviewId: string): Promise<string | null> {
     const review = await this.prisma.complianceReview.findFirst({
       where: { id: reviewId, organisationId: user.organisationId },
-      include: { assignment: { include: { requirement: { select: { title: true, reference: true } } } } },
+      include: { assignment: { include: { requirement: { select: { title: true, reference: true, sourceReference: true, regulations: { select: { reference: true } } } } } } },
     });
     if (!review || !['NON_COMPLIANT', 'PARTIALLY_COMPLIANT'].includes(review.newStatus)) return null;
     const existing = await this.prisma.correctiveAction.count({ where: { organisationId: user.organisationId, sourceType: 'COMPLIANCE_REVIEW', sourceId: review.id } });
     if (existing) return null;
     const home = await this.prisma.careHome.findFirst({ where: { id: review.careHomeId }, select: { homeManagerId: true } });
-    const source = this.sources.describeReview(review, review.assignment.requirement, home?.homeManagerId ?? null);
+    const evidenceCount = await this.prisma.evidence.count({ where: { organisationId: user.organisationId, linkedEntityType: 'ComplianceReview', linkedEntityId: review.id } });
+    const source = this.sources.describeReview({ ...review, evidenceCount }, review.assignment.requirement, home?.homeManagerId ?? null);
     const row = await this.actions.insert(user, {
       careHomeId: source.careHomeId,
       title: source.defaultTitle,

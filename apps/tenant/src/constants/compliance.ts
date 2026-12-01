@@ -22,3 +22,16 @@ export const REVIEW_OUTCOMES = [
 export const OUTCOMES_NEEDING_COMMENT = ['PARTIALLY_COMPLIANT', 'NON_COMPLIANT', 'NOT_APPLICABLE'];
 
 export const ACCEPTED_FILE_TYPES = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp';
+
+export const APPROVAL_SOURCE_LABELS: Record<string, string> = {
+  COMPLIANCE_REGISTER: 'Compliance Register',
+  CQC_ASSESSMENT: 'CQC Assessment',
+  EVIDENCE_REVIEW: 'Evidence Review',
+  IMPROVEMENT_ACTION: 'Improvement Action',
+};
+
+export const FRAMEWORK_MODE_LABELS: Record<string, string> = {
+  QUALITY_STATEMENTS: 'Quality Statements',
+  KLOES: 'KLOEs',
+  BOTH: 'Quality Statements and KLOEs',
+};

@@ -3,6 +3,7 @@ import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
 import type { ComplianceCategoryView, ComplianceRequirementView, RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
+import { ComplianceTrailService } from '../activity/compliance-trail.service';
 import { AuditService } from '../audit/audit.service';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
@@ -11,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ReferenceService } from '../reference/reference.service';
 import { TasksService } from '../tasks/tasks.service';
 import { COMPLIANCE_ASSIGNMENT_ENTITY } from './constants/compliance.constants';
+import { MAPPING_INCLUDE, connectMapping, describeRequirementChanges, setMapping, toMappingRefs } from './helpers/compliance.mapper';
 import {
   AddAssignmentsDto,
   CategoryDto,
@@ -27,6 +29,7 @@ export class ComplianceRequirementsService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly trail: ComplianceTrailService,
     private readonly references: ReferenceService,
     private readonly tasks: TasksService,
     private readonly notifications: NotificationsService,
@@ -65,6 +68,7 @@ export class ComplianceRequirementsService {
     if (!careHomeIds.length) throw new BadRequestException('The requirement does not apply to any care home yet.');
     for (const careHomeId of careHomeIds) this.access.assertHome(user, 'compliance:create', careHomeId);
     await this.validateReferences(user.organisationId, dto.categoryId, dto.ownerId, dto.responsibleDepartmentId);
+    await this.validateMapping(user.organisationId, dto);
 
     const effectiveDate = new Date(dto.effectiveDate);
     const firstReview = effectiveDate > startOfUtcDay() ? effectiveDate : startOfUtcDay();
@@ -87,6 +91,8 @@ export class ComplianceRequirementsService {
           effectiveDate,
           evidenceRequired: dto.evidenceRequired,
           riskLevel: dto.riskLevel as never,
+          cqcDomains: (dto.cqcDomains ?? []) as never,
+          ...connectMapping(dto),
           notes: dto.notes,
           createdBy: CreatorHelper.resolve(user),
         },
@@ -106,6 +112,7 @@ export class ComplianceRequirementsService {
 
     const assignments = await this.prisma.complianceAssignment.findMany({ where: { requirementId: requirement.id } });
     await Promise.all(assignments.map((assignment) => this.raiseReviewTask(user, requirement, assignment)));
+    await this.trail.forRequirement(user, requirement.id, 'Requirement created');
     await this.audit.record(user, { action: 'compliance.requirement.created', entityType: 'ComplianceRequirement', entityId: requirement.id, metadata: { reference, homes: careHomeIds.length } });
     return this.get(user, requirement.id);
   }
@@ -116,6 +123,7 @@ export class ComplianceRequirementsService {
       where: { ...scopeToOrganisation(user.organisationId, { id }), assignments: { some: { deletedAt: null, ...homeFilter } } },
       include: {
         category: { select: { name: true } },
+        ...MAPPING_INCLUDE,
         assignments: { where: { deletedAt: null, ...homeFilter }, include: { careHome: { select: { name: true } }, owner: { select: { displayName: true } }, reviews: { where: { approvalStatus: 'PENDING' }, select: { id: true } } } },
       },
     });
@@ -140,6 +148,8 @@ export class ComplianceRequirementsService {
       effectiveDate: row.effectiveDate.toISOString(),
       evidenceRequired: row.evidenceRequired,
       riskLevel: row.riskLevel,
+      cqcDomains: row.cqcDomains,
+      ...toMappingRefs(row),
       notes: row.notes,
       isActive: row.isActive,
       createdAt: row.createdAt.toISOString(),
@@ -161,7 +171,15 @@ export class ComplianceRequirementsService {
   async update(user: RequestUser, id: string, dto: UpdateRequirementDto): Promise<ComplianceRequirementView> {
     await this.requireEditable(user, id, 'compliance:edit');
     await this.validateReferences(user.organisationId, dto.categoryId, undefined, dto.responsibleDepartmentId);
-    await this.prisma.complianceRequirement.update({ where: { id }, data: { ...(dto as object), updatedBy: CreatorHelper.resolve(user) } as never });
+    await this.validateMapping(user.organisationId, dto);
+    const { qualityStatementIds, kloeIds, regulationIds, ...fields } = dto;
+    const before = await this.prisma.complianceRequirement.findFirstOrThrow({ where: { id }, include: { category: { select: { name: true } } } });
+    await this.prisma.complianceRequirement.update({
+      where: { id },
+      data: { ...(fields as object), ...setMapping({ qualityStatementIds, kloeIds, regulationIds }), updatedBy: CreatorHelper.resolve(user) } as never,
+    });
+    for (const change of describeRequirementChanges(before, fields)) await this.trail.forRequirement(user, id, change);
+    if (qualityStatementIds || kloeIds || regulationIds) await this.trail.forRequirement(user, id, 'CQC and regulatory mapping updated');
     await this.audit.record(user, { action: 'compliance.requirement.updated', entityType: 'ComplianceRequirement', entityId: id });
     return this.get(user, id);
   }
@@ -202,6 +220,12 @@ export class ComplianceRequirementsService {
       where: { id: assignmentId },
       data: { ownerId: dto.ownerId, nextReviewDate: dto.nextReviewDate ? new Date(dto.nextReviewDate) : undefined, updatedBy: CreatorHelper.resolve(user) },
     });
+    if (dto.ownerId !== undefined && dto.ownerId !== assignment.ownerId) {
+      const names = await this.prisma.user.findMany({ where: { id: { in: [assignment.ownerId, dto.ownerId].filter((value): value is string => !!value) } }, select: { id: true, displayName: true } });
+      const nameOf = (userId: string | null) => (userId ? names.find((entry) => entry.id === userId)?.displayName ?? 'Unknown' : 'nobody');
+      await this.trail.forAssignment(user, assignmentId, `Responsible person changed from ${nameOf(assignment.ownerId)} to ${nameOf(dto.ownerId ?? null)}`);
+    }
+    if (dto.nextReviewDate) await this.trail.forAssignment(user, assignmentId, `Next review date set to ${dto.nextReviewDate.slice(0, 10)}`);
     if (dto.ownerId !== undefined) {
       await this.prisma.task.updateMany({
         where: { sourceType: COMPLIANCE_ASSIGNMENT_ENTITY, sourceId: assignmentId, type: 'COMPLIANCE_REVIEW', status: { in: ['OPEN', 'IN_PROGRESS'] } },
@@ -263,6 +287,18 @@ export class ComplianceRequirementsService {
       if (homes.length !== new Set(dto.careHomeIds).size) throw new BadRequestException('One of the selected care homes does not exist.');
     }
     return homes.map((home) => home.id);
+  }
+
+  /** Every linked statement, KLOE and regulation must exist in this organisation. */
+  private async validateMapping(organisationId: string, dto: { qualityStatementIds?: string[]; kloeIds?: string[]; regulationIds?: string[] }) {
+    const checks: Array<[string[] | undefined, () => Promise<number>, string]> = [
+      [dto.qualityStatementIds, () => this.prisma.qualityStatement.count({ where: scopeToOrganisation(organisationId, { id: { in: dto.qualityStatementIds }, isActive: true }) }), 'quality statement'],
+      [dto.kloeIds, () => this.prisma.kloe.count({ where: scopeToOrganisation(organisationId, { id: { in: dto.kloeIds }, isActive: true }) }), 'KLOE'],
+      [dto.regulationIds, () => this.prisma.regulation.count({ where: scopeToOrganisation(organisationId, { id: { in: dto.regulationIds }, isActive: true }) }), 'regulation'],
+    ];
+    for (const [ids, count, label] of checks) {
+      if (ids?.length && (await count()) !== new Set(ids).size) throw new BadRequestException(`One of the selected ${label}s does not exist.`);
+    }
   }
 
   private async validateReferences(organisationId: string, categoryId?: string, ownerId?: string, departmentId?: string) {

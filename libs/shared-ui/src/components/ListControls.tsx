@@ -1,5 +1,6 @@
 'use client';
 
+import { SelectMenu } from './SelectMenu';
 import type { ListToolbarProps, PageHeaderProps, PaginatorProps } from '../interfaces/ui.interface';
 
 export function ListToolbar({ values, onChange, searchPlaceholder = 'Search…', filters = [], children }: ListToolbarProps) {
@@ -8,10 +9,7 @@ export function ListToolbar({ values, onChange, searchPlaceholder = 'Search…',
     <div className="toolbar" role="search">
       <input type="search" aria-label="Search" placeholder={searchPlaceholder} value={values['search'] ?? ''} onChange={(event) => set('search', event.target.value)} style={{ flex: 1 }} />
       {filters.map((filter) => (
-        <select key={filter.key} aria-label={filter.label} value={values[filter.key] ?? ''} onChange={(event) => set(filter.key, event.target.value)} style={{ width: 'auto' }}>
-          <option value="">{`All ${filter.label}`}</option>
-          {filter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+        <SelectMenu key={filter.key} aria-label={filter.label} value={values[filter.key] ?? ''} onChange={(value) => set(filter.key, value)} placeholder={`All ${filter.label}`} options={filter.options} />
       ))}
       {children}
     </div>

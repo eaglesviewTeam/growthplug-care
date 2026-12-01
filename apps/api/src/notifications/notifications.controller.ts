@@ -1,7 +1,7 @@
 import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { ListNotificationsDto } from './dto/list-notifications.dto';
+import { ListNotificationsDto, NotificationHomeQueryDto } from './dto/list-notifications.dto';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
@@ -14,14 +14,14 @@ export class NotificationsController {
   }
 
   @Get('unread-count')
-  async unreadCount(@CurrentUser() user: RequestUser) {
-    return { count: await this.notifications.unreadCount(user.id) };
+  async unreadCount(@CurrentUser() user: RequestUser, @Query() query: NotificationHomeQueryDto) {
+    return { count: await this.notifications.unreadCount(user.id, query.careHomeId) };
   }
 
   @Post('read-all')
   @HttpCode(204)
-  async readAll(@CurrentUser() user: RequestUser) {
-    await this.notifications.markAllRead(user.id);
+  async readAll(@CurrentUser() user: RequestUser, @Query() query: NotificationHomeQueryDto) {
+    await this.notifications.markAllRead(user.id, query.careHomeId);
   }
 
   @Post(':id/read')

@@ -4,19 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { AuditSummary } from '@growthplug-care/shared-types';
-import {
-  AUDIT_RESULT_TONES,
-  AUDIT_STATUS_TONES,
-  DataTable,
-  ListToolbar,
-  PageHeader,
-  Paginator,
-  RISK_LEVEL_TONES,
-  StatusFrom,
-  describeDue,
-  formatDate,
-  usePaginatedList,
-} from '@growthplug-care/shared-ui';
+import { AUDIT_RESULT_TONES, AUDIT_STATUS_TONES, DataTable, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, StatusFrom, describeDue, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { SchedulePanel } from '../../../components/audits/SchedulePanel';
 import { AUDIT_STATUS_OPTIONS } from '../../../constants/list-filters';
 import { services } from '../../../lib/api';
@@ -41,10 +29,10 @@ function AuditsView() {
       />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search audits…" filters={[{ key: 'status', label: 'statuses', options: AUDIT_STATUS_OPTIONS }]}>
-          <select aria-label="Whose audits" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="Whose audits" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
             <option value="">All audits I can see</option>
             <option value="true">Only mine to carry out</option>
-          </select>
+          </Select>
           {filters['overdue'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, overdue: '' })}>Overdue only ✕</button> : null}
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

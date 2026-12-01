@@ -102,6 +102,8 @@ function DetailView() {
             {action.sourceLink ? <p style={{ marginTop: 0 }}><span className="muted">Raised from</span> <Link href={action.sourceLink}>{action.sourceTitle ?? action.sourceReference ?? 'the source record'}</Link>{action.sourceReference ? <span className="muted"> ({action.sourceReference})</span> : null}</p> : null}
             <h3>What needs putting right</h3>
             <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{action.description ?? <span className="muted">No details were added.</span>}</p>
+            <h3>Root cause</h3>
+            <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{action.rootCause ?? <span className="muted">No root cause recorded.</span>}</p>
             <h3>Action plan</h3>
             <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{action.actionPlan ?? <span className="muted">No plan has been written yet.</span>}</p>
             <h3>How it will be verified</h3>

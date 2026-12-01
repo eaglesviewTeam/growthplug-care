@@ -3,18 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import type { TaskView } from '@growthplug-care/shared-types';
-import {
-  DataTable,
-  ListToolbar,
-  PageHeader,
-  Paginator,
-  StatusFrom,
-  TASK_STATUS_TONES,
-  describeDue,
-  formatDate,
-  toast,
-  usePaginatedList,
-} from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, TASK_STATUS_TONES, describeDue, formatDate, toast, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { NewTaskPanel } from '../../../components/tasks/NewTaskPanel';
 import { TASK_STATUS_OPTIONS } from '../../../constants/list-filters';
 import { taskLink } from '../../../lib/task-link';
@@ -55,10 +44,10 @@ function TasksView() {
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search tasks…" filters={[{ key: 'status', label: 'statuses', options: TASK_STATUS_OPTIONS }]}>
           {canSeeTeam ? (
-            <select aria-label="Whose tasks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+            <Select aria-label="Whose tasks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
               <option value="true">Only mine</option>
               <option value="false">Everyone in my homes</option>
-            </select>
+            </Select>
           ) : null}
         </ListToolbar>
         <DataTable

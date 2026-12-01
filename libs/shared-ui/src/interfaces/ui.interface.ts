@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type Tone = 'g' | 'a' | 'r' | 'b' | 'n';
 
@@ -41,6 +41,8 @@ export interface TextFieldProps {
   autoComplete?: string;
   maxLength?: number;
   disabled?: boolean;
+  /** Typing suggestions; the person can still enter anything else. */
+  suggestions?: string[];
 }
 
 export interface SelectFieldProps {
@@ -78,6 +80,15 @@ export interface SideSliderProps {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  footer?: ReactNode;
+}
+
+export interface ModalDialogProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  /** Buttons along the bottom, usually Cancel and the main action. */
   footer?: ReactNode;
 }
 
@@ -154,4 +165,51 @@ export interface BrandLogoProps {
   tone?: 'auto' | 'colour' | 'white';
   width: number;
   className?: string;
+}
+
+export interface ChoiceOption {
+  value: string;
+  label: string;
+  /** Small extra detail shown after the label, such as a domain. */
+  hint?: string;
+}
+
+export interface MultiSelectFieldProps {
+  label: string;
+  options: ChoiceOption[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  placeholder?: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+}
+
+export interface RadioGroupFieldProps {
+  label: string;
+  options: ChoiceOption[];
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+}
+
+export interface SelectMenuProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  id?: string;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
+  /** When set, the list starts with an empty choice that shows this text. */
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+/** The old `<select>` shape: `<option>` children and an onChange that reads `event.target.value`. */
+export interface SelectProps extends Omit<SelectMenuProps, 'options' | 'onChange' | 'placeholder'> {
+  onChange?: (event: { target: { value: string } }) => void;
+  children?: ReactNode;
 }

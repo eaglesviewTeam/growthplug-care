@@ -53,6 +53,14 @@ export class ComplianceReviewsService {
     if (COMMENT_REQUIRED_STATUSES.includes(dto.newStatus) && !dto.comments?.trim()) {
       throw new BadRequestException('Add a comment explaining this result.');
     }
+    const reviewDate = dto.reviewDate ? new Date(dto.reviewDate) : new Date();
+    if (reviewDate > new Date()) throw new BadRequestException('A review cannot be dated in the future.');
+    // Only people who can edit the requirement may choose the next review date; for anyone else it follows the frequency.
+    if (dto.nextReviewDate && !hasPermission(user.access, 'compliance:edit', assignment.careHomeId)) {
+      throw new ForbiddenException('Only someone who can edit this requirement can set the next review date.');
+    }
+    const proposedNextReview = dto.nextReviewDate ? new Date(dto.nextReviewDate) : null;
+    if (proposedNextReview && proposedNextReview <= startOfUtcDay()) throw new BadRequestException('The next review date must be in the future.');
     const evidenceIds = [...new Set(dto.evidenceIds ?? [])];
     await this.assertEvidence(user, assignmentId, assignment.requirement.evidenceRequired, dto.newStatus, evidenceIds);
 
@@ -63,7 +71,7 @@ export class ComplianceReviewsService {
           assignmentId,
           requirementId: assignment.requirementId,
           careHomeId: assignment.careHomeId,
-          reviewDate: new Date(),
+          reviewDate,
           reviewPeriod: dto.reviewPeriod,
           reviewerId: user.id,
           previousStatus: assignment.status,
@@ -71,9 +79,13 @@ export class ComplianceReviewsService {
           comments: dto.comments?.trim(),
           riskAssessment: dto.riskAssessment as never,
           outcome: dto.outcome,
+          identifiedIssues: dto.identifiedIssues?.trim() || undefined,
+          recommendedActions: dto.recommendedActions?.trim() || undefined,
+          nextReviewDate: proposedNextReview,
         },
       });
-      await tx.complianceAssignment.update({ where: { id: assignmentId }, data: { status: 'UNDER_REVIEW', updatedBy: CreatorHelper.resolve(user) } });
+      // The register keeps showing the last approved status until someone approves this review, so an unapproved
+      // submission never changes the organisation's compliance position.
       if (evidenceIds.length) {
         await tx.evidence.updateMany({
           where: { id: { in: evidenceIds }, organisationId: user.organisationId },
@@ -98,7 +110,7 @@ export class ComplianceReviewsService {
 
   async approve(user: RequestUser, reviewId: string, dto: DecideReviewDto): Promise<ComplianceReviewView> {
     const { review, assignment } = await this.requirePending(user, reviewId);
-    const next = nextReviewDate(startOfUtcDay(), assignment.requirement.frequency);
+    const next = review.nextReviewDate && review.nextReviewDate > startOfUtcDay() ? review.nextReviewDate : nextReviewDate(startOfUtcDay(), assignment.requirement.frequency);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.complianceAssignment.update({
@@ -139,7 +151,7 @@ export class ComplianceReviewsService {
     if (!dto.comments?.trim()) throw new BadRequestException('Explain what needs to change.');
     const { review, assignment } = await this.requirePending(user, reviewId);
     const updated = await this.prisma.$transaction(async (tx) => {
-      await tx.complianceAssignment.update({ where: { id: assignment.id }, data: { status: review.previousStatus, updatedBy: CreatorHelper.resolve(user) } });
+      // The assignment's status was never changed by the submission, so there is nothing to put back.
       return tx.complianceReview.update({
         where: { id: reviewId },
         data: { approvalStatus: 'RETURNED', approvedById: user.id, approvedAt: new Date(), approvalComments: dto.comments.trim() },
@@ -180,14 +192,30 @@ export class ComplianceReviewsService {
       this.prisma.complianceReview.count({ where }),
     ]);
     const names = await this.names(rows.flatMap((row) => [row.reviewerId, row.approvedById]));
-    const requirements = await this.prisma.complianceRequirement.findMany({ where: { id: { in: rows.map((row) => row.requirementId) } }, select: { id: true, title: true } });
+    const requirements = await this.prisma.complianceRequirement.findMany({
+      where: { id: { in: rows.map((row) => row.requirementId) } },
+      select: { id: true, title: true, cqcDomains: true, qualityStatements: { select: { id: true }, take: 1 }, kloes: { select: { id: true }, take: 1 } },
+    });
     const homes = await this.prisma.careHome.findMany({ where: { id: { in: rows.map((row) => row.careHomeId) } }, select: { id: true, name: true } });
     const data = rows.map((row) => ({
       ...toReviewView(row, names, new Map()),
       requirementTitle: requirements.find((entry) => entry.id === row.requirementId)?.title,
       careHomeName: homes.find((entry) => entry.id === row.careHomeId)?.name,
+      ...this.queueContext(requirements.find((entry) => entry.id === row.requirementId)),
     }));
     return Pagination.of(data, total, query) as unknown as Paginated<ComplianceReviewView>;
+  }
+
+  /** What the approvals queue shows beside a register review: where it came from and its CQC context, where it has any. */
+  private queueContext(requirement: { cqcDomains: string[]; qualityStatements: unknown[]; kloes: unknown[] } | undefined) {
+    const statements = !!requirement?.qualityStatements.length;
+    const kloes = !!requirement?.kloes.length;
+    return {
+      source: 'COMPLIANCE_REGISTER' as const,
+      framework: statements && kloes ? ('BOTH' as const) : statements ? ('QUALITY_STATEMENTS' as const) : kloes ? ('KLOES' as const) : null,
+      cqcDomains: (requirement?.cqcDomains ?? []) as never,
+      ratingSubmitted: null,
+    };
   }
 
   private async requirePending(user: RequestUser, reviewId: string) {

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import type { ComplianceCategoryView, ComplianceRegisterRow, ComplianceScore } from '@growthplug-care/shared-types';
+import type { AssessmentFrameworkView, ComplianceCategoryView, ComplianceRegisterRow, ComplianceScore, KloeView, QualityStatementView, RegulationView } from '@growthplug-care/shared-types';
 import {
   COMPLIANCE_STATUS_TONES,
   DataTable,
@@ -19,6 +19,8 @@ import {
   formatDate,
   usePaginatedList,
 } from '@growthplug-care/shared-ui';
+import { CqcDomainBadges } from '../../../components/compliance/CqcDomainBadges';
+import { CQC_DOMAIN_OPTIONS, CQC_RATING_OPTIONS } from '../../../constants/cqc';
 import { COMPLIANCE_STATUS_OPTIONS, RISK_LEVEL_OPTIONS } from '../../../constants/list-filters';
 import { services } from '../../../lib/api';
 import { usePermission } from '../../../lib/usePermission';
@@ -29,14 +31,20 @@ function RegisterView() {
   const params = useSearchParams();
   const careHomeContext = useCareHomeStore((state) => state.careHomeId);
   const canCreate = usePermission('compliance:create');
-  const canApprove = usePermission('compliance:approve');
   const [categories, setCategories] = useState<ComplianceCategoryView[]>([]);
+  const [catalogue, setCatalogue] = useState<{ frameworks: AssessmentFrameworkView[]; statements: QualityStatementView[]; kloes: KloeView[]; regulations: RegulationView[] }>({ frameworks: [], statements: [], kloes: [], regulations: [] });
   const [score, setScore] = useState<ComplianceScore | null>(null);
   const [filters, setFilters] = useState<Record<string, string>>({
     search: '',
     status: params.get('status') ?? '',
     riskLevel: '',
     categoryId: '',
+    cqcDomain: params.get('cqcDomain') ?? '',
+    frameworkId: '',
+    qualityStatementId: '',
+    kloeId: '',
+    regulationId: params.get('regulationId') ?? '',
+    indicativeRating: '',
     overdue: params.get('overdue') ?? '',
     awaitingApproval: params.get('awaitingApproval') ?? '',
     careHomeId: params.get('careHomeId') ?? careHomeContext,
@@ -45,6 +53,9 @@ function RegisterView() {
 
   useEffect(() => {
     services.compliance.categories().then(setCategories).catch(() => undefined);
+    Promise.all([services.cqc.frameworks(), services.cqc.qualityStatements(), services.cqc.kloes(), services.cqc.regulations()])
+      .then(([frameworks, statements, kloes, regulations]) => setCatalogue({ frameworks, statements, kloes, regulations }))
+      .catch(() => undefined);
   }, []);
   useEffect(() => {
     if (!params.get('careHomeId')) setFilters((current) => ({ ...current, careHomeId: careHomeContext }));
@@ -60,11 +71,10 @@ function RegisterView() {
   return (
     <>
       <PageHeader
-        title="Compliance"
-        subtitle="Your live compliance position. A completed check is not the same as proven compliance: each requirement is reviewed, evidenced and approved."
+        title="Compliance Register"
+        subtitle="Every requirement, its owner and its latest review. Each one is reviewed, evidenced and approved."
         actions={
           <>
-            {canApprove ? <Link href="/compliance/approvals/" className="btn">Approvals</Link> : null}
             {canCreate ? <Link href="/compliance/new/" className="btn primary">＋ Add requirement</Link> : null}
           </>
         }
@@ -89,6 +99,12 @@ function RegisterView() {
             { key: 'status', label: 'statuses', options: COMPLIANCE_STATUS_OPTIONS },
             { key: 'riskLevel', label: 'risk levels', options: RISK_LEVEL_OPTIONS },
             { key: 'categoryId', label: 'categories', options: categories.map((category) => ({ value: category.id, label: category.name })) },
+            { key: 'cqcDomain', label: 'CQC domains', options: CQC_DOMAIN_OPTIONS },
+            { key: 'frameworkId', label: 'assessment frameworks', options: catalogue.frameworks.map((item) => ({ value: item.id, label: item.name })) },
+            { key: 'qualityStatementId', label: 'quality statements', options: catalogue.statements.map((item) => ({ value: item.id, label: `${item.reference} · ${item.title}` })) },
+            { key: 'kloeId', label: 'KLOEs', options: catalogue.kloes.map((item) => ({ value: item.id, label: `${item.reference} · ${item.question}` })) },
+            { key: 'regulationId', label: 'regulations', options: catalogue.regulations.map((item) => ({ value: item.id, label: `${item.reference} · ${item.title}` })) },
+            { key: 'indicativeRating', label: 'indicative ratings', options: CQC_RATING_OPTIONS },
           ]}
         >
           {flags.map((flag) => <button key={flag} type="button" className="btn small" onClick={() => setFilters({ ...filters, overdue: '', awaitingApproval: '' })}>{flag} ✕</button>)}
@@ -102,7 +118,10 @@ function RegisterView() {
           emptyTitle="No requirements match"
           emptyHint={canCreate ? 'Add your first requirement to start building the register.' : 'Try a different filter.'}
           columns={[
-            { key: 'title', header: 'Requirement', render: (row) => <><div className="cell-title">{row.title}</div><div className="cell-sub">{row.reference} · {row.categoryName}</div></> },
+            { key: 'title', header: 'Requirement', render: (row) => <><div className="cell-title">{row.title}</div><div className="cell-sub">{row.reference}</div></> },
+            { key: 'category', header: 'Category', render: (row) => row.categoryName },
+            { key: 'regulation', header: 'Regulation / framework', render: (row) => row.regulationReference ?? <span className="muted">—</span> },
+            { key: 'cqc', header: 'Related CQC domain', render: (row) => <CqcDomainBadges domains={row.cqcDomains} /> },
             { key: 'home', header: 'Care home', render: (row) => row.careHomeName },
             { key: 'owner', header: 'Owner', render: (row) => row.ownerName ?? <span className="muted">Not assigned</span> },
             { key: 'risk', header: 'Risk', render: (row) => <StatusFrom map={RISK_LEVEL_TONES} value={row.riskLevel} /> },

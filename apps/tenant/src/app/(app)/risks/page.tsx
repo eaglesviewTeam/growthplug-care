@@ -4,19 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { RiskHeatMap as RiskHeatMapData, RiskScoringModelView, RiskStats } from '@growthplug-care/shared-types';
-import {
-  DataTable,
-  KpiCard,
-  ListToolbar,
-  PageHeader,
-  Paginator,
-  RISK_LEVEL_TONES,
-  SelectField,
-  StatusFrom,
-  describeDue,
-  formatDate,
-  usePaginatedList,
-} from '@growthplug-care/shared-ui';
+import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, SelectField, StatusFrom, describeDue, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { RiskFormPanel } from '../../../components/risks/RiskFormPanel';
 import { RiskHeatMap } from '../../../components/risks/RiskHeatMap';
 import { RISK_BAND_OPTIONS, RISK_BASIS_OPTIONS, RISK_CATEGORY_OPTIONS, RISK_STATUS_OPTIONS, RISK_STATUS_TONES } from '../../../constants/risks';
@@ -80,10 +68,10 @@ function RisksView() {
       ) : null}
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search risks…" filters={[{ key: 'status', label: 'statuses', options: RISK_STATUS_OPTIONS }, { key: 'band', label: 'levels', options: RISK_BAND_OPTIONS }, { key: 'category', label: 'categories', options: RISK_CATEGORY_OPTIONS }]}>
-          <select aria-label="Whose risks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="Whose risks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
             <option value="">All risks I can see</option>
             <option value="true">Only mine</option>
-          </select>
+          </Select>
           <button type="button" className="btn small" aria-pressed={showMap} onClick={() => { setShowMap(!showMap); setCell(null); }}>{showMap ? 'Hide heat map' : 'Show heat map'}</button>
           {filters['reviewOverdue'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, reviewOverdue: '' })}>Overdue reviews only ✕</button> : null}
         </ListToolbar>

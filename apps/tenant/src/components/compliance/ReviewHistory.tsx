@@ -23,6 +23,9 @@ export function ReviewHistory({ reviews, onRaiseAction }: { reviews: ComplianceR
             <span className="cell-sub">by {review.reviewerName}{review.reviewPeriod ? ` · ${review.reviewPeriod}` : ''}</span>
           </div>
           {review.comments ? <div>{review.comments}</div> : null}
+          {review.identifiedIssues ? <div className="small-text"><span className="muted">Identified issues: </span>{review.identifiedIssues}</div> : null}
+          {review.recommendedActions ? <div className="small-text"><span className="muted">Recommended actions: </span>{review.recommendedActions}</div> : null}
+          {review.nextReviewDate ? <div className="cell-sub">Next review proposed for {formatDate(review.nextReviewDate)}</div> : null}
           {review.approvedByName ? (
             <div className="cell-sub">
               {review.approvalStatus === 'APPROVED' ? 'Approved' : 'Returned'} by {review.approvedByName} on {formatDate(review.approvedAt)}

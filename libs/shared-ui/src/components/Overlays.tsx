@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { ConfirmDialogProps, SideSliderProps } from '../interfaces/ui.interface';
+import type { ConfirmDialogProps, ModalDialogProps, SideSliderProps } from '../interfaces/ui.interface';
 
 /** Closes on Escape and returns focus to where it came from. */
 function useDismiss(open: boolean, onClose: () => void) {
@@ -33,6 +33,24 @@ export function SideSlider({ title, open, onClose, children, footer }: SideSlide
         </header>
         <div className="body">{children}</div>
         {footer ? <footer>{footer}</footer> : null}
+      </section>
+    </div>
+  );
+}
+
+/** A centred popup for a short form. Closes on Escape, on a click outside, or on the close button. */
+export function ModalDialog({ open, title, onClose, children, footer }: ModalDialogProps) {
+  useDismiss(open, onClose);
+  if (!open) return null;
+  return (
+    <div className="overlay center" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="dialog form-dialog" role="dialog" aria-modal="true" aria-label={title}>
+        <header className="form-dialog-head">
+          <h2 style={{ margin: 0 }}>{title}</h2>
+          <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+        <div className="form-dialog-body">{children}</div>
+        {footer ? <footer className="form-dialog-foot">{footer}</footer> : null}
       </section>
     </div>
   );

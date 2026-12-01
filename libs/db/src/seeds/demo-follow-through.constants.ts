@@ -42,24 +42,24 @@ export const DEMO_PENDING_REVIEWS = [
 ];
 
 /** Notifications per demo user key. `read: false` leaves it unread. */
-export const DEMO_NOTIFICATIONS: Array<{ user: string; type: string; title: string; body: string; link: string; hoursAgo: number; read: boolean }> = [
-  { user: 'sarah', type: 'insight.critical', title: 'Elm Grove: incident rate rising', body: 'Falls at Elm Grove have doubled against the three-month average.', link: '/insights/', hoursAgo: 3, read: false },
-  { user: 'sarah', type: 'business.overspend', title: 'Agency staffing over budget', body: 'Mill Lane Care is 18% over its agency staffing budget this month.', link: '/business/?tab=overview', hoursAgo: 20, read: false },
+export const DEMO_NOTIFICATIONS: Array<{ user: string; type: string; title: string; body: string; link: string; hoursAgo: number; read: boolean; /** Home code when the notification is about one care home. */ home?: string }> = [
+  { user: 'sarah', type: 'insight.critical', title: 'Elm Grove: incident rate rising', home: 'ELM', body: 'Falls at Elm Grove have doubled against the three-month average.', link: '/insights/', hoursAgo: 3, read: false },
+  { user: 'sarah', type: 'business.overspend', title: 'Agency staffing over budget', home: 'MIL', body: 'Mill Lane Care is 18% over its agency staffing budget this month.', link: '/business/?tab=overview', hoursAgo: 20, read: false },
   { user: 'sarah', type: 'compliance.approval.requested', title: '3 reviews awaiting approval', body: 'Compliance reviews from Elm Grove, Oakfield House and Mill Lane Care need a decision.', link: '/compliance/approvals/', hoursAgo: 30, read: true },
-  { user: 'compliance', type: 'compliance.approval.requested', title: 'Review submitted for approval', body: 'Tom Reeves submitted a fire safety review for Elm Grove.', link: '/compliance/approvals/', hoursAgo: 2, read: false },
-  { user: 'compliance', type: 'audit.review.requested', title: 'Audit ready for review', body: 'The medication audit at Elm Grove scored below the pass mark.', link: '/audits/', hoursAgo: 5, read: false },
+  { user: 'compliance', type: 'compliance.approval.requested', title: 'Review submitted for approval', home: 'ELM', body: 'Tom Reeves submitted a fire safety review for Elm Grove.', link: '/compliance/approvals/', hoursAgo: 2, read: false },
+  { user: 'compliance', type: 'audit.review.requested', title: 'Audit ready for review', home: 'ELM', body: 'The medication audit at Elm Grove scored below the pass mark.', link: '/audits/', hoursAgo: 5, read: false },
   { user: 'compliance', type: 'action.verification.requested', title: 'Action ready to verify', body: 'A corrective action has been submitted as complete.', link: '/actions/?status=SUBMITTED', hoursAgo: 26, read: true },
-  { user: 'regional', type: 'action.escalated', title: 'Overdue action escalated', body: 'An action at Willow Court is 6 days past its due date.', link: '/actions/', hoursAgo: 8, read: false },
+  { user: 'regional', type: 'action.escalated', title: 'Overdue action escalated', home: 'WIL', body: 'An action at Willow Court is 6 days past its due date.', link: '/actions/', hoursAgo: 8, read: false },
   { user: 'regional', type: 'compliance.review.due', title: 'Reviews due this week', body: 'Four compliance reviews across the South East are due in the next 7 days.', link: '/compliance/', hoursAgo: 28, read: true },
-  { user: 'oakfield', type: 'compliance.assigned', title: 'New requirement assigned', body: 'You are the owner of a new requirement for Oakfield House.', link: '/compliance/', hoursAgo: 4, read: false },
-  { user: 'oakfield', type: 'catering.check_failed', title: 'Kitchen check failed', body: 'The fridge temperature at Oakfield House was out of range this morning.', link: '/catering/kitchen-checks/', hoursAgo: 9, read: false },
-  { user: 'oakfield', type: 'document.acknowledgement', title: 'Policies to acknowledge', body: 'Staff at Oakfield House have policies waiting for acknowledgement.', link: '/documents/acknowledgements/', hoursAgo: 50, read: true },
-  { user: 'willow', type: 'action.assigned', title: 'Action assigned to you', body: 'You own a new corrective action at Willow Court.', link: '/actions/', hoursAgo: 6, read: false },
-  { user: 'willow', type: 'workforce.training_expiring', title: 'Training expiring', body: 'Three staff at Willow Court have training that expires this month.', link: '/workforce/', hoursAgo: 40, read: true },
-  { user: 'elm', type: 'audit.returned', title: 'Audit findings to address', body: 'The medication audit raised two findings at Elm Grove.', link: '/audits/', hoursAgo: 3, read: false },
-  { user: 'elm', type: 'complaint.assigned', title: 'Complaint assigned', body: 'A family complaint at Elm Grove has been assigned to you.', link: '/complaints/', hoursAgo: 22, read: false },
-  { user: 'auditor', type: 'audit.assigned', title: 'Audit scheduled', body: 'You are booked to audit Willow Court next week.', link: '/audits/', hoursAgo: 12, read: false },
-  { user: 'priya', type: 'task.assigned', title: 'Tasks for today', body: 'You have tasks due at Oakfield House.', link: '/my-tasks/', hoursAgo: 1, read: false },
+  { user: 'oakfield', type: 'compliance.assigned', title: 'New requirement assigned', home: 'OAK', body: 'You are the owner of a new requirement for Oakfield House.', link: '/compliance/', hoursAgo: 4, read: false },
+  { user: 'oakfield', type: 'catering.check_failed', title: 'Kitchen check failed', home: 'OAK', body: 'The fridge temperature at Oakfield House was out of range this morning.', link: '/catering/kitchen-checks/', hoursAgo: 9, read: false },
+  { user: 'oakfield', type: 'document.acknowledgement', title: 'Policies to acknowledge', home: 'OAK', body: 'Staff at Oakfield House have policies waiting for acknowledgement.', link: '/documents/acknowledgements/', hoursAgo: 50, read: true },
+  { user: 'willow', type: 'action.assigned', title: 'Action assigned to you', home: 'WIL', body: 'You own a new corrective action at Willow Court.', link: '/actions/', hoursAgo: 6, read: false },
+  { user: 'willow', type: 'workforce.training_expiring', title: 'Training expiring', home: 'WIL', body: 'Three staff at Willow Court have training that expires this month.', link: '/workforce/', hoursAgo: 40, read: true },
+  { user: 'elm', type: 'audit.returned', title: 'Audit findings to address', home: 'ELM', body: 'The medication audit raised two findings at Elm Grove.', link: '/audits/', hoursAgo: 3, read: false },
+  { user: 'elm', type: 'complaint.assigned', title: 'Complaint assigned', home: 'ELM', body: 'A family complaint at Elm Grove has been assigned to you.', link: '/complaints/', hoursAgo: 22, read: false },
+  { user: 'auditor', type: 'audit.assigned', title: 'Audit scheduled', home: 'WIL', body: 'You are booked to audit Willow Court next week.', link: '/audits/', hoursAgo: 12, read: false },
+  { user: 'priya', type: 'task.assigned', title: 'Tasks for today', home: 'OAK', body: 'You have tasks due at Oakfield House.', link: '/my-tasks/', hoursAgo: 1, read: false },
   { user: 'priya', type: 'workforce.training_expiring', title: 'Your training is due', body: 'Moving and handling refresher is due in 14 days.', link: '/workforce/me/', hoursAgo: 30, read: true },
 ];
 

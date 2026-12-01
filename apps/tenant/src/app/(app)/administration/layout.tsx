@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { hasPermission } from '@growthplug-care/shared-types';
@@ -21,11 +20,6 @@ export default function AdministrationLayout({ children }: { children: React.Rea
   return (
     <>
       <PageHeader title="Administration" subtitle="Set up your organisation, homes and the people who use GrowthPlug Care." />
-      <nav className="tabs" aria-label="Administration sections">
-        {tabs.map((tab) => (
-          <Link key={tab.href} href={`${tab.href}/`} className={pathname.startsWith(tab.href) ? 'on' : undefined} aria-current={pathname.startsWith(tab.href) ? 'page' : undefined}>{tab.label}</Link>
-        ))}
-      </nav>
       {children}
     </>
   );

@@ -28,6 +28,8 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import type { NavItem, NavSection } from '../interfaces/navigation.interface';
+import { ADMINISTRATION_TABS } from './administration';
+import { COMPLIANCE_MENU, GOVERNANCE_MENU } from './section-menus';
 
 /** Roadmap item pinned to the bottom of the sidebar; it shows as "Soon" until a help area exists. */
 export const NAV_HELP_ITEM: NavItem = { label: 'Help & Support', icon: LifeBuoy, module: 'home' };
@@ -47,10 +49,18 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Governance',
+    title: 'Compliance',
     icon: ShieldCheck,
+    menu: COMPLIANCE_MENU,
     items: [
       { label: 'Compliance', href: '/compliance', icon: ShieldCheck, module: 'governance', anyOf: ['compliance:view', 'compliance:submit'] },
+    ],
+  },
+  {
+    title: 'Governance',
+    icon: ClipboardCheck,
+    menu: GOVERNANCE_MENU,
+    items: [
       { label: 'Audits', href: '/audits', icon: ClipboardCheck, module: 'governance', anyOf: ['audit:view'] },
       { label: 'Incidents', href: '/incidents', icon: AlertTriangle, module: 'governance', anyOf: ['incident:view', 'incident:create'] },
       { label: 'Safeguarding', href: '/safeguarding', icon: ShieldAlert, module: 'governance', anyOf: ['safeguarding:view', 'safeguarding:create'] },
@@ -64,29 +74,30 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'People',
     icon: Users,
     items: [
-      { label: 'Residents', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
-      { label: 'Care & clinical', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
-      { label: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
-      { label: 'My training', href: '/workforce/me', icon: GraduationCap, module: 'people' },
+      { label: 'Residents', group: 'Residents & care', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
+      { label: 'Care & clinical', group: 'Residents & care', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
+      { label: 'Workforce', group: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
+      { label: 'My training', group: 'Workforce', href: '/workforce/me', icon: GraduationCap, module: 'people' },
     ],
   },
   {
     title: 'Operations',
     icon: Building2,
     items: [
-      { label: 'Assets', href: '/assets', icon: Building2, module: 'operations', anyOf: ['asset:view'] },
-      { label: 'Maintenance', href: '/maintenance', icon: Wrench, module: 'operations', anyOf: ['maintenance:view', 'maintenance:create'] },
-      { label: 'Housekeeping', href: '/housekeeping', icon: Droplets, module: 'operations', anyOf: ['housekeeping:view', 'housekeeping:create'] },
-      { label: 'Catering', href: '/catering', icon: UtensilsCrossed, module: 'operations', anyOf: ['catering:view'] },
-      { label: 'Procurement', href: '/procurement', icon: ShoppingCart, module: 'operations', anyOf: ['procurement:view', 'procurement:create'] },
-      { label: 'Continuity', href: '/continuity', icon: Siren, module: 'operations', anyOf: ['continuity:view'] },
-      { label: 'Transport', href: '/transport', icon: Truck, module: 'operations', anyOf: ['transport:view', 'transport:create'] },
-      { label: 'Finance & IT', href: '/business', icon: Landmark, module: 'business', anyOf: ['business:view'] },
+      { label: 'Assets', group: 'Premises', href: '/assets', icon: Building2, module: 'operations', anyOf: ['asset:view'] },
+      { label: 'Maintenance', group: 'Premises', href: '/maintenance', icon: Wrench, module: 'operations', anyOf: ['maintenance:view', 'maintenance:create'] },
+      { label: 'Housekeeping', group: 'Premises', href: '/housekeeping', icon: Droplets, module: 'operations', anyOf: ['housekeeping:view', 'housekeeping:create'] },
+      { label: 'Catering', group: 'Daily services', href: '/catering', icon: UtensilsCrossed, module: 'operations', anyOf: ['catering:view'] },
+      { label: 'Procurement', group: 'Daily services', href: '/procurement', icon: ShoppingCart, module: 'operations', anyOf: ['procurement:view', 'procurement:create'] },
+      { label: 'Continuity', group: 'Business & resilience', href: '/continuity', icon: Siren, module: 'operations', anyOf: ['continuity:view'] },
+      { label: 'Transport', group: 'Daily services', href: '/transport', icon: Truck, module: 'operations', anyOf: ['transport:view', 'transport:create'] },
+      { label: 'Finance & IT', group: 'Business & resilience', href: '/business', icon: Landmark, module: 'business', anyOf: ['business:view'] },
     ],
   },
   {
     title: 'Insight',
     icon: BarChart3,
+    expandable: true,
     items: [
       { label: 'Reports', href: '/reports', icon: BarChart3, module: 'reports', anyOf: ['report:view'] },
       { label: 'Insights', href: '/insights', icon: Lightbulb, module: 'ai', anyOf: ['insight:view'] },
@@ -99,8 +110,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Settings',
     icon: Settings,
-    items: [
-      { label: 'Administration', href: '/administration', icon: Settings, module: 'administration', anyOf: ['organisation:view', 'careHome:view', 'user:view', 'role:view', 'department:view'] },
-    ],
+    expandable: true,
+    items: ADMINISTRATION_TABS.map((tab) => ({ label: tab.label, href: tab.href, icon: tab.icon, module: 'administration' as const, anyOf: tab.anyOf })),
   },
 ];

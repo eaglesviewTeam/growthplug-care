@@ -5,6 +5,7 @@ import { CurrentOrganisation, CurrentUser } from '../common/decorators/current-u
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { AddCommentDto } from '../tasks/dto/task.dto';
 import { COMPLIANCE_ASSIGNMENT_ENTITY } from './constants/compliance.constants';
+import { ApprovalsQueueService } from './approvals-queue.service';
 import { ComplianceRegisterService } from './compliance-register.service';
 import { ComplianceRequirementsService } from './compliance-requirements.service';
 import { ComplianceReviewsService } from './compliance-reviews.service';
@@ -28,6 +29,7 @@ export class ComplianceController {
     private readonly register: ComplianceRegisterService,
     private readonly requirements: ComplianceRequirementsService,
     private readonly reviews: ComplianceReviewsService,
+    private readonly approvals: ApprovalsQueueService,
     private readonly activity: ActivityService,
   ) {}
 
@@ -140,7 +142,7 @@ export class ComplianceController {
   @Get('reviews')
   @RequirePermission('compliance', 'approve')
   queue(@CurrentUser() user: RequestUser, @Query() query: ReviewQueueQueryDto) {
-    return this.reviews.queue(user, query);
+    return this.approvals.queue(user, query);
   }
 
   @Post('reviews/:id/approve')

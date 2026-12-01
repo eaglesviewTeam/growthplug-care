@@ -5,6 +5,9 @@ import type { ListQuery, Paginated, PaginationMeta } from '@growthplug-care/shar
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/** A filter a screen can bump to force a reload. It only drives the hook and is never sent to the API, which rejects unknown fields. */
+const RELOAD_KEY = 'reloadKey';
+
 export interface PaginatedList<T> {
   rows: T[];
   meta: PaginationMeta | null;
@@ -42,7 +45,9 @@ export function usePaginatedList<T>(fetcher: (query: ListQuery) => Promise<Pagin
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const result = await fetcherRef.current({ ...JSON.parse(filterKey), page });
+        const query: Record<string, string> = JSON.parse(filterKey);
+        delete query[RELOAD_KEY];
+        const result = await fetcherRef.current({ ...query, page });
         if (request !== latest.current) return;
         setRows(result.data);
         setMeta(result.meta);

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { TransportBookingSummary } from '@growthplug-care/shared-types';
-import { CheckboxField, Paginator, StatusFrom, usePaginatedList } from '@growthplug-care/shared-ui';
+import { CheckboxField, Paginator, Select, StatusFrom, TextField, usePaginatedList } from '@growthplug-care/shared-ui';
 import { BOOKING_STATUS_OPTIONS, BOOKING_STATUS_TONES } from '../../constants/transport';
 import { services } from '../../lib/api';
 import { useCareHomeStore } from '../../store/care-home.store';
@@ -18,6 +18,10 @@ function mondayOf(date: Date): Date {
   return start;
 }
 
+/** "5 Dec 2026", "5 Dec 2026 to 12 Dec 2026", or "Up to 12 Dec 2026" for a range with one end open. */
+const dayText = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const rangeText = (from: string, to: string) => (from && to ? `${dayText(from)} to ${dayText(to)}` : from ? `From ${dayText(from)}` : `Up to ${dayText(to)}`);
+
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayHeading = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -25,10 +29,15 @@ const dayHeading = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateStri
 export function BookingsTab({ reloadKey }: { reloadKey: number }) {
   const router = useRouter();
   const careHomeContext = useCareHomeStore((state) => state.careHomeId);
+  const homes = useCareHomeStore((state) => state.homes);
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [status, setStatus] = useState('');
   const [mine, setMine] = useState(false);
   const [everyOpen, setEveryOpen] = useState(false);
+  // A date range the person picks themselves. When either date is set it replaces the week.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const customDates = !!(from || to);
   const weekEnd = new Date(weekStart.getTime() + 6 * DAY);
   const filters = useMemo(
     () => ({
@@ -36,10 +45,10 @@ export function BookingsTab({ reloadKey }: { reloadKey: number }) {
       status,
       mine: mine ? 'true' : '',
       limit: '100',
-      ...(everyOpen ? { open: 'true' } : { startDate: dateKey(weekStart), endDate: dateKey(weekEnd) }),
+      ...(everyOpen ? { open: 'true' } : customDates ? { startDate: from, endDate: to } : { startDate: dateKey(weekStart), endDate: dateKey(weekEnd) }),
       reloadKey: String(reloadKey),
     }),
-    [careHomeContext, status, mine, everyOpen, weekStart, weekEnd, reloadKey],
+    [careHomeContext, status, mine, everyOpen, customDates, from, to, weekStart, weekEnd, reloadKey],
   );
   const list = usePaginatedList<TransportBookingSummary>((query) => services.transport.bookings(query), filters);
 
@@ -52,13 +61,15 @@ export function BookingsTab({ reloadKey }: { reloadKey: number }) {
     return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
   }, [list.rows]);
 
+  const homeName = careHomeContext ? homes.find((home) => home.id === careHomeContext)?.name : '';
+  const noTripsText = `No trips ${everyOpen ? 'to show' : customDates ? 'in these dates' : 'this week'}${homeName ? ` at ${homeName}` : ''}`;
   const shift = (weeks: number) => setWeekStart(new Date(weekStart.getTime() + weeks * 7 * DAY));
 
   return (
     <div className="stack">
       <div className="card">
         <div className="row between">
-          {everyOpen ? <strong>Every request and trip still to happen</strong> : (
+          {everyOpen ? <strong>Every request and trip still to happen</strong> : customDates ? <strong>{rangeText(from, to)}</strong> : (
             <div className="row">
               <button type="button" className="btn" onClick={() => shift(-1)} aria-label="Previous week">← Earlier</button>
               <strong>{weekStart.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} to {weekEnd.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
@@ -67,18 +78,25 @@ export function BookingsTab({ reloadKey }: { reloadKey: number }) {
             </div>
           )}
           <div className="row">
-            <select aria-label="Show trips that are" value={status} onChange={(event) => setStatus(event.target.value)} style={{ width: 'auto' }}>
+            <Select aria-label="Show trips that are" value={status} onChange={(event) => setStatus(event.target.value)} style={{ width: 'auto' }}>
               <option value="">Every state</option>
               {BOOKING_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
+            </Select>
             <CheckboxField label="Only mine" checked={mine} onChange={setMine} />
             <CheckboxField label="Every open request" checked={everyOpen} onChange={setEveryOpen} />
           </div>
         </div>
+        {everyOpen ? null : (
+          <div className="row" style={{ alignItems: 'flex-end', marginTop: '.8rem' }}>
+            <div style={{ minWidth: 170 }}><TextField label="From" type="date" value={from} onChange={setFrom} hint={from && to && from > to ? 'The start is after the end.' : undefined} /></div>
+            <div style={{ minWidth: 170 }}><TextField label="To" type="date" value={to} onChange={setTo} /></div>
+            {customDates ? <button type="button" className="btn ghost" style={{ marginBottom: '.9rem' }} onClick={() => { setFrom(''); setTo(''); }}>Back to the week</button> : null}
+          </div>
+        )}
       </div>
       {list.error ? <div className="alert r" role="alert">{list.error}</div> : null}
       {list.loading && !list.rows.length ? <div className="skeleton" style={{ height: 160 }} aria-busy="true" /> : null}
-      {!list.loading && !days.length ? <div className="card empty"><strong>No trips {everyOpen ? 'to show' : 'this week'}</strong><p>Use “Request a trip” to book transport.</p></div> : null}
+      {!list.loading && !days.length ? <div className="card empty"><strong>{noTripsText}</strong><p>Use “Request a trip” to book transport.</p></div> : null}
       {days.map(([key, bookings]) => (
         <section key={key} aria-label={dayHeading(key)}>
           <h3 style={{ margin: '0 0 .5rem' }}>{dayHeading(key)}</h3>

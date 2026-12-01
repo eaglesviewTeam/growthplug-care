@@ -3,9 +3,10 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
 import { PrismaService } from '@growthplug-care/db';
-import { VERIFICATION_STATUSES, hasPermission, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { CQC_DOMAINS, VERIFICATION_STATUSES, hasPermission, type EvidenceView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { evidenceVisibilityFilter, canReadEvidenceFor, RESTRICTED_EVIDENCE_TYPE } from './helpers/restricted-evidence.helper';
+import { ComplianceTrailService } from '../activity/compliance-trail.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
@@ -28,6 +29,7 @@ export class EvidenceService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly trail: ComplianceTrailService,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Optional() private readonly events?: EventEmitter2,
   ) {}
@@ -53,6 +55,8 @@ export class EvidenceService {
         storageKey: key,
         linkedEntityType: dto.linkedEntityType,
         linkedEntityId: dto.linkedEntityId,
+        source: dto.source ?? 'Upload',
+        domains: (dto.domains ? dto.domains.split(',').map((entry) => entry.trim()).filter((entry) => CQC_DOMAINS.includes(entry as never)) : []) as never,
         uploadedById: user.id,
         evidenceDate: dto.evidenceDate ? new Date(dto.evidenceDate) : null,
         validFrom: dto.validFrom ? new Date(dto.validFrom) : null,
@@ -61,6 +65,7 @@ export class EvidenceService {
       },
     });
     await this.audit.record(user, { action: 'evidence.uploaded', entityType: 'Evidence', entityId: row.id, careHomeId });
+    await this.trail.forEvidence(user, row.linkedEntityType, row.linkedEntityId, `Evidence added: ${row.title}`);
     // Listeners run outside this request (async), so a failure there can never fail the upload.
     this.events?.emit('evidence.uploaded', { evidenceId: row.id, organisationId: row.organisationId });
     return this.toView(row, new Map([[user.id, user.name]]));
@@ -118,6 +123,7 @@ export class EvidenceService {
     this.access.assertHome(user, 'evidence:archive', row.careHomeId);
     await this.prisma.evidence.delete({ where: { id }, data: { deletedBy: CreatorHelper.resolve(user) } } as never);
     await this.audit.record(user, { action: 'evidence.archived', entityType: 'Evidence', entityId: id, careHomeId: row.careHomeId });
+    await this.trail.forEvidence(user, row.linkedEntityType, row.linkedEntityId, `Evidence removed: ${row.title}`);
   }
 
   /** Opening or adding a safeguarding file is written to that case's own access history. */
@@ -131,7 +137,7 @@ export class EvidenceService {
   }
 
   /** Evidence not tied to a home needs organisation-wide view rights. */
-  private visibleHomes(user: RequestUser) {
+  visibleHomes(user: RequestUser) {
     const scope = this.access.scope(user, 'evidence:view');
     if (scope.all) return {};
     return { careHomeId: { in: scope.homeIds } };

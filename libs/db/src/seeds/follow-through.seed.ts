@@ -89,6 +89,7 @@ export async function seedFollowThrough(prisma: PrismaClient, context: FollowThr
       const createdAt = new Date(Date.now() - notification.hoursAgo * HOUR);
       return {
         organisationId, userId: users.get(notification.user) as string, type: notification.type, title: notification.title, body: notification.body, link: notification.link,
+        careHomeId: notification.home ? homes.get(notification.home) ?? null : null,
         createdAt, readAt: notification.read ? new Date(createdAt.getTime() + HOUR) : null,
       };
     }),

@@ -9,6 +9,7 @@ export * from './components/StatusBadge';
 export * from './components/KpiCard';
 export * from './components/ScoreRing';
 export * from './components/Fields';
+export * from './components/SelectMenu';
 export * from './components/Overlays';
 export * from './components/DataTable';
 export * from './components/ListControls';

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IncidentCategoryView } from '@growthplug-care/shared-types';
 import { StatusBadge, TextField, toast } from '@growthplug-care/shared-ui';
+import { AddCategoryDialog } from '../AddCategoryDialog';
 import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
 
@@ -10,7 +11,7 @@ import { messageOf } from '../../lib/validation';
 export function IncidentCategorySettings() {
   const [categories, setCategories] = useState<IncidentCategoryView[]>([]);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState('');
   const [editName, setEditName] = useState('');
 
@@ -32,7 +33,10 @@ export function IncidentCategorySettings() {
 
   return (
     <div className="card">
-      <h3>Incident categories</h3>
+      <div className="row between">
+        <h3 style={{ margin: 0 }}>Incident categories</h3>
+        <button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add category</button>
+      </div>
       <p className="muted small-text">What people choose from when they report. Switch one off to hide it from new reports; old reports keep their label.</p>
       {loading ? <div className="skeleton" style={{ height: 80 }} /> : (
         <ul className="timeline">
@@ -60,10 +64,13 @@ export function IncidentCategorySettings() {
           ))}
         </ul>
       )}
-      <div className="row" style={{ alignItems: 'flex-end' }}>
-        <div className="grow"><TextField label="New category" value={name} onChange={setName} maxLength={80} placeholder="e.g. Choking" /></div>
-        <button type="button" className="btn primary" disabled={name.trim().length < 2} onClick={() => run(async () => { await services.incidents.createCategory({ name }); setName(''); }, 'Category added.')}>Add</button>
-      </div>
+      <AddCategoryDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add an incident category"
+        placeholder="e.g. Choking"
+        onSave={async (name) => { await services.incidents.createCategory({ name }); toast('Category added.'); load(); }}
+      />
     </div>
   );
 }

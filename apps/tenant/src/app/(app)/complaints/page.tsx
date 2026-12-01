@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { ComplaintSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { LogComplaintPanel } from '../../../components/complaints/LogComplaintPanel';
 import { COMPLAINT_CATEGORY_OPTIONS, COMPLAINT_DEADLINE_OPTIONS, COMPLAINT_STATUS_OPTIONS, COMPLAINT_STATUS_TONES, DEADLINE_STATE_TONES } from '../../../constants/complaints';
 import { services } from '../../../lib/api';
@@ -49,10 +49,10 @@ function ComplaintsView() {
               { key: 'deadlineState', label: 'deadlines', options: COMPLAINT_DEADLINE_OPTIONS },
             ]}
           >
-            <select aria-label="Whose complaints" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+            <Select aria-label="Whose complaints" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
               <option value="">All complaints I can see</option>
               <option value="true">Only mine to handle</option>
-            </select>
+            </Select>
             {filters['unacknowledged'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, unacknowledged: '' })}>Not acknowledged ✕</button> : null}
             {filters['reopened'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, reopened: '' })}>Reopened ✕</button> : null}
           </ListToolbar>

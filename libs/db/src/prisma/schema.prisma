@@ -160,6 +160,16 @@ enum ComplianceFrequency {
   @@map("compliance_frequency")
 }
 
+enum CqcDomain {
+  SAFE
+  EFFECTIVE
+  CARING
+  RESPONSIVE
+  WELL_LED
+
+  @@map("cqc_domain")
+}
+
 enum ComplianceSource {
   CQC
   LEGISLATION
@@ -253,6 +263,9 @@ enum CorrectiveActionSource {
   RISK
   COMPLAINT
   MANUAL
+  CQC_ASSESSMENT
+  INSPECTION
+  REGULATORY_BREACH
 
   @@map("corrective_action_source")
 }
@@ -817,6 +830,10 @@ model Organisation {
   roles                  Role[]
   complianceCategories   ComplianceCategory[]
   complianceRequirements ComplianceRequirement[]
+  assessmentFrameworks   AssessmentFramework[]
+  qualityStatements      QualityStatement[]
+  kloes                  Kloe[]
+  regulations            Regulation[]
   auditTemplates         AuditTemplate[]
   correctiveActions      CorrectiveAction[]
 
@@ -1192,12 +1209,15 @@ model Notification {
   title          String
   body           String?
   link           String?
+  /// The care home the notification is about, when it is about one. Empty means it concerns everyone.
+  careHomeId     String?   @map("care_home_id")
   readAt         DateTime? @map("read_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId, readAt])
+  @@index([userId, careHomeId, readAt])
   @@map("notifications")
 }
 
@@ -1228,6 +1248,14 @@ model Evidence {
   createdBy          Json?              @map("created_by")
   updatedBy          Json?              @map("updated_by")
   deletedBy          Json?              @map("deleted_by")
+
+  /// Where it came from: Upload, Policies, Audits, Training and so on.
+  source     String?
+  /// Set when the evidence is a record in another part of the app rather than an uploaded file.
+  recordType String?        @map("record_type")
+  recordId   String?        @map("record_id")
+  domains    CqcDomain[]    @default([])
+  links      EvidenceLink[]
 
   @@index([organisationId, linkedEntityType, linkedEntityId])
   @@map("evidence")
@@ -1273,6 +1301,8 @@ model ComplianceRequirement {
   effectiveDate           DateTime            @map("effective_date")
   evidenceRequired        String?             @map("evidence_required")
   riskLevel               RiskLevel           @default(MEDIUM) @map("risk_level")
+  /// CQC key questions this requirement contributes to. Optional: one record can map to several, and general requirements need none.
+  cqcDomains              CqcDomain[]         @default([]) @map("cqc_domains")
   notes                   String?
   isActive                Boolean             @default(true) @map("is_active")
   createdAt               DateTime            @default(now()) @map("created_at")
@@ -1282,9 +1312,13 @@ model ComplianceRequirement {
   updatedBy               Json?               @map("updated_by")
   deletedBy               Json?               @map("deleted_by")
 
-  organisation Organisation           @relation(fields: [organisationId], references: [id])
-  category     ComplianceCategory     @relation(fields: [categoryId], references: [id])
-  assignments  ComplianceAssignment[]
+  organisation      Organisation           @relation(fields: [organisationId], references: [id])
+  category          ComplianceCategory     @relation(fields: [categoryId], references: [id])
+  assignments       ComplianceAssignment[]
+  /// Structured CQC mapping. All optional: general requirements have none.
+  qualityStatements QualityStatement[]
+  kloes             Kloe[]
+  regulations       Regulation[]
 
   @@unique([organisationId, reference])
   @@index([organisationId, categoryId])
@@ -1335,6 +1369,11 @@ model ComplianceReview {
   comments            String?
   riskAssessment      RiskLevel?       @map("risk_assessment")
   outcome             String?
+  /// The gaps the reviewer found, and what they recommend to close them.
+  identifiedIssues    String?          @map("identified_issues")
+  recommendedActions  String?          @map("recommended_actions")
+  /// The next review date the reviewer proposes. Left empty, it is worked out from the review frequency.
+  nextReviewDate      DateTime?        @map("next_review_date")
   approvalStatus      ApprovalStatus   @default(PENDING) @map("approval_status")
   approvedById        String?          @map("approved_by_id")
   approvedAt          DateTime?        @map("approved_at")
@@ -1536,6 +1575,7 @@ model CorrectiveAction {
   raisedAt                 DateTime               @default(now()) @map("raised_at")
   dueDate                  DateTime               @map("due_date")
   actionPlan               String?                @map("action_plan")
+  rootCause                String?                @map("root_cause")
   verificationRequirements String?                @map("verification_requirements")
   progress                 Int                    @default(0)
   status                   CorrectiveActionStatus @default(OPEN)
@@ -3369,4 +3409,313 @@ model ImprovementPlan {
   @@unique([organisationId, reference])
   @@index([organisationId, status])
   @@map("improvement_plans")
+}
+
+/// A set of assessment standards a requirement can be mapped to, such as the CQC single assessment framework.
+/// The organisation enters its own frameworks, so nothing here is assumed to be the official wording.
+model AssessmentFramework {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  name           String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  /// True while the wording is demo content that nobody has reviewed; the pages say so until an administrator confirms it.
+  isSample       Boolean  @default(false) @map("is_sample")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      Json?    @map("created_by")
+  updatedBy      Json?    @map("updated_by")
+
+  organisation      Organisation       @relation(fields: [organisationId], references: [id])
+  qualityStatements QualityStatement[]
+  kloes             Kloe[]
+
+  @@unique([organisationId, name])
+  @@map("assessment_frameworks")
+}
+
+/// A "we statement" under one CQC key question (domain).
+model QualityStatement {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  frameworkId    String    @map("framework_id")
+  domain         CqcDomain
+  reference      String
+  title          String
+  description    String?
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  framework    AssessmentFramework     @relation(fields: [frameworkId], references: [id])
+  requirements ComplianceRequirement[]
+
+  /// The questions an assessor answers, as a list of text.
+  assessmentQuestions  Json                @default("[]") @map("assessment_questions")
+  expectedOutcomes     String?             @map("expected_outcomes")
+  evidenceRequirements String?             @map("evidence_requirements")
+  /// Goes up whenever the wording changes. Completed assessments keep the version they were done against.
+  version              Int                 @default(1)
+  status               FrameworkItemStatus @default(PUBLISHED)
+
+  regulations Regulation[] @relation("StatementRegulations")
+
+  @@unique([frameworkId, reference])
+  @@index([organisationId, domain])
+  @@map("quality_statements")
+}
+
+/// A key line of enquiry under one CQC key question (domain).
+model Kloe {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  frameworkId    String    @map("framework_id")
+  domain         CqcDomain
+  reference      String
+  question       String
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  framework    AssessmentFramework     @relation(fields: [frameworkId], references: [id])
+  requirements ComplianceRequirement[]
+
+  description          String?
+  /// The questions an assessor answers, as a list of text.
+  assessmentQuestions  Json                @default("[]") @map("assessment_questions")
+  expectedOutcomes     String?             @map("expected_outcomes")
+  evidenceRequirements String?             @map("evidence_requirements")
+  /// Goes up whenever the wording changes. Completed assessments keep the version they were done against.
+  version              Int                 @default(1)
+  status               FrameworkItemStatus @default(PUBLISHED)
+
+  regulations Regulation[] @relation("KloeRegulations")
+
+  @@unique([frameworkId, reference])
+  @@index([organisationId, domain])
+  @@map("kloes")
+}
+
+/// A regulation a requirement is written against, such as "Regulation 12".
+model Regulation {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  reference      String
+  title          String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  /// True while the wording is demo content that nobody has reviewed. Editing the regulation clears it.
+  isSample       Boolean  @default(false) @map("is_sample")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      Json?    @map("created_by")
+  updatedBy      Json?    @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  requirements ComplianceRequirement[]
+
+  domains          CqcDomain[]         @default([])
+  expectedEvidence String?             @map("expected_evidence")
+  /// Goes up whenever the regulation is edited; each earlier version is kept in `versions`.
+  version          Int                 @default(1)
+  versions         RegulationVersion[]
+  statementLinks   QualityStatement[]  @relation("StatementRegulations")
+  kloeLinks        Kloe[]              @relation("KloeRegulations")
+
+  @@unique([organisationId, reference])
+  @@map("regulations")
+}
+
+enum FrameworkItemStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("framework_item_status")
+}
+
+enum CqcRatingLevel {
+  OUTSTANDING
+  GOOD
+  REQUIRES_IMPROVEMENT
+  INADEQUATE
+
+  @@map("cqc_rating_level")
+}
+
+enum CqcAssessmentStatus {
+  DRAFT
+  IN_PROGRESS
+  PENDING_REVIEW
+  APPROVED
+  RETURNED
+
+  @@map("cqc_assessment_status")
+}
+
+enum CqcAssessmentType {
+  INITIAL
+  PERIODIC
+  FOLLOW_UP
+
+  @@map("cqc_assessment_type")
+}
+
+enum CqcFrameworkKind {
+  QUALITY_STATEMENTS
+  KLOES
+
+  @@map("cqc_framework_kind")
+}
+
+enum MethodologyStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+
+  @@map("methodology_status")
+}
+
+/// A snapshot of a regulation as it stood before an edit, so earlier wording can always be read.
+model RegulationVersion {
+  id            String   @id @default(uuid())
+  regulationId  String   @map("regulation_id")
+  version       Int
+  snapshot      Json
+  changedById   String?  @map("changed_by_id")
+  changedByName String?  @map("changed_by_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  regulation Regulation @relation(fields: [regulationId], references: [id])
+
+  @@unique([regulationId, version])
+  @@map("regulation_versions")
+}
+
+/// A quality statement or KLOE as it stood before an edit made a new version.
+model FrameworkItemVersion {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  /// QualityStatement or Kloe.
+  itemType       String   @map("item_type")
+  itemId         String   @map("item_id")
+  version        Int
+  snapshot       Json
+  changedById    String?  @map("changed_by_id")
+  changedByName  String?  @map("changed_by_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([itemType, itemId, version])
+  @@index([organisationId, itemType, itemId])
+  @@map("framework_item_versions")
+}
+
+/// One evidence record can support several requirements, statements, KLOEs, regulations, audits and actions.
+model EvidenceLink {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  evidenceId     String   @map("evidence_id")
+  /// ComplianceRequirement, QualityStatement, Kloe, Regulation, Audit or CorrectiveAction.
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  createdBy      Json?    @map("created_by")
+
+  evidence Evidence @relation(fields: [evidenceId], references: [id])
+
+  @@unique([evidenceId, entityType, entityId])
+  @@index([organisationId, entityType, entityId])
+  @@map("evidence_links")
+}
+
+/// A CQC self-assessment of one care home. Framework items are copied in when it starts, so later edits to the
+/// framework never change an assessment that has already been done.
+model CqcAssessment {
+  id               String              @id @default(uuid())
+  organisationId   String              @map("organisation_id")
+  reference        String
+  name             String
+  careHomeId       String              @map("care_home_id")
+  frameworkId      String              @map("framework_id")
+  frameworkKind    CqcFrameworkKind    @map("framework_kind")
+  /// Describes the framework items used, such as "Quality statements v1–v2" or a date, fixed at the start.
+  frameworkVersion String              @map("framework_version")
+  domains          CqcDomain[]
+  periodStart      DateTime            @map("period_start")
+  periodEnd        DateTime            @map("period_end")
+  leadId           String              @map("lead_id")
+  type             CqcAssessmentType   @default(PERIODIC)
+  status           CqcAssessmentStatus @default(DRAFT)
+  /// What the rating engine produced from the responses. Never an approved result on its own.
+  result           Json?
+  /// The result as it stood when it was approved. Only this feeds the CQC overview.
+  approvedResult   Json?               @map("approved_result")
+  overallRating    CqcRatingLevel?     @map("overall_rating")
+  submittedById    String?             @map("submitted_by_id")
+  submittedAt      DateTime?           @map("submitted_at")
+  decidedById      String?             @map("decided_by_id")
+  decidedAt        DateTime?           @map("decided_at")
+  decisionComments String?             @map("decision_comments")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  createdBy        Json?               @map("created_by")
+  updatedBy        Json?               @map("updated_by")
+
+  items CqcAssessmentItem[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("cqc_assessments")
+}
+
+model CqcAssessmentItem {
+  id                   String          @id @default(uuid())
+  assessmentId         String          @map("assessment_id")
+  /// STATEMENT or KLOE, and the id of the framework item it was copied from.
+  itemKind             String          @map("item_kind")
+  sourceId             String          @map("source_id")
+  reference            String
+  title                String
+  description          String?
+  domain               CqcDomain
+  questions            Json            @default("[]")
+  expectedOutcomes     String?         @map("expected_outcomes")
+  sourceVersion        Int             @map("source_version")
+  sortOrder            Int             @default(0) @map("sort_order")
+  rating               CqcRatingLevel?
+  insufficientEvidence Boolean         @default(false) @map("insufficient_evidence")
+  comments             String?
+  respondedById        String?         @map("responded_by_id")
+  respondedAt          DateTime?       @map("responded_at")
+
+  assessment CqcAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, domain])
+  @@map("cqc_assessment_items")
+}
+
+/// One version of the rules the rating engine follows. Exactly one version is active at a time; earlier ones are kept.
+model CqcRatingMethodology {
+  id             String            @id @default(uuid())
+  organisationId String            @map("organisation_id")
+  name           String
+  version        Int
+  status         MethodologyStatus @default(DRAFT)
+  /// Criteria, aggregation, risk, evidence and override rules.
+  rules          Json
+  notes          String?
+  activatedAt    DateTime?         @map("activated_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  createdBy      Json?             @map("created_by")
+
+  @@unique([organisationId, version])
+  @@map("cqc_rating_methodologies")
 }

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import type { CleaningCheckSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { HousekeepingStatsTiles } from '../../../components/housekeeping/HousekeepingStatsTiles';
 import { HousekeepingTabs } from '../../../components/housekeeping/HousekeepingTabs';
 import { SpotCheckPanel } from '../../../components/housekeeping/SpotCheckPanel';
@@ -37,9 +37,9 @@ function ChecksView() {
           <HousekeepingStatsTiles />
           <div className="card flush">
             <ListToolbar values={{ search }} onChange={(values) => setSearch(values['search'] ?? '')} searchPlaceholder="Search by area…">
-              <select aria-label="Which checks" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
+              <Select aria-label="Which checks" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
                 {CHECK_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              </Select>
             </ListToolbar>
             {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
             <DataTable

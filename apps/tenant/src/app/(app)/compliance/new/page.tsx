@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { ComplianceCategoryView, RegionView, UserView } from '@growthplug-care/shared-types';
 import { CheckboxField, PageHeader, SelectField, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
+import { CqcMappingFields } from '../../../../components/compliance/CqcMappingFields';
 import { APPLICABILITY_OPTIONS, FREQUENCY_OPTIONS, SOURCE_OPTIONS } from '../../../../constants/compliance';
 import { RISK_LEVEL_OPTIONS } from '../../../../constants/list-filters';
 import type { RequirementFormState } from '../../../../interfaces/compliance.interface';
 import { services } from '../../../../lib/api';
+import { useRegulations } from '../../../../lib/useRegulations';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf, rules, validateFields, type FieldErrors } from '../../../../lib/validation';
 import { useCareHomeStore } from '../../../../store/care-home.store';
@@ -27,10 +29,17 @@ export default function NewRequirementPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<RequirementFormState>({
-    title: '', categoryId: '', requirementReference: '', description: '', source: 'CQC', sourceReference: '', frequency: 'MONTHLY', riskLevel: 'MEDIUM',
+    title: '', categoryId: '', requirementReference: '', description: '', source: 'CQC', sourceReference: '', frequency: 'MONTHLY', riskLevel: 'MEDIUM', cqcDomains: [], qualityStatementIds: [], kloeIds: [], regulationIds: [],
     effectiveDate: today(), ownerId: '', evidenceRequired: '', notes: '', applicability: 'CARE_HOME', regionIds: [], careHomeIds: [],
   });
+  const { suggestions: regulationSuggestions, match: matchRegulation } = useRegulations();
   const text = (key: keyof RequirementFormState) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+
+  /** Typing a configured regulation also links it, so the structured mapping and the text agree. */
+  const changeRegulationText = (value: string) => {
+    const regulation = matchRegulation(value);
+    setForm((current) => ({ ...current, sourceReference: value, regulationIds: regulation && !current.regulationIds.includes(regulation.id) ? [...current.regulationIds, regulation.id] : current.regulationIds }));
+  };
 
   useEffect(() => {
     services.compliance.categories().then((rows) => setCategories(rows.filter((row) => row.isActive))).catch(() => undefined);
@@ -67,20 +76,32 @@ export default function NewRequirementPage() {
     <>
       <PageHeader title="Add a compliance requirement" subtitle="Say what must be met, who is responsible and how often it is checked. Review tasks are created for you." actions={<Link href="/compliance/" className="btn">Cancel</Link>} />
       <div className="card" style={{ maxWidth: 860 }}>
-        <TextField label="Requirement" value={form.title} onChange={text('title')} error={errors['title']} required placeholder="e.g. Fire safety arrangements" />
-        <div className="form-grid">
-          <SelectField label="Category" value={form.categoryId} onChange={text('categoryId')} error={errors['categoryId']} required placeholder="Choose…" options={categories.map((category) => ({ value: category.id, label: category.name }))} />
-          <TextField label="Your own reference" value={form.requirementReference} onChange={text('requirementReference')} hint="Optional" />
-          <SelectField label="Where it comes from" value={form.source} onChange={text('source')} options={SOURCE_OPTIONS} />
-          <TextField label="Regulation or standard" value={form.sourceReference} onChange={text('sourceReference')} placeholder="e.g. Regulation 12" />
-          <SelectField label="How often is it reviewed?" value={form.frequency} onChange={text('frequency')} options={FREQUENCY_OPTIONS} />
-          <SelectField label="Risk level" value={form.riskLevel} onChange={text('riskLevel')} options={RISK_LEVEL_OPTIONS} />
-          <TextField label="Applies from" type="date" value={form.effectiveDate} onChange={text('effectiveDate')} error={errors['effectiveDate']} required />
-          {people.length ? <SelectField label="Responsible person" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose later" hint="Each home can have its own owner afterwards." options={people.map((person) => ({ value: person.id, label: person.displayName }))} /> : null}
-        </div>
-        <TextAreaField label="What must be met?" value={form.description} onChange={text('description')} />
-        <TextAreaField label="Evidence expected" value={form.evidenceRequired} onChange={text('evidenceRequired')} hint="If you fill this in, a review cannot be marked compliant without evidence attached." rows={3} />
-        <TextAreaField label="Notes" value={form.notes} onChange={text('notes')} rows={2} />
+        <section className="form-section" aria-labelledby="section-details">
+          <h3 id="section-details">Requirement details</h3>
+          <TextField label="Requirement" value={form.title} onChange={text('title')} error={errors['title']} required placeholder="e.g. Fire safety arrangements" />
+          <div className="form-grid">
+            <SelectField label="Category" value={form.categoryId} onChange={text('categoryId')} error={errors['categoryId']} required placeholder="Choose…" options={categories.map((category) => ({ value: category.id, label: category.name }))} />
+            <TextField label="Your own reference" value={form.requirementReference} onChange={text('requirementReference')} hint="Optional" />
+            <SelectField label="Where it comes from" value={form.source} onChange={text('source')} options={SOURCE_OPTIONS} />
+            <TextField label="Regulation or standard" value={form.sourceReference} onChange={changeRegulationText} suggestions={regulationSuggestions} placeholder="e.g. Regulation 12" hint="Start typing to pick a configured regulation, or enter your own." />
+            <SelectField label="Risk level" value={form.riskLevel} onChange={text('riskLevel')} options={RISK_LEVEL_OPTIONS} />
+          </div>
+          <TextAreaField label="What must be met?" value={form.description} onChange={text('description')} />
+        </section>
+
+        <section className="form-section" aria-labelledby="section-review">
+          <h3 id="section-review">Review and ownership</h3>
+          <div className="form-grid">
+            <SelectField label="How often is it reviewed?" value={form.frequency} onChange={text('frequency')} options={FREQUENCY_OPTIONS} />
+            <TextField label="Applies from" type="date" value={form.effectiveDate} onChange={text('effectiveDate')} error={errors['effectiveDate']} required />
+            {people.length ? <SelectField label="Responsible person" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose later" hint="Each home can have its own owner afterwards." options={people.map((person) => ({ value: person.id, label: person.displayName }))} /> : null}
+          </div>
+          <TextAreaField label="Evidence expected" value={form.evidenceRequired} onChange={text('evidenceRequired')} hint="If you fill this in, a review cannot be marked compliant without evidence attached." rows={3} />
+          <TextAreaField label="Notes" value={form.notes} onChange={text('notes')} rows={2} />
+        </section>
+
+        <CqcMappingFields value={form} onChange={(mapping) => setForm((current) => ({ ...current, ...mapping }))} />
+
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="label" style={{ fontWeight: 600, marginBottom: '.4rem' }}>Which homes does it apply to?</legend>
           <SelectField label="Applies to" value={form.applicability} onChange={text('applicability')} options={APPLICABILITY_OPTIONS} />

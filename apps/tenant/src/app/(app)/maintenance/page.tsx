@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { WORK_ORDER_TYPE_LABELS, type MaintenanceStats, type WorkOrderReportView, type WorkOrderSummary } from '@growthplug-care/shared-types';
-import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { ReportFaultPanel } from '../../../components/maintenance/ReportFaultPanel';
 import { WORK_ORDER_PRIORITY_OPTIONS, WORK_ORDER_PRIORITY_TONES, WORK_ORDER_STATUS_OPTIONS, WORK_ORDER_STATUS_TONES, WORK_ORDER_TYPE_OPTIONS, WORK_ORDER_VIEW_OPTIONS, WORK_ORDER_VIEW_QUERIES } from '../../../constants/maintenance';
 import { services } from '../../../lib/api';
@@ -97,9 +97,9 @@ function MaintenanceView() {
               { key: 'priority', label: 'priorities', options: WORK_ORDER_PRIORITY_OPTIONS },
             ]}
           >
-            <select aria-label="View" value={filters['view']} onChange={(event) => showView(event.target.value)} style={{ width: 'auto' }}>
+            <Select aria-label="View" value={filters['view']} onChange={(event) => showView(event.target.value)} style={{ width: 'auto' }}>
               {WORK_ORDER_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
+            </Select>
           </ListToolbar>
           {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
           <DataTable

@@ -13,6 +13,9 @@ export class UploadEvidenceDto {
   @IsDateString() @IsOptional() evidenceDate?: string;
   @IsDateString() @IsOptional() validFrom?: string;
   @IsDateString() @IsOptional() expiryDate?: string;
+  @IsString() @IsOptional() @MaxLength(80) source?: string;
+  /** Comma-separated CQC domains, because the file arrives in a form upload. */
+  @IsString() @IsOptional() @MaxLength(80) domains?: string;
 }
 
 export class VerifyEvidenceDto {

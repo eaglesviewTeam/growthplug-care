@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { RegulatoryUpdateSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { IntelligenceTabs } from '../../../../components/intelligence/IntelligenceTabs';
 import { RegulatoryFormPanel } from '../../../../components/intelligence/RegulatoryFormPanel';
 import { RegulatoryImportPanel } from '../../../../components/intelligence/RegulatoryImportPanel';
@@ -41,9 +41,9 @@ export default function RegulatoryUpdatesPage() {
       <IntelligenceTabs />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search titles, sources and summaries…" filters={[{ key: 'status', label: 'statuses', options: REGULATORY_STATUS_OPTIONS }]}>
-          <select aria-label="View" value={filters['view']} onChange={(event) => setFilters({ ...filters, view: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="View" value={filters['view']} onChange={(event) => setFilters({ ...filters, view: event.target.value })} style={{ width: 'auto' }}>
             {REGULATORY_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable

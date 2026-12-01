@@ -20,3 +20,8 @@ function saveBlob(blob: Blob, fileName: string): void {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** The CQC report PDF for the homes the person can see, or one home. */
+export async function downloadCqcReport(careHomeId?: string): Promise<void> {
+  saveBlob(await services.cqc.report({ careHomeId }), 'cqc-report.pdf');
+}

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import type { AssetStats, AssetSummary } from '@growthplug-care/shared-types';
-import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { AssetPanel } from '../../../components/assets/AssetPanel';
 import { saveFile } from '../../../components/assets/saveFile';
 import { ASSET_CATEGORY_OPTIONS, ASSET_STATUS_OPTIONS, ASSET_STATUS_TONES, ASSET_VIEW_OPTIONS, ASSET_VIEW_QUERIES } from '../../../constants/assets';
@@ -75,9 +75,9 @@ function AssetsView() {
             { key: 'status', label: 'states', options: ASSET_STATUS_OPTIONS },
           ]}
         >
-          <select aria-label="View" value={filters['view']} onChange={(event) => showView(event.target.value)} style={{ width: 'auto' }}>
+          <Select aria-label="View" value={filters['view']} onChange={(event) => showView(event.target.value)} style={{ width: 'auto' }}>
             {ASSET_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable

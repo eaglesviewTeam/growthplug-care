@@ -1,22 +1,25 @@
+import type { ComponentType } from 'react';
+import { Building2, Download, History, Home, KeyRound, MapPin, Network, Tag, Users, Workflow } from 'lucide-react';
 import type { PermissionKey } from '@growthplug-care/shared-types';
 
 export interface AdministrationTab {
   label: string;
   href: string;
   anyOf: PermissionKey[];
+  icon: ComponentType<{ size?: number }>;
 }
 
 export const ADMINISTRATION_TABS: AdministrationTab[] = [
-  { label: 'Organisation', href: '/administration/organisation', anyOf: ['organisation:view'] },
-  { label: 'Care homes', href: '/administration/care-homes', anyOf: ['careHome:view'] },
-  { label: 'Regions', href: '/administration/regions', anyOf: ['region:view'] },
-  { label: 'Departments', href: '/administration/departments', anyOf: ['department:view'] },
-  { label: 'People', href: '/administration/users', anyOf: ['user:view'] },
-  { label: 'Roles & permissions', href: '/administration/roles', anyOf: ['role:view'] },
-  { label: 'Compliance categories', href: '/administration/categories', anyOf: ['compliance:configure'] },
-  { label: 'Escalation rules', href: '/administration/escalation', anyOf: ['organisation:configure'] },
-  { label: 'Activity log', href: '/administration/audit-log', anyOf: ['auditLog:view'] },
-  { label: 'Data import', href: '/administration/imports', anyOf: ['dataImport:view'] },
+  { label: 'Organisation', href: '/administration/organisation', anyOf: ['organisation:view'], icon: Building2 },
+  { label: 'Care homes', href: '/administration/care-homes', anyOf: ['careHome:view'], icon: Home },
+  { label: 'Regions', href: '/administration/regions', anyOf: ['region:view'], icon: MapPin },
+  { label: 'Departments', href: '/administration/departments', anyOf: ['department:view'], icon: Network },
+  { label: 'People', href: '/administration/users', anyOf: ['user:view'], icon: Users },
+  { label: 'Roles & permissions', href: '/administration/roles', anyOf: ['role:view'], icon: KeyRound },
+  { label: 'Compliance categories', href: '/administration/categories', anyOf: ['compliance:configure'], icon: Tag },
+  { label: 'Escalation rules', href: '/administration/escalation', anyOf: ['organisation:configure'], icon: Workflow },
+  { label: 'Activity log', href: '/administration/audit-log', anyOf: ['auditLog:view'], icon: History },
+  { label: 'Data import', href: '/administration/imports', anyOf: ['dataImport:view'], icon: Download },
 ];
 
 export const HOME_TYPE_OPTIONS = ['Residential', 'Nursing', 'Dementia care', 'Supported living'].map((value) => ({ value, label: value }));

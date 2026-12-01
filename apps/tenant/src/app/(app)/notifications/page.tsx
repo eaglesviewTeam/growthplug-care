@@ -16,27 +16,30 @@ import {
   NOTIFICATION_MORE_FILTERS,
 } from '../../../constants/notifications';
 import { services } from '../../../lib/api';
+import { useCareHomeStore } from '../../../store/care-home.store';
 
 type NotificationCounts = Record<string, number>;
 
 export default function NotificationsPage() {
   const router = useRouter();
+  const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const [filters, setFilters] = useState<Record<string, string>>({ status: '', category: '' });
   const [showMore, setShowMore] = useState(false);
   const [counts, setCounts] = useState<NotificationCounts>({});
-  const list = usePaginatedList<NotificationView>((query) => services.notifications.list(query), filters);
+  // The care home chosen at the top of the page narrows the list and its counts.
+  const list = usePaginatedList<NotificationView>((query) => services.notifications.list(query), { ...filters, careHomeId });
   const category = filters['category'] ?? '';
 
   useEffect(() => {
     let current = true;
     Promise.all(NOTIFICATION_COUNT_FILTERS.map(async (value) => {
-      const result = await services.notifications.list({ page: 1, limit: 1, ...(value ? { category: value } : {}) });
+      const result = await services.notifications.list({ page: 1, limit: 1, ...(careHomeId ? { careHomeId } : {}), ...(value ? { category: value } : {}) });
       return [value || 'all', result.meta.totalItems] as const;
     })).then((results) => {
       if (current) setCounts(Object.fromEntries(results));
     }).catch(() => undefined);
     return () => { current = false; };
-  }, []);
+  }, [careHomeId]);
 
   function selectCategory(value: NotificationCategory | '') {
     setFilters((previous) => ({ ...previous, category: value }));
@@ -49,7 +52,7 @@ export default function NotificationsPage() {
   }
 
   async function markAllRead() {
-    await services.notifications.readAll();
+    await services.notifications.readAll(careHomeId || undefined);
     list.reload();
   }
 

@@ -6,7 +6,11 @@ import { SectionTabs } from '../../components/SectionTabs';
 import { Sidebar } from '../../components/Sidebar';
 import { Topbar } from '../../components/Topbar';
 import { useAuthStore } from '../../store/auth.store';
+import { SIDEBAR_COLLAPSED_STORAGE_KEY } from '../../constants/storage';
 import { useCareHomeStore } from '../../store/care-home.store';
+
+/** Matches the phone breakpoint in shell.css: above it the sidebar collapses, at or below it it is a drawer. */
+const isDesktop = () => window.matchMedia('(min-width: 901px)').matches;
 
 /** Everything behind sign-in: waits for the session, then draws the shell around the page. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +18,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { status, profile, hydrate } = useAuthStore();
   const loadHomes = useCareHomeStore((state) => state.loadHomes);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  // The choice is remembered, so the sidebar comes back the way the person left it.
+  useEffect(() => {
+    try { setCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1'); } catch { /* the choice just won't persist */ }
+  }, []);
+  const setSidebarCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    try { window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? '1' : '0'); } catch { /* the choice just won't persist */ }
+  };
+  /** The same two buttons collapse the sidebar on a computer and open or close the drawer on a phone. */
+  const closeSidebar = () => (isDesktop() ? setSidebarCollapsed(true) : setMenuOpen(false));
+  const openSidebar = () => (isDesktop() ? setSidebarCollapsed(false) : setMenuOpen(true));
 
   useEffect(() => {
     if (status === 'loading') void hydrate();
@@ -28,11 +45,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return <div className="auth-page" aria-busy="true"><div className="skeleton" style={{ width: 240, height: 26 }} /></div>;
   }
   return (
-    <div className="shell">
-      <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+    <div className={'shell' + (collapsed ? ' collapsed' : '')}>
+      <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} onClose={closeSidebar} />
       <div className={`scrim ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
       <div className="main">
-        <Topbar onMenu={() => setMenuOpen(true)} />
+        <Topbar onMenu={openSidebar} />
         <SectionTabs />
         <main className="content" id="main-content" tabIndex={-1}>{children}</main>
       </div>

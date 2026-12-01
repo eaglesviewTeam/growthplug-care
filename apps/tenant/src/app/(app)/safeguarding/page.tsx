@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { SafeguardingSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, SideSlider, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, SideSlider, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { ConcernForm } from '../../../components/safeguarding/ConcernForm';
 import { RISK_LEVEL_OPTIONS } from '../../../constants/list-filters';
 import {
@@ -48,9 +48,9 @@ function CasesView() {
             { key: 'category', label: 'kinds of concern', options: SAFEGUARDING_CATEGORY_OPTIONS },
           ]}
         >
-          <select aria-label="Which cases" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
+          <Select aria-label="Which cases" value={view} onChange={(event) => setView(event.target.value)} style={{ width: 'auto' }}>
             {SAFEGUARDING_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable

@@ -141,3 +141,45 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .brand-logo-white { display: none; }
 :root[data-theme='dark'] .brand-logo-colour { display: none; }
 :root[data-theme='dark'] .brand-logo-white { display: block; }
+
+/* Multi-select drop-down and radio groups */
+.multiselect { position: relative; }
+.multiselect > summary { list-style: none; cursor: pointer; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: .65rem 2.2rem .65rem .8rem; min-height: 44px; display: flex; align-items: center; position: relative; }
+.multiselect > summary::-webkit-details-marker { display: none; }
+.multiselect > summary::after { content: ''; position: absolute; right: .9rem; top: 50%; width: .5rem; height: .5rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); }
+.multiselect[open] > summary { border-color: var(--primary); }
+.multiselect.disabled > summary { opacity: .55; cursor: not-allowed; }
+.multiselect-panel { margin-top: .3rem; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: .6rem .7rem; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: .5rem; }
+.multiselect-panel .checks { max-height: 14rem; overflow-y: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.chip { border: 1px solid var(--border); background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: .2rem .7rem; font-size: .82rem; font-weight: 600; min-height: 32px; }
+.chip:hover { border-color: var(--primary); }
+.radio-group { border: 0; padding: 0; margin: 0 0 .9rem; display: flex; flex-direction: column; gap: .3rem; }
+.radio-group legend { padding: 0; margin-bottom: .3rem; font-weight: 600; font-size: .92rem; }
+.radio-group .check input { width: 20px; height: 20px; }
+
+/* Popup form */
+.dialog.form-dialog { width: min(560px, 100%); max-height: min(90vh, 40rem); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.form-dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); }
+.form-dialog-body { padding: 1.1rem 1.2rem .4rem; overflow-y: auto; }
+.form-dialog-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: .9rem 1.2rem; border-top: 1px solid var(--border); }
+
+/* Drop-down (SelectMenu). The list is drawn on the page body, below its field, so nothing can clip it. */
+.select-menu { position: relative; display: block; }
+.select-trigger { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: .6rem; text-align: left; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 12px; padding: .55rem .8rem; cursor: pointer; }
+.select-trigger:hover:not(:disabled) { border-color: var(--primary); }
+.select-trigger[aria-expanded='true'] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.select-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.select-trigger[aria-invalid='true'] { border-color: var(--red); }
+.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-value.placeholder { color: var(--muted); }
+.select-chevron { flex: none; color: var(--muted); transition: transform .15s; }
+.select-trigger[aria-expanded='true'] .select-chevron { transform: rotate(180deg); }
+.select-list { position: fixed; z-index: 100; margin: 0; padding: .3rem; list-style: none; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); width: max-content; max-width: min(90vw, 28rem); }
+.select-option { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 40px; padding: .45rem .7rem; border-radius: 8px; color: var(--text); cursor: pointer; }
+.select-option.placeholder { color: var(--muted); }
+.select-option.active { background: var(--primary-soft); }
+.select-option.selected { color: var(--primary); font-weight: 700; }
+.select-option svg { flex: none; }
+.toolbar .select-menu { min-width: 160px; }
+@media (prefers-reduced-motion: reduce) { .select-chevron { transition: none; } }

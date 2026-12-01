@@ -1,0 +1,65 @@
+import type {
+  AssessmentFrameworkView,
+  CqcAssessmentDetail,
+  CqcAssessmentSummary,
+  CqcMethodologyView,
+  CqcOverview,
+  CqcPerformanceResult,
+  CqcRatingRules,
+  CqcDomain,
+  EvidenceRegisterRow,
+  FrameworkItemVersionView,
+  KloeView,
+  LinkableRecord,
+  ListQuery,
+  Paginated,
+  QualityStatementView,
+  RegulationDetail,
+  RegulationView,
+} from '@growthplug-care/shared-types';
+import type { ApiClient } from './api-client.types';
+import { CQC_ENDPOINTS as E, EVIDENCE_REGISTER_ENDPOINTS as R } from './api-endpoints.cqc';
+
+type Payload = Record<string, unknown>;
+
+/** The CQC catalogue and rating. Every change returns the refreshed list so a screen can replace its rows. */
+export function createCqcServices(api: ApiClient) {
+  return {
+    performance: (query?: { careHomeId?: string; regionId?: string }) => api.get<CqcPerformanceResult>(E.performance, query),
+    frameworks: () => api.get<AssessmentFrameworkView[]>(E.frameworks),
+    createFramework: (data: Payload) => api.post<AssessmentFrameworkView>(E.frameworks, data),
+    updateFramework: (id: string, data: Payload) => api.patch<AssessmentFrameworkView[]>(E.framework(id), data),
+    qualityStatements: (query?: { frameworkId?: string; domain?: string }) => api.get<QualityStatementView[]>(E.qualityStatements, query),
+    createQualityStatement: (data: Payload) => api.post<QualityStatementView[]>(E.qualityStatements, data),
+    updateQualityStatement: (id: string, data: Payload) => api.patch<QualityStatementView[]>(E.qualityStatement(id), data),
+    statementVersions: (id: string) => api.get<FrameworkItemVersionView[]>(E.statementVersions(id)),
+    kloeVersions: (id: string) => api.get<FrameworkItemVersionView[]>(E.kloeVersions(id)),
+    kloes: (query?: { frameworkId?: string; domain?: string }) => api.get<KloeView[]>(E.kloes, query),
+    createKloe: (data: Payload) => api.post<KloeView[]>(E.kloes, data),
+    updateKloe: (id: string, data: Payload) => api.patch<KloeView[]>(E.kloe(id), data),
+    overview: (query?: { careHomeId?: string }) => api.get<CqcOverview>(E.overview, query),
+    report: (query?: { careHomeId?: string }) => api.download(E.report + (query?.careHomeId ? `?careHomeId=${query.careHomeId}` : '')),
+    frameworkSummary: (frameworkId?: string) => api.get<Array<{ domain: CqcDomain; statements: number; kloes: number }>>(E.frameworkSummary, frameworkId ? { frameworkId } : undefined),
+    regulationDetail: (id: string) => api.get<RegulationDetail>(E.regulationDetail(id)),
+    assessments: (query?: ListQuery) => api.get<Paginated<CqcAssessmentSummary>>(E.assessments, query),
+    assessment: (id: string) => api.get<CqcAssessmentDetail>(E.assessment(id)),
+    startAssessment: (data: Payload) => api.post<CqcAssessmentDetail>(E.assessments, data),
+    respond: (id: string, itemId: string, data: Payload) => api.patch<CqcAssessmentDetail>(E.assessmentItem(id, itemId), data),
+    submitAssessment: (id: string) => api.post<CqcAssessmentDetail>(E.assessmentSubmit(id)),
+    approveAssessment: (id: string, comments?: string) => api.post<CqcAssessmentDetail>(E.assessmentApprove(id), { comments }),
+    returnAssessment: (id: string, comments: string) => api.post<CqcAssessmentDetail>(E.assessmentReturn(id), { comments }),
+    methodologies: () => api.get<{ active: { version: number; name: string; rules: CqcRatingRules }; versions: CqcMethodologyView[] }>(E.methodology),
+    createMethodology: (data: Payload) => api.post<CqcMethodologyView>(E.methodology, data),
+    updateMethodology: (id: string, data: Payload) => api.patch<CqcMethodologyView>(E.methodologyOne(id), data),
+    activateMethodology: (id: string) => api.post<CqcMethodologyView>(E.methodologyActivate(id)),
+    evidenceRegister: (query?: ListQuery) => api.get<Paginated<EvidenceRegisterRow>>(R.register, query),
+    linkableRecords: () => api.get<LinkableRecord[]>(R.records),
+    evidenceFromRecord: (data: Payload) => api.post<{ id: string }>(R.fromRecord, data),
+    addEvidenceLinks: (id: string, links: Array<{ entityType: string; entityId: string }>) => api.post<void>(R.links(id), { links }),
+    removeEvidenceLink: (id: string, linkId: string) => api.delete(R.link(id, linkId)),
+    updateEvidenceDetails: (id: string, data: Payload) => api.patch<void>(R.details(id), data),
+    regulations: () => api.get<RegulationView[]>(E.regulations),
+    createRegulation: (data: Payload) => api.post<RegulationView[]>(E.regulations, data),
+    updateRegulation: (id: string, data: Payload) => api.patch<RegulationView[]>(E.regulation(id), data),
+  };
+}

@@ -1,9 +1,12 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { SelectMenu } from './SelectMenu';
 import type {
   CheckboxFieldProps,
   FieldShellProps,
+  MultiSelectFieldProps,
+  RadioGroupFieldProps,
   SelectFieldProps,
   TextAreaFieldProps,
   TextFieldProps,
@@ -22,8 +25,9 @@ function FieldShell({ label, hint, error, htmlFor, children }: FieldShellProps) 
 
 const describedBy = (id: string, hint?: string, error?: string) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-export function TextField({ label, value, onChange, type = 'text', hint, error, required, placeholder, autoComplete, maxLength, disabled }: TextFieldProps) {
+export function TextField({ label, value, onChange, type = 'text', hint, error, required, placeholder, autoComplete, maxLength, disabled, suggestions }: TextFieldProps) {
   const id = useId();
+  const listId = `${id}-suggestions`;
   return (
     <FieldShell label={required ? `${label} *` : label} hint={hint} error={error} htmlFor={id}>
       <input
@@ -35,9 +39,11 @@ export function TextField({ label, value, onChange, type = 'text', hint, error, 
         autoComplete={autoComplete}
         maxLength={maxLength}
         disabled={disabled}
+        list={suggestions?.length ? listId : undefined}
         aria-invalid={!!error}
         aria-describedby={describedBy(id, hint, error)}
       />
+      {suggestions?.length ? <datalist id={listId}>{suggestions.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist> : null}
     </FieldShell>
   );
 }
@@ -46,19 +52,7 @@ export function SelectField({ label, value, onChange, options, placeholder, hint
   const id = useId();
   return (
     <FieldShell label={required ? `${label} *` : label} hint={hint} error={error} htmlFor={id}>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        aria-invalid={!!error}
-        aria-describedby={describedBy(id, hint, error)}
-      >
-        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
+      <SelectMenu id={id} value={value} onChange={onChange} options={options} placeholder={placeholder} disabled={disabled} aria-invalid={!!error} aria-describedby={describedBy(id, hint, error)} />
     </FieldShell>
   );
 }
@@ -87,5 +81,58 @@ export function CheckboxField({ label, checked, onChange, disabled }: CheckboxFi
       <input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <label htmlFor={id}>{label}</label>
     </div>
+  );
+}
+
+/**
+ * A drop-down that lets the person tick several options. Chosen options show beneath it with a button to remove each,
+ * so the choice stays visible when the list is closed.
+ */
+export function MultiSelectField({ label, options, value, onChange, placeholder = 'Select…', hint, error, disabled }: MultiSelectFieldProps) {
+  const id = useId();
+  const [query, setQuery] = useState('');
+  const selected = options.filter((option) => value.includes(option.value));
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? options.filter((option) => `${option.label} ${option.hint ?? ''}`.toLowerCase().includes(needle)) : options;
+  const toggle = (optionValue: string) => onChange(value.includes(optionValue) ? value.filter((entry) => entry !== optionValue) : [...value, optionValue]);
+  return (
+    <div className="field">
+      <span className="label" id={`${id}-label`}>{label}</span>
+      <details className={'multiselect' + (disabled ? ' disabled' : '')} aria-disabled={disabled}>
+        <summary aria-labelledby={`${id}-label`} onClick={(event) => disabled && event.preventDefault()}>
+          {selected.length ? `${selected.length} selected` : placeholder}
+        </summary>
+        <div className="multiselect-panel">
+          {options.length > 8 ? <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search…" aria-label={`Search ${label}`} /> : null}
+          <div className="checks" role="group" aria-labelledby={`${id}-label`}>
+            {shown.map((option) => <CheckboxField key={option.value} label={option.hint ? `${option.label} (${option.hint})` : option.label} checked={value.includes(option.value)} onChange={() => toggle(option.value)} />)}
+            {!shown.length ? <span className="muted small-text">{options.length ? 'Nothing matches.' : 'Nothing to choose yet.'}</span> : null}
+          </div>
+        </div>
+      </details>
+      {selected.length ? (
+        <div className="chips">
+          {selected.map((option) => <button key={option.value} type="button" className="chip" aria-label={`Remove ${option.label}`} onClick={() => toggle(option.value)}>{option.label} <span aria-hidden="true">×</span></button>)}
+        </div>
+      ) : null}
+      {hint && !error ? <span className="hint">{hint}</span> : null}
+      {error ? <span className="error" role="alert">{error}</span> : null}
+    </div>
+  );
+}
+
+export function RadioGroupField({ label, options, value, onChange, hint }: RadioGroupFieldProps) {
+  const name = useId();
+  return (
+    <fieldset className="radio-group">
+      <legend className="label">{label}</legend>
+      {options.map((option) => (
+        <label key={option.value} className="check">
+          <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
+          <span>{option.label}</span>
+        </label>
+      ))}
+      {hint ? <span className="hint">{hint}</span> : null}
+    </fieldset>
   );
 }

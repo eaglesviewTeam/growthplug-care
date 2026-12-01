@@ -8,6 +8,7 @@ import { EMAIL_BODY_TEXT, EMAIL_LINK_LABEL } from './constants/notification-emai
 import type { ListNotificationsDto } from './dto/list-notifications.dto';
 import { categoryForType, resolveChannels, typesInCategory } from './helpers/notification-category.helper';
 import type { NotifyInput } from './interfaces/notify-input.interface';
+import { NotificationHomeService } from './notification-home.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 
 /**
@@ -21,6 +22,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly preferences: NotificationPreferencesService,
+    private readonly homes: NotificationHomeService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
   ) {}
@@ -34,6 +36,7 @@ export class NotificationsService {
 
     const inAppRecipients = recipients.filter((userId) => channels.get(userId)?.inApp);
     if (inAppRecipients.length) {
+      const careHomeId = input.careHomeId ?? (await this.homes.fromLink(input.link));
       await this.prisma.notification.createMany({
         data: inAppRecipients.map((userId) => ({
           organisationId,
@@ -42,6 +45,7 @@ export class NotificationsService {
           title: input.title,
           body: input.body ?? null,
           link: input.link ?? null,
+          careHomeId,
         })),
       });
     }
@@ -50,7 +54,7 @@ export class NotificationsService {
   }
 
   async list(userId: string, query: ListNotificationsDto): Promise<Paginated<NotificationView>> {
-    const where = { userId, ...(query.status === 'UNREAD' ? { readAt: null } : {}), ...(await this.categoryFilter(userId, query.category)) };
+    const where = { userId, ...this.homeFilter(query.careHomeId), ...(query.status === 'UNREAD' ? { readAt: null } : {}), ...(await this.categoryFilter(userId, query.category)) };
     const [rows, total] = await Promise.all([
       this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.limit }),
       this.prisma.notification.count({ where }),
@@ -68,16 +72,21 @@ export class NotificationsService {
     return Pagination.of(data, total, query) as unknown as Paginated<NotificationView>;
   }
 
-  unreadCount(userId: string): Promise<number> {
-    return this.prisma.notification.count({ where: { userId, readAt: null } });
+  unreadCount(userId: string, careHomeId?: string): Promise<number> {
+    return this.prisma.notification.count({ where: { userId, readAt: null, ...this.homeFilter(careHomeId) } });
   }
 
   async markRead(userId: string, id: string): Promise<void> {
     await this.prisma.notification.updateMany({ where: { id, userId, readAt: null }, data: { readAt: new Date() } });
   }
 
-  async markAllRead(userId: string): Promise<void> {
-    await this.prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+  async markAllRead(userId: string, careHomeId?: string): Promise<void> {
+    await this.prisma.notification.updateMany({ where: { userId, readAt: null, ...this.homeFilter(careHomeId) }, data: { readAt: new Date() } });
+  }
+
+  /** With a care home chosen: that home's notifications plus those that are about everyone. With none: all of them. */
+  private homeFilter(careHomeId: string | undefined) {
+    return careHomeId ? { OR: [{ careHomeId }, { careHomeId: null }] } : {};
   }
 
   /** The categories are worked out from the type, so a category filter becomes a list of that person's matching types. */
