@@ -176,7 +176,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     description: 'Manages all authorised activity in an assigned home.',
     permissions: [
       ...grant('resident', ['view', 'create', 'edit', 'assign', 'close', 'export']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'configure']),
       ...grant('asset', ['view', 'create', 'edit']),
       ...grant('maintenance', ['view', 'create', 'edit', 'assign', 'close', 'verify']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'assign', 'verify', 'close']),
@@ -386,7 +386,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     description: 'Oversees resident care, assessments and clinical records for a home.',
     permissions: [
       ...grant('resident', ['view', 'create', 'edit', 'assign', 'close', 'export']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'export']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'export', 'configure']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'verify']),
       ...grant('catering', VIEW),
       ...grant('maintenance', ['view', 'create']),

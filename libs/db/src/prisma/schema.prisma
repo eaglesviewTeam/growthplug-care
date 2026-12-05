@@ -3719,3 +3719,57 @@ model CqcRatingMethodology {
   @@unique([organisationId, version])
   @@map("cqc_rating_methodologies")
 }
+
+enum CareFormStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+
+  @@map("care_form_status")
+}
+
+model CareFormCategory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String?   @map("care_home_id")
+  name           String
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  forms CareForm[]
+
+  @@index([organisationId, careHomeId])
+  @@map("care_form_categories")
+}
+
+/// An organisation form has no care home. A home's own copy shares its key and replaces it for that home.
+model CareForm {
+  id                  String         @id @default(uuid())
+  organisationId      String         @map("organisation_id")
+  careHomeId          String?        @map("care_home_id")
+  categoryId          String         @map("category_id")
+  key                 String
+  name                String
+  description         String?
+  stage               String
+  applicability       String         @default("EVERY_RESIDENT")
+  status              CareFormStatus @default(DRAFT)
+  version             Int            @default(0)
+  draftDefinition     Json           @map("draft_definition")
+  publishedDefinition Json?          @map("published_definition")
+  publishedAt         DateTime?      @map("published_at")
+  publishedById       String?        @map("published_by_id")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  deletedAt           DateTime?      @map("deleted_at")
+  createdBy           Json?          @map("created_by")
+  updatedBy           Json?          @map("updated_by")
+  deletedBy           Json?          @map("deleted_by")
+
+  category CareFormCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([organisationId, careHomeId, key])
+  @@map("care_forms")
+}

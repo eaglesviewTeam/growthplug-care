@@ -1,0 +1,12 @@
+/** API paths for the care form builder. */
+export const CARE_FORM_ENDPOINTS = {
+  forms: '/care/forms',
+  form: (id: string) => `/care/forms/${id}`,
+  publish: (id: string) => `/care/forms/${id}/publish`,
+  customise: (id: string) => `/care/forms/${id}/customise`,
+  hide: (id: string) => `/care/forms/${id}/hide`,
+  show: (id: string) => `/care/forms/${id}/show`,
+  defaults: '/care/forms/defaults',
+  categories: '/care/forms/categories',
+  category: (id: string) => `/care/forms/categories/${id}`,
+} as const;

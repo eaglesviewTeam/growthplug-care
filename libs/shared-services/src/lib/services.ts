@@ -47,6 +47,7 @@ import { createDataImportServices } from './services.data-import';
 import { createNotificationSettingServices } from './services.notification-setting';
 import { createResidentServices } from './services.resident';
 import { createCareServices } from './services.care';
+import { createCareFormServices } from './services.care-form';
 import { createAssetServices } from './services.asset';
 import { createMaintenanceServices } from './services.maintenance';
 import { createHousekeepingServices } from './services.housekeeping';
@@ -224,6 +225,7 @@ export function createServices(api: ApiClient) {
     notificationSettings: createNotificationSettingServices(api),
     residents: createResidentServices(api),
     care: createCareServices(api),
+    careForms: createCareFormServices(api),
     assets: createAssetServices(api),
     maintenance: createMaintenanceServices(api),
     housekeeping: createHousekeepingServices(api),
