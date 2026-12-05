@@ -77,7 +77,7 @@ describe('safeguarding: restricted access and confidentiality', () => {
   describe('the safeguarding lead', () => {
     let leadId: string;
     beforeAll(async () => {
-      leadId = (await database().user.findFirstOrThrow({ where: { email: 'sarah.mitchell@zioncare.test' } })).id;
+      leadId = (await database().user.findFirstOrThrow({ where: { email: 'sarah.mitchell@careplusparadise.test' } })).id;
     });
 
     it('sees the case, including who reported it, because they can assign leads', async () => {
@@ -98,7 +98,7 @@ describe('safeguarding: restricted access and confidentiality', () => {
 
     it('needs a lead before assessment, and the lead must be able to read safeguarding', async () => {
       expect((await administrator.post(`/safeguarding/${caseId}/transition`, { status: 'ASSESSMENT' })).status).toBeGreaterThanOrEqual(400);
-      const unsuitable = await administrator.put(`/safeguarding/${caseId}/lead`, { leadId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id });
+      const unsuitable = await administrator.put(`/safeguarding/${caseId}/lead`, { leadId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id });
       expect(unsuitable.status).toBeGreaterThanOrEqual(400);
       expect((await administrator.put(`/safeguarding/${caseId}/lead`, { leadId })).status).toBe(200);
     });
@@ -186,6 +186,6 @@ describe('safeguarding: restricted access and confidentiality', () => {
   });
 
   async function reporterId(): Promise<string> {
-    return (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id;
+    return (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id;
   }
 });

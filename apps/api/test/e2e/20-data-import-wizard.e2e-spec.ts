@@ -152,7 +152,7 @@ describe('data import: Excel and CSV, preview, undo and document files', () => {
       entity: 'RISKS',
       table: (suffix) => ({
         headers: ['Risk title', 'Care home code', 'Category', 'Description', 'Risk owner email', 'Date identified', 'Likelihood', 'Impact', 'Next review date'],
-        rows: [[`Wizard hazard ${suffix}`, `WH${suffix}`, 'Health and safety', 'A made-up hazard for the test.', 'david.okafor@zioncare.test', day('2026-01-15'), 3, 4, day('2027-01-15')], [`Wizard bad ${suffix}`, `WH${suffix}`, 'Health and safety', 'Likelihood is out of range.', 'david.okafor@zioncare.test', day('2026-01-15'), 9, 4, day('2027-01-15')]],
+        rows: [[`Wizard hazard ${suffix}`, `WH${suffix}`, 'Health and safety', 'A made-up hazard for the test.', 'david.okafor@careplusparadise.test', day('2026-01-15'), 3, 4, day('2027-01-15')], [`Wizard bad ${suffix}`, `WH${suffix}`, 'Health and safety', 'Likelihood is out of range.', 'david.okafor@careplusparadise.test', day('2026-01-15'), 9, 4, day('2027-01-15')]],
       }),
       assert: async (suffix) => {
         const risk = await database().risk.findFirstOrThrow({ where: { title: `Wizard hazard ${suffix}` } });
@@ -341,7 +341,7 @@ describe('data import: Excel and CSV, preview, undo and document files', () => {
     });
 
     it('is refused when an imported record has been edited since', async () => {
-      const run = await runThrough('RISKS', asFile({ headers: ['Risk title', 'Care home code', 'Category', 'Description', 'Risk owner email', 'Date identified', 'Likelihood', 'Impact', 'Next review date'], rows: [['Undo risk', 'OAK', 'Health and safety', 'To be undone.', 'david.okafor@zioncare.test', day('2026-01-15'), 2, 2, day('2027-01-15')]] }, 'xlsx', 'undo-risks'), 1);
+      const run = await runThrough('RISKS', asFile({ headers: ['Risk title', 'Care home code', 'Category', 'Description', 'Risk owner email', 'Date identified', 'Likelihood', 'Impact', 'Next review date'], rows: [['Undo risk', 'OAK', 'Health and safety', 'To be undone.', 'david.okafor@careplusparadise.test', day('2026-01-15'), 2, 2, day('2027-01-15')]] }, 'xlsx', 'undo-risks'), 1);
       expect((await supervisor.get(`/imports/${run.id}/rollback`)).body.allowed).toBe(true);
       const risk = await database().risk.findFirstOrThrow({ where: { title: 'Undo risk' } });
       await database().risk.update({ where: { id: risk.id }, data: { description: 'Edited by a person after the import.' } });
@@ -387,7 +387,7 @@ describe('data import: Excel and CSV, preview, undo and document files', () => {
     });
 
     it('removes training records for good and leaves the courses', async () => {
-      const run = await runThrough('TRAINING', asFile({ headers: ['Person email', 'Course code', 'Course name', 'Valid for (months)', 'Completed on'], rows: [['priya.nair@zioncare.test', 'UNDO-COURSE', 'Undo course', 12, day('2026-03-01')]] }, 'xlsx', 'undo-training'), 1);
+      const run = await runThrough('TRAINING', asFile({ headers: ['Person email', 'Course code', 'Course name', 'Valid for (months)', 'Completed on'], rows: [['priya.nair@careplusparadise.test', 'UNDO-COURSE', 'Undo course', 12, day('2026-03-01')]] }, 'xlsx', 'undo-training'), 1);
       expect(await database().trainingRecord.count({ where: { source: 'IMPORT', course: { code: 'UNDO-COURSE' } } })).toBe(1);
       expect((await supervisor.post(`/imports/${run.id}/rollback`, { reason: 'Wrong completion date used.' })).status).toBe(200);
       expect(await database().trainingRecord.count({ where: { course: { code: 'UNDO-COURSE' } } })).toBe(0);

@@ -1,6 +1,6 @@
 # Production deployment checklist
 
-For the Zion Care launch (spec 6.4). Work down the list in order. Tick a box only when you have seen it work, and write the
+For the CarePlus Paradise launch (spec 6.4). Work down the list in order. Tick a box only when you have seen it work, and write the
 date and your name beside anything that needs a record. Where this repo does not hold the answer, the sibling repo
 `growthplug-care-infra` does: start with its `docs/SETUP_CHECKLIST.md` (accounts, secrets, GitHub environments).
 
@@ -51,7 +51,7 @@ Never run these from a laptop with the production URL in a shell that also runs 
 
 Follow `docs/MIGRATION_RUNBOOK.md` for the loading order and sign-off. In short:
 
-- [ ] Organisation "Zion Care Ltd" created from the admin console, package set (Full Platform if the AI assistant is wanted),
+- [ ] Organisation "CarePlus Paradise" created from the admin console, package set (Full Platform if the AI assistant is wanted),
       first administrator invited.
 - [ ] Regions, then care homes, then departments exist (Administration → Regions, Care homes, Departments).
 - [ ] Compliance categories and the compliance register are loaded.

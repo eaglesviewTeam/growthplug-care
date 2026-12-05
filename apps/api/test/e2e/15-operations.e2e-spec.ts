@@ -30,7 +30,7 @@ describe('operations: assets, maintenance, housekeeping and IPC, catering', () =
     engineer = await personWithPermissions(testApp.baseUrl, administrator, { key: 'engineer', permissions: ['maintenance:view', 'maintenance:create', 'maintenance:edit', 'maintenance:verify', 'asset:view', 'asset:edit', 'careHome:view'], homeCode: 'OAK' });
     kitchenOnly = await personWithPermissions(testApp.baseUrl, administrator, { key: 'kitchen-only', permissions: ['catering:view', 'careHome:view'], homeCode: 'OAK' });
     oak = await homeId('OAK');
-    engineerId = (await database().user.findFirstOrThrow({ where: { email: 'engineer@zioncare.test' } })).id;
+    engineerId = (await database().user.findFirstOrThrow({ where: { email: 'engineer@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();
@@ -70,7 +70,7 @@ describe('operations: assets, maintenance, housekeeping and IPC, catering', () =
     });
 
     it('is assigned to someone who can do the work, and not to someone who cannot', async () => {
-      const kitchenId = (await database().user.findFirstOrThrow({ where: { email: 'kitchen-only@zioncare.test' } })).id;
+      const kitchenId = (await database().user.findFirstOrThrow({ where: { email: 'kitchen-only@careplusparadise.test' } })).id;
       expect((await oakfield.post(`/maintenance/work-orders/${orderId}/assign`, { assigneeId: kitchenId })).status).toBeGreaterThanOrEqual(400);
       const assigned = await oakfield.post(`/maintenance/work-orders/${orderId}/assign`, { assigneeId: engineerId, dueDate: isoDate(3) });
       expect(assigned.status).toBe(200);

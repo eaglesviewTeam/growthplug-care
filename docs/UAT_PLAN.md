@@ -1,7 +1,7 @@
 # User acceptance testing plan
 
 Client testing of GrowthPlug Care before go-live (spec 6.3). Each participant tests the work they will really do, on the
-*staging* site (the development deployment loaded with the migrated Zion Care data), using their own account.
+*staging* site (the development deployment loaded with the migrated CarePlus Paradise data), using their own account.
 
 ## How it runs
 

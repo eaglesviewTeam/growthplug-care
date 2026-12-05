@@ -22,7 +22,7 @@ describe('audits, findings and corrective actions', () => {
     oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
     staff = await signIn(testApp.baseUrl, 'staff');
     oak = await homeId('OAK');
-    auditorId = (await database().user.findFirstOrThrow({ where: { email: 'ade.bello@zioncare.test' } })).id;
+    auditorId = (await database().user.findFirstOrThrow({ where: { email: 'ade.bello@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();
@@ -152,7 +152,7 @@ describe('audits, findings and corrective actions', () => {
 
     beforeAll(async () => {
       owner = staff;
-      ownerId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id;
+      ownerId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id;
       const findings = await compliance.get('/actions', { sourceType: 'AUDIT_FINDING', careHomeId: oak, limit: 100 });
       actionId = findings.body.data.find((action: { sourceId: string; title: string }) => action.title.includes('hand gel'))?.id ?? findings.body.data[0].id;
     });

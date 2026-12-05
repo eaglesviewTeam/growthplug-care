@@ -90,7 +90,7 @@ describe('documents: version control, approval, publication, acknowledgement', (
       expect(entry).toBeDefined();
       expect(entry.status).toBe('PENDING');
       acknowledgementId = entry.id;
-      const staffUser = await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } });
+      const staffUser = await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } });
       const tasks = await database().task.findMany({ where: { assigneeId: staffUser.id, sourceId: { in: [documentId, acknowledgementId, versionOneId] } } });
       expect(tasks.length).toBeGreaterThan(0);
       const notes = await database().notification.findMany({ where: { userId: staffUser.id, type: 'document.acknowledgement_requested' } });

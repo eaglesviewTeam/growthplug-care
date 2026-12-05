@@ -29,7 +29,7 @@ const DEMO_RISKS: DemoRisk[] = [
   { home: 'WIL', owner: 'willow', title: 'Visitor access to the resident database terminal', category: 'Information governance', description: 'The reception terminal is visible and unlocked at busy times.', likelihood: 2, impact: 3, controls: 'Screen lock after two minutes.', effectiveness: 'PARTIAL', plan: 'Move the terminal behind the desk.', status: 'ACCEPTED', reviewInDays: 120 },
 ];
 
-/** Demo risks for the Zion Care organisation. Returns how many were created, for the reference sequence. */
+/** Demo risks for the CarePlus Paradise organisation. Returns how many were created, for the reference sequence. */
 export async function seedDemoRisks(
   prisma: PrismaClient,
   context: { organisationId: string; homes: Map<string, string>; users: Map<string, string>; year: number },

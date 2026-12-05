@@ -47,7 +47,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
     await prisma.platformAdmin.create({ data: { email: adminEmail, name: DEMO_ADMIN.name, passwordHash: await bcrypt.hash(DEMO_ADMIN.password, 12) } });
   }
 
-  const legalName = 'Zion Care Ltd';
+  const legalName = 'CarePlus Paradise';
   const existing = await prisma.organisation.findFirst({ where: { legalName } });
   if (existing) {
     console.log('Demo organisation already exists — leaving it as it is.');
@@ -56,7 +56,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const organisation = await prisma.organisation.create({
-    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
+    data: { legalName, tradingName: 'CarePlus Paradise', contactEmail: 'hello@careplusparadise.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
   });
   const organisationId = organisation.id;
 

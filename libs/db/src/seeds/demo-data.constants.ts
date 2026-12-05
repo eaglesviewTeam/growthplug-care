@@ -47,14 +47,14 @@ interface DemoPerson {
 }
 
 export const DEMO_USERS: DemoPerson[] = [
-  { key: 'sarah', firstName: 'Sarah', lastName: 'Mitchell', email: 'sarah.mitchell@zioncare.test', jobTitle: 'Group Director', assignments: [{ role: 'organisation_administrator', scope: 'ORGANISATION' }] },
-  { key: 'compliance', firstName: 'Kemi', lastName: 'Brown', email: 'kemi.brown@zioncare.test', jobTitle: 'Compliance Manager', assignments: [{ role: 'compliance_manager', scope: 'ORGANISATION' }] },
-  { key: 'regional', firstName: 'Helen', lastName: 'Carter', email: 'helen.carter@zioncare.test', jobTitle: 'Regional Manager – South East', assignments: [{ role: 'regional_manager', scope: 'REGION', target: 'SE' }] },
-  { key: 'oakfield', firstName: 'David', lastName: 'Okafor', email: 'david.okafor@zioncare.test', jobTitle: 'Registered Manager, Oakfield House', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'OAK' }] },
-  { key: 'willow', firstName: 'Maya', lastName: 'Singh', email: 'maya.singh@zioncare.test', jobTitle: 'Registered Manager, Willow Court', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'WIL' }] },
-  { key: 'elm', firstName: 'Tom', lastName: 'Reeves', email: 'tom.reeves@zioncare.test', jobTitle: 'Registered Manager, Elm Grove', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'ELM' }] },
-  { key: 'auditor', firstName: 'Ade', lastName: 'Bello', email: 'ade.bello@zioncare.test', jobTitle: 'Quality Auditor', assignments: [{ role: 'auditor', scope: 'ORGANISATION' }] },
-  { key: 'priya', firstName: 'Priya', lastName: 'Nair', email: 'priya.nair@zioncare.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'sarah', firstName: 'Sarah', lastName: 'Mitchell', email: 'sarah.mitchell@careplusparadise.test', jobTitle: 'Group Director', assignments: [{ role: 'organisation_administrator', scope: 'ORGANISATION' }] },
+  { key: 'compliance', firstName: 'Kemi', lastName: 'Brown', email: 'kemi.brown@careplusparadise.test', jobTitle: 'Compliance Manager', assignments: [{ role: 'compliance_manager', scope: 'ORGANISATION' }] },
+  { key: 'regional', firstName: 'Helen', lastName: 'Carter', email: 'helen.carter@careplusparadise.test', jobTitle: 'Regional Manager – South East', assignments: [{ role: 'regional_manager', scope: 'REGION', target: 'SE' }] },
+  { key: 'oakfield', firstName: 'David', lastName: 'Okafor', email: 'david.okafor@careplusparadise.test', jobTitle: 'Registered Manager, Oakfield House', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'willow', firstName: 'Maya', lastName: 'Singh', email: 'maya.singh@careplusparadise.test', jobTitle: 'Registered Manager, Willow Court', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'WIL' }] },
+  { key: 'elm', firstName: 'Tom', lastName: 'Reeves', email: 'tom.reeves@careplusparadise.test', jobTitle: 'Registered Manager, Elm Grove', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'ELM' }] },
+  { key: 'auditor', firstName: 'Ade', lastName: 'Bello', email: 'ade.bello@careplusparadise.test', jobTitle: 'Quality Auditor', assignments: [{ role: 'auditor', scope: 'ORGANISATION' }] },
+  { key: 'priya', firstName: 'Priya', lastName: 'Nair', email: 'priya.nair@careplusparadise.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
 ];
 
 type DemoStatus = 'COMPLIANT' | 'PARTIALLY_COMPLIANT' | 'NON_COMPLIANT' | 'NOT_ASSESSED';

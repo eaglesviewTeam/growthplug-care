@@ -210,9 +210,9 @@ describe('data import: upload, check, approve, import, reconcile, sign off', () 
         expect(imported.status).toBe(200);
         return imported.body;
       };
-      await run('INCIDENTS', ['Title,Care home code,Category,Date and time of incident,Description,Severity,Status,Investigator email,Closed on', 'Old fall in the lounge,OAK,Falls,2025-11-03 14:20,Resident slipped on a rug.,CRITICAL,CLOSED,david.okafor@zioncare.test,2025-11-20'].join('\n'));
-      await run('RISKS', ['Risk title,Care home code,Category,Description,Risk owner email,Date identified,Likelihood,Impact,Next review date', 'Legacy boiler,OAK,Environment and equipment,Boiler is 18 years old.,david.okafor@zioncare.test,2025-06-01,3,4,2026-12-01'].join('\n'));
-      await run('TRAINING', ['Person email,Course code,Course name,Valid for (months),Completed on', 'priya.nair@zioncare.test,FIRE-SAFETY,Fire safety,12,2026-02-01'].join('\n'));
+      await run('INCIDENTS', ['Title,Care home code,Category,Date and time of incident,Description,Severity,Status,Investigator email,Closed on', 'Old fall in the lounge,OAK,Falls,2025-11-03 14:20,Resident slipped on a rug.,CRITICAL,CLOSED,david.okafor@careplusparadise.test,2025-11-20'].join('\n'));
+      await run('RISKS', ['Risk title,Care home code,Category,Description,Risk owner email,Date identified,Likelihood,Impact,Next review date', 'Legacy boiler,OAK,Environment and equipment,Boiler is 18 years old.,david.okafor@careplusparadise.test,2025-06-01,3,4,2026-12-01'].join('\n'));
+      await run('TRAINING', ['Person email,Course code,Course name,Valid for (months),Completed on', 'priya.nair@careplusparadise.test,FIRE-SAFETY,Fire safety,12,2026-02-01'].join('\n'));
       expect(await database().task.count()).toBe(tasksBefore);
       expect(await database().notification.count()).toBe(notificationsBefore);
       const incident = await database().incident.findFirstOrThrow({ where: { title: 'Old fall in the lounge' } });

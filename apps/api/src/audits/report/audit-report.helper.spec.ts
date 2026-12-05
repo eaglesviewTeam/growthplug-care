@@ -30,7 +30,7 @@ describe('audit report', () => {
   });
 
   it('renders a PDF document', async () => {
-    const pdf = await renderAuditReport({ organisationName: 'Zion Care', detail, sectionScores: sectionScores(detail), fileNames: new Map([['f1', 'photo.jpg']]), generatedAt: new Date('2026-11-20T00:00:00Z') });
+    const pdf = await renderAuditReport({ organisationName: 'CarePlus Paradise', detail, sectionScores: sectionScores(detail), fileNames: new Map([['f1', 'photo.jpg']]), generatedAt: new Date('2026-11-20T00:00:00Z') });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.length).toBeGreaterThan(1500);
   });

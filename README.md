@@ -44,7 +44,7 @@ psql postgres -c "CREATE ROLE growthplug_care LOGIN PASSWORD 'growthplug_care' C
 
 npm run db:generate
 npm run migration:run
-npm run db:seed          # local demo organisation "Zion Care Ltd"; prints the logins
+npm run db:seed          # local demo organisation "CarePlus Paradise"; prints the logins
 ```
 
 `npm run db:reset` wipes the database in `.env`, re-applies migrations and re-seeds the demo data. For anything other than localhost it asks you to type the host first (`npm run db:reset -- --yes` skips the prompt).
@@ -59,12 +59,12 @@ Password for every organisation user: `Welcome12345` (local seed only).
 
 | Email | Sees |
 |---|---|
-| sarah.mitchell@zioncare.test | Everything (Organisation Administrator) |
-| kemi.brown@zioncare.test | Compliance Manager, all homes |
-| helen.carter@zioncare.test | Regional Manager, South East |
-| david.okafor@zioncare.test | Care Home Manager, Oakfield House only |
-| ade.bello@zioncare.test | Auditor: carries out the seeded audits |
-| priya.nair@zioncare.test | Staff, Oakfield House: tasks only |
+| sarah.mitchell@careplusparadise.test | Everything (Organisation Administrator) |
+| kemi.brown@careplusparadise.test | Compliance Manager, all homes |
+| helen.carter@careplusparadise.test | Regional Manager, South East |
+| david.okafor@careplusparadise.test | Care Home Manager, Oakfield House only |
+| ade.bello@careplusparadise.test | Auditor: carries out the seeded audits |
+| priya.nair@careplusparadise.test | Staff, Oakfield House: tasks only |
 
 Platform console: `platform@growthplug.test` / `Platform12345`.
 

@@ -23,8 +23,8 @@ describe('notifications, escalation, reports and exports', () => {
     oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
     staff = await signIn(testApp.baseUrl, 'staff');
     oak = await homeId('OAK');
-    davidId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@zioncare.test' } })).id;
-    priyaId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id;
+    davidId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@careplusparadise.test' } })).id;
+    priyaId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();
@@ -82,7 +82,7 @@ describe('notifications, escalation, reports and exports', () => {
 
     it('validates a rule, then escalates overdue work to the people it names', async () => {
       expect((await administrator.post('/notification-settings/escalation-rules', { name: 'x', trigger: 'NOT_A_TRIGGER', afterDays: 3, notifyHomeManager: true, notifyRegionalManager: false, notifyUserIds: [] })).status).toBe(400);
-      const created = await administrator.post('/notification-settings/escalation-rules', { name: 'E2E overdue actions', trigger: 'OVERDUE_ACTION', afterDays: 3, notifyHomeManager: true, notifyRegionalManager: false, notifyUserIds: [(await database().user.findFirstOrThrow({ where: { email: 'kemi.brown@zioncare.test' } })).id] });
+      const created = await administrator.post('/notification-settings/escalation-rules', { name: 'E2E overdue actions', trigger: 'OVERDUE_ACTION', afterDays: 3, notifyHomeManager: true, notifyRegionalManager: false, notifyUserIds: [(await database().user.findFirstOrThrow({ where: { email: 'kemi.brown@careplusparadise.test' } })).id] });
       expect(created.status).toBe(201);
       const overdue = await compliance.post('/actions', { careHomeId: oak, title: 'E2E long overdue action', priority: 'HIGH', dueDate: isoDate(-1), ownerId: priyaId });
       overdueActionId = overdue.body.id;

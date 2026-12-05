@@ -20,7 +20,7 @@ describe('risks: assessment, scoring, review and status', () => {
     administrator = await signIn(testApp.baseUrl, 'administrator');
     staff = await signIn(testApp.baseUrl, 'staff');
     oak = await homeId('OAK');
-    ownerId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@zioncare.test' } })).id;
+    ownerId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();
