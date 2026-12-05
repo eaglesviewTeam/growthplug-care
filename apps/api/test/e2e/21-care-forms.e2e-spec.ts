@@ -1,5 +1,5 @@
 import { ApiClient } from './support/api-client';
-import { closeDatabase, ensureSecondOrganisation, homeId, signIn } from './support/fixtures';
+import { closeDatabase, database, ensureSecondOrganisation, homeId, signIn } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const RUN = Date.now().toString().slice(-6);
@@ -58,5 +58,46 @@ describe('care forms: categories, builder, publishing and care home copies', () 
   it('hides forms from another organisation', async () => {
     expect((await other.get(`/care/forms/${formId}`)).status).toBe(404);
     expect((await other.post('/care/forms/defaults')).body.added).toBeGreaterThan(0);
+  });
+});
+
+describe('care journey: applicable forms, carer submissions and approval', () => {
+  let testApp: TestApp;
+  let oakfield: ApiClient;
+  let staff: ApiClient;
+  let residentId: string;
+  const answers = { washing: 'Independent', dressing: 'Needs prompting', oral: 'Independent' };
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    residentId = (await database().resident.findFirstOrThrow({ where: { careHomeId: await homeId('OAK'), status: 'ADMITTED' } })).id;
+  });
+  afterAll(async () => {
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('applies mobility forms only to residents who are switched on for them', async () => {
+    const before = (await oakfield.get(`/care/residents/${residentId}/journey`)).body.forms.find((form: { key: string }) => form.key === 'mobility-aids');
+    expect(before.applies).toBe(false);
+    expect((await staff.put(`/care/residents/${residentId}/forms/mobility-aids`, { applies: true })).status).toBe(403);
+    const after = await oakfield.put(`/care/residents/${residentId}/forms/mobility-aids`, { applies: true });
+    expect(after.body.forms.find((form: { key: string }) => form.key === 'mobility-aids').applies).toBe(true);
+  });
+
+  it('holds a carer submission until a manager approves it', async () => {
+    expect((await staff.post(`/care/residents/${residentId}/forms/personal-care/responses`, { answers: {} })).status).toBe(400);
+    const submitted = await staff.post(`/care/residents/${residentId}/forms/personal-care/responses`, { answers });
+    expect(submitted.body.status).toBe('PENDING');
+    expect((await staff.post(`/care/responses/${submitted.body.id}/decide`, { decision: 'APPROVE' })).status).toBe(403);
+    const approved = await oakfield.post(`/care/responses/${submitted.body.id}/decide`, { decision: 'APPROVE' });
+    expect(approved.body.status).toBe('APPROVED');
+  });
+
+  it('keeps medication changes away from carers', async () => {
+    expect((await staff.post(`/care/residents/${residentId}/medications`, { name: 'Paracetamol' })).status).toBe(403);
+    expect((await oakfield.post(`/care/residents/${residentId}/medications`, { name: 'Paracetamol', dose: '500mg' })).status).toBe(201);
   });
 });

@@ -44,6 +44,7 @@ function SummaryView() {
         actions={
           <>
             <Link href="/care/" className="btn">Back</Link>
+            <Link className="btn" href={`/care/residents/journey/?id=${resident.id}`}>Care journey</Link>
             {permissions.canRecord ? <button type="button" className="btn" onClick={() => setPanel({ kind: 'assessment' })}>Record an assessment</button> : null}
             {permissions.canRecord ? <button type="button" className="btn primary" onClick={() => setPanel({ kind: 'observation' })}>Record readings</button> : null}
           </>

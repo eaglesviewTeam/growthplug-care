@@ -3773,3 +3773,94 @@ model CareForm {
   @@index([organisationId, careHomeId, key])
   @@map("care_forms")
 }
+
+enum CareResponseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+
+  @@map("care_response_status")
+}
+
+/// Switches a form on or off for one resident, overriding who the form is normally for.
+model ResidentCareForm {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  residentId     String   @map("resident_id")
+  formKey        String   @map("form_key")
+  applies        Boolean
+  setById        String   @map("set_by_id")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([residentId, formKey])
+  @@map("resident_care_forms")
+}
+
+/// A completed form. It keeps the questions it was answered against, so later edits to the form change nothing here.
+model CareFormResponse {
+  id              String             @id @default(uuid())
+  organisationId  String             @map("organisation_id")
+  careHomeId      String             @map("care_home_id")
+  residentId      String             @map("resident_id")
+  formId          String             @map("form_id")
+  formKey         String             @map("form_key")
+  formName        String             @map("form_name")
+  formVersion     Int                @map("form_version")
+  definition      Json
+  answers         Json
+  status          CareResponseStatus @default(PENDING)
+  submittedById   String             @map("submitted_by_id")
+  submittedByName String             @map("submitted_by_name")
+  submittedAt     DateTime           @default(now()) @map("submitted_at")
+  decidedById     String?            @map("decided_by_id")
+  decidedByName   String?            @map("decided_by_name")
+  decidedAt       DateTime?          @map("decided_at")
+  decisionNote    String?            @map("decision_note")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([residentId, formKey, submittedAt])
+  @@map("care_form_responses")
+}
+
+model ResidentDiagnosis {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  condition      String
+  diagnosedOn    DateTime? @map("diagnosed_on") @db.Date
+  notes          String?
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  @@index([residentId])
+  @@map("resident_diagnoses")
+}
+
+/// A record of what a resident takes. It is not a medication administration record.
+model ResidentMedication {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  name           String
+  dose           String?
+  route          String?
+  frequency      String?
+  reason         String?
+  prescriber     String?
+  startDate      DateTime? @map("start_date") @db.Date
+  stoppedAt      DateTime? @map("stopped_at")
+  stopReason     String?   @map("stop_reason")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  @@index([residentId])
+  @@map("resident_medications")
+}
