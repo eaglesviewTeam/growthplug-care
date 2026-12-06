@@ -212,7 +212,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     description: 'Supports home management and oversees assigned activities.',
     permissions: [
       ...grant('resident', ['view', 'create', 'edit']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign']),
       ...grant('asset', ['view', 'create']),
       ...grant('maintenance', ['view', 'create', 'edit', 'assign']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'verify']),

@@ -1,5 +1,5 @@
 import { ApiClient } from './support/api-client';
-import { closeDatabase, database, ensureSecondOrganisation, homeId, signIn } from './support/fixtures';
+import { PEOPLE, closeDatabase, database, isoDate, ensureSecondOrganisation, homeId, signIn } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const RUN = Date.now().toString().slice(-6);
@@ -66,6 +66,7 @@ describe('care journey: applicable forms, carer submissions and approval', () =>
   let oakfield: ApiClient;
   let staff: ApiClient;
   let residentId: string;
+  let carerId: string;
   const answers = { washing: 'Independent', dressing: 'Needs prompting', oral: 'Independent' };
 
   beforeAll(async () => {
@@ -73,6 +74,8 @@ describe('care journey: applicable forms, carer submissions and approval', () =>
     oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
     staff = await signIn(testApp.baseUrl, 'staff');
     residentId = (await database().resident.findFirstOrThrow({ where: { careHomeId: await homeId('OAK'), status: 'ADMITTED' } })).id;
+    carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
+    await oakfield.post('/care/assignments', { userId: carerId, residentIds: [residentId] });
   });
   afterAll(async () => {
     await testApp.close();
@@ -99,5 +102,52 @@ describe('care journey: applicable forms, carer submissions and approval', () =>
   it('keeps medication changes away from carers', async () => {
     expect((await staff.post(`/care/residents/${residentId}/medications`, { name: 'Paracetamol' })).status).toBe(403);
     expect((await oakfield.post(`/care/residents/${residentId}/medications`, { name: 'Paracetamol', dose: '500mg' })).status).toBe(201);
+  });
+});
+
+describe('assignments and daily care: carers see their own residents only', () => {
+  let testApp: TestApp;
+  let administrator: ApiClient;
+  let oakfield: ApiClient;
+  let staff: ApiClient;
+  let carerId: string;
+  let residentId: string;
+  let activityId: string;
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    administrator = await signIn(testApp.baseUrl, 'administrator');
+    oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
+    const oak = await homeId('OAK');
+    const home = await database().careHome.findUniqueOrThrow({ where: { id: oak } });
+    const reference = `RES-E2E-${Date.now().toString().slice(-8)}`;
+    residentId = (await database().resident.create({ data: { organisationId: home.organisationId, careHomeId: oak, reference, firstName: 'Ada', lastName: 'Assignment', status: 'ADMITTED' } })).id;
+  });
+  afterAll(async () => {
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('hides an unassigned resident from a carer until a manager assigns them', async () => {
+    expect((await staff.get(`/care/residents/${residentId}/summary`)).status).toBe(404);
+    expect((await staff.post('/care/assignments', { userId: carerId, residentIds: [residentId] })).status).toBe(403);
+    expect((await oakfield.post('/care/assignments', { userId: carerId, residentIds: [residentId] })).body.assigned).toBe(1);
+    expect((await staff.get(`/care/residents/${residentId}/summary`)).status).toBe(200);
+  });
+
+  it('puts approved activities on the carer day and records each once', async () => {
+    const plan = await oakfield.post('/care/plans', { residentId, domain: 'Other', title: 'Morning routine' });
+    const activities = await oakfield.post(`/care/plans/${plan.body.id}/activities`, { title: 'Bathing before breakfast', dueTime: '09:00', days: [0, 1, 2, 3, 4, 5, 6] });
+    activityId = activities.body[0].id;
+    expect((await staff.post(`/care/activities/${activityId}/log`, { outcome: 'DONE' })).status).toBe(404);
+    expect((await administrator.post(`/care/plans/${plan.body.id}/approve`, { reviewDate: isoDate(28) })).status).toBe(200);
+    expect((await oakfield.post(`/care/plans/${plan.body.id}/activities`, { title: 'Late change', days: [1] })).status).toBe(409);
+    expect((await staff.post(`/care/activities/${activityId}/log`, { outcome: 'REFUSED' })).status).toBe(400);
+    const day = await staff.post(`/care/activities/${activityId}/log`, { outcome: 'DONE' });
+    const mine = day.body.residents.find((row: { resident: { id: string } }) => row.resident.id === residentId);
+    expect(mine.activities.find((row: { id: string }) => row.id === activityId).state).toBe('DONE');
+    expect((await oakfield.post(`/care/activities/${activityId}/log`, { outcome: 'DONE' })).status).toBe(409);
   });
 });

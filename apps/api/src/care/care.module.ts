@@ -10,13 +10,17 @@ import { CareController } from './care.controller';
 import { CareFormsController } from './care-forms.controller';
 import { CareFormsService } from './care-forms.service';
 import { CareJourneyController } from './care-journey.controller';
+import { CareAssignmentsService } from './care-assignments.service';
+import { CareDailyController } from './care-daily.controller';
+import { CareDailyService } from './care-daily.service';
+import { CareScopeService } from './care-scope.service';
 import { CareJourneyService } from './care-journey.service';
 import { CareMedicalService } from './care-medical.service';
 import { CareService } from './care.service';
 
 @Module({
-  controllers: [CareController, CareFormsController, CareJourneyController, CareCronController],
-  providers: [CareFormsService, CareJourneyService, CareMedicalService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
+  controllers: [CareController, CareFormsController, CareJourneyController, CareDailyController, CareCronController],
+  providers: [CareScopeService, CareDailyService, CareAssignmentsService, CareFormsService, CareJourneyService, CareMedicalService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
   exports: [CareService, CareSchedulerService],
 })
 export class CareModule {}

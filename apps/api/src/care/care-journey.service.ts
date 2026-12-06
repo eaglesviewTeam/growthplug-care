@@ -44,7 +44,7 @@ export class CareJourneyService {
     const [forms, plans, activities, diagnoses, medications] = await Promise.all([
       this.formStates(resident),
       this.prisma.carePlan.findMany({ where: { organisationId: resident.organisationId, residentId }, select: { status: true } }),
-      Promise.resolve(0),
+      this.prisma.careActivity.count({ where: { residentId, isActive: true, carePlan: { status: { in: IN_USE_PLAN_STATUSES as never[] } } } }),
       this.prisma.residentDiagnosis.findMany({ where: { residentId }, orderBy: [{ isActive: 'desc' }, { condition: 'asc' }] }),
       this.prisma.residentMedication.findMany({ where: { residentId }, orderBy: [{ stoppedAt: { sort: 'desc', nulls: 'first' } }, { name: 'asc' }] }),
     ]);

@@ -1,5 +1,5 @@
 import { ApiClient } from './support/api-client';
-import { closeDatabase, database, ensureSecondOrganisation, homeId, isoDate, personWithPermissions, signIn } from './support/fixtures';
+import { PEOPLE, closeDatabase, database, ensureSecondOrganisation, homeId, isoDate, personWithPermissions, signIn } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const FIRST = 'Eleanor';
@@ -253,6 +253,9 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       expect((await auditor.get('/care/plans')).status).toBe(403);
       const willow = await signIn(testApp.baseUrl, 'willowManager');
       expect([403, 404]).toContain((await willow.get(`/care/plans/${planId}`)).status);
+      expect((await staff.get(`/care/plans/${planId}`)).status).toBe(404);
+      const carer = await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } });
+      expect((await oakfield.post('/care/assignments', { userId: carer.id, residentIds: [residentId] })).status).toBe(201);
       expect((await staff.get(`/care/plans/${planId}`)).status).toBe(200);
       expect((await staff.post('/care/plans', { residentId, domain: 'Other', title: 'Staff plan' })).status).toBe(403);
     });

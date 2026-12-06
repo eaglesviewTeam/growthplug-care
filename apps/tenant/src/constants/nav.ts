@@ -77,6 +77,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Residents', group: 'Residents & care', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
       { label: 'Care & clinical', group: 'Residents & care', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
+      { label: 'My residents', group: 'Residents & care', href: '/care/my-day', icon: ClipboardCheck, module: 'residents', anyOf: ['clinical:create'] },
       { label: 'Workforce', group: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
       { label: 'My training', group: 'Workforce', href: '/workforce/me', icon: GraduationCap, module: 'people' },
     ],

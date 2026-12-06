@@ -7,6 +7,7 @@ import { seedAssetsAndMaintenance } from './seeds/assets.seed';
 import { seedBusiness } from './seeds/business.seed';
 import { seedCare } from './seeds/care.seed';
 import { seedCareForms } from './seeds/care-forms.seed';
+import { seedCareDaily } from './seeds/care-daily.seed';
 import { seedComplianceRequirement } from './seeds/compliance-requirements.seed';
 import { seedCqcAssessments } from './seeds/cqc-assessments.seed';
 import { enrichCqcCatalogue, linkDemoEvidence } from './seeds/cqc-content.seed';
@@ -196,6 +197,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const residentCount = await seedResidents(prisma, seedContext);
   await seedCare(prisma, seedContext);
   await seedCareForms(prisma, seedContext);
+  await seedCareDaily(prisma, seedContext);
   await seedCqcFramework(prisma, organisationId, requirementTitles);
   await seedComplianceEvidence(prisma, organisationId, users.get('compliance') as string);
   await enrichCqcCatalogue(prisma, organisationId);

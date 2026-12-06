@@ -2468,6 +2468,7 @@ model CarePlan {
   careHome CareHome     @relation(fields: [careHomeId], references: [id])
   resident Resident     @relation(fields: [residentId], references: [id])
   reviews  CareReview[]
+  activities CareActivity[]
 
   @@unique([organisationId, reference])
   @@index([organisationId, careHomeId, status])
@@ -3863,4 +3864,73 @@ model ResidentMedication {
 
   @@index([residentId])
   @@map("resident_medications")
+}
+
+enum CareActivityOutcome {
+  DONE
+  NOT_DONE
+  REFUSED
+
+  @@map("care_activity_outcome")
+}
+
+/// A carer responsible for a resident, for as long as the dates allow.
+model CareAssignment {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  userId         String    @map("user_id")
+  startsOn       DateTime  @map("starts_on") @db.Date
+  endsOn         DateTime? @map("ends_on") @db.Date
+  assignedById   String    @map("assigned_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, endsOn])
+  @@index([residentId])
+  @@map("care_assignments")
+}
+
+/// Something prescribed by a care plan to be done on given days. It changes only with the plan.
+model CareActivity {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  carePlanId     String   @map("care_plan_id")
+  title          String
+  instructions   String?
+  dueTime        String?  @map("due_time")
+  days           Int[]
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  carePlan CarePlan          @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  logs     CareActivityLog[]
+
+  @@index([residentId])
+  @@index([carePlanId])
+  @@map("care_activities")
+}
+
+model CareActivityLog {
+  id             String              @id @default(uuid())
+  organisationId String              @map("organisation_id")
+  careHomeId     String              @map("care_home_id")
+  residentId     String              @map("resident_id")
+  activityId     String              @map("activity_id")
+  careDate       DateTime            @map("care_date") @db.Date
+  outcome        CareActivityOutcome
+  note           String?
+  recordedById   String              @map("recorded_by_id")
+  recordedByName String              @map("recorded_by_name")
+  recordedAt     DateTime            @default(now()) @map("recorded_at")
+
+  activity CareActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, careDate])
+  @@index([organisationId, careHomeId, careDate])
+  @@index([residentId, careDate])
+  @@map("care_activity_logs")
 }

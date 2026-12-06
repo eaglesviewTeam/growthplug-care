@@ -40,6 +40,8 @@ export * from './lib/care-form.helpers';
 export * from './lib/care-form-defaults.constants';
 export * from './lib/care-journey.types';
 export * from './lib/care-journey.helpers';
+export * from './lib/care-daily.types';
+export * from './lib/care-daily.helpers';
 export * from './lib/asset.types';
 export * from './lib/maintenance.types';
 export * from './lib/housekeeping.types';
