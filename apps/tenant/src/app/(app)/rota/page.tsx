@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { RotaShiftView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, SelectField, TextField, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { RotaTabs } from '../../../components/rota/RotaTabs';

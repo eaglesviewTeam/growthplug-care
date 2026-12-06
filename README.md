@@ -18,7 +18,10 @@ Designed for people aged 30–50 who are not software specialists: plain languag
 | Phase 4 – Document control (versions, approval, publication, expiry, download history), policy acknowledgement, workforce compliance register (training, qualifications, registration, competency, supervision, appraisal; BudLearn port stubbed) | **Done** |
 | Phase 5 – Home and group dashboards, 12 reports with CSV/Excel/PDF export, notification preferences and configurable escalation, AI compliance assistant (permission-filtered; rule-based fallback without `ANTHROPIC_API_KEY`) | **Done** |
 | Phase 6 – Data import tooling (staging, approval, reconciliation, sign-off), end-to-end test suite (`npm run test:e2e`), deployment, UAT, migration and trial documents in `docs/` | **Done** (running migration and production deployment are manual steps) |
-| Phase 7 operational modules, Phase 8 intelligence | Not built |
+| Phase 7 operational modules, Phase 8 intelligence | Built (see `docs/UAT_PLAN.md`) |
+| Resident care journey – configurable care forms with sub-forms and mandatory fields, pre-admission and admission assessments, individual assessment areas, care plan approval and monthly review | **Done** |
+| Daily care – carer assignments, tailored daily records, shifts and handover, manager approval; optional AI tidying of notes (off by default) | **Done** |
+| Rota and timesheets – templates, staffing requirements and gaps, leave and availability, shift requests, clocking and breaks, timesheets and overtime, CSV payroll export, workforce overview and reports | **Done** (see limits below) |
 
 ## Applications
 
@@ -64,9 +67,15 @@ Password for every organisation user: `Welcome12345` (local seed only).
 | helen.carter@careplusparadise.test | Regional Manager, South East |
 | david.okafor@careplusparadise.test | Care Home Manager, Oakfield House only |
 | ade.bello@careplusparadise.test | Auditor: carries out the seeded audits |
-| priya.nair@careplusparadise.test | Staff, Oakfield House: tasks only |
+| priya.nair@careplusparadise.test | Staff (carer), Oakfield House: own tasks, shifts, timesheets and assigned residents |
 
 Platform console: `platform@growthplug.test` / `Platform12345`.
+
+New system roles for workforce duties: Rota Coordinator, HR Administrator and Payroll Administrator. Invite a user into one to try it.
+
+## AI note wording
+
+Carers can ask for a rough care note or handover to be reworded, and choose whether to use the result. It is off unless `ANTHROPIC_API_KEY` is set **and** `CARE_NOTES_AI_ENABLED=true`. Read `docs/DATA_PROTECTION_NOTES.md` and get approval before turning it on for real residents. It is tested with a stand-in client only, not against the live API.
 
 ## Commands
 
@@ -87,6 +96,8 @@ npm run tenant:build && npm run admin:build
 
 ## Not done yet / follow-ups
 
+- Care and rota: medication is a record, not an electronic administration chart. The default care forms are defined in code until a manager edits them. Carers' care and clinical records are limited to assigned residents, but anyone with `resident:view` still sees resident profiles across the home.
+- Rota: payroll is a CSV export; the mobile experience is the responsive web app; no automatic missed-clock-in alerts; no whole-week rota templates; cover suggestions are rule based; incidents are not linked to shifts; staffing needs consider resident numbers, not dependency levels.
 - Verified by automated API tests and scripted HTTP checks; the UI has been type-checked and production-built, but **not yet clicked through in a browser**.
 - Corrective actions: raised automatically when an audit is approved (one per finding) and when a non-compliant or partly compliant review is approved; also raised by hand. Incidents and risks (phase 3) will raise them through the same `ActionRaisingService`.
 - Audits: the PDF report has no embedded photos (evidence is listed by file name). Signature, rating scale (1 to 5) and "only ask when" conditions are built.
