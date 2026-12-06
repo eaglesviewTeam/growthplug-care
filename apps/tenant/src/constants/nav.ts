@@ -2,6 +2,7 @@ import { FolderOpen, Activity, AlertTriangle, Bell, Brain, CheckSquare, Clipboar
 import type { NavItem, NavSection } from '../interfaces/navigation.interface';
 import { ADMINISTRATION_TABS } from './administration';
 import { CARE_PAGES } from './care-pages';
+import { PEOPLE_MENU } from './people-menu';
 import { ROTA_PAGES } from './rota';
 import { COMPLIANCE_MENU, GOVERNANCE_MENU } from './section-menus';
 
@@ -49,12 +50,13 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'People',
     icon: Users,
+    menu: PEOPLE_MENU,
     items: [
-      { label: 'Residents', group: 'Residents & care', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
-      ...CARE_PAGES.map((page) => ({ label: page.label, group: 'Residents & care', href: page.href.replace(/\/$/, ''), icon: CARE_PAGE_ICONS[page.label] ?? HeartPulse, module: 'residents' as const, anyOf: [page.permission] })),
-      ...ROTA_PAGES.map((page) => ({ label: page.label, group: 'Schedules & shifts', href: page.href.replace(/\/$/, ''), icon: CalendarDays, module: 'people' as const, anyOf: [page.permission] })),
-      { label: 'Workforce', group: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
-      { label: 'My training', group: 'Workforce', href: '/workforce/me', icon: GraduationCap, module: 'people' },
+      { label: 'Residents', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
+      ...CARE_PAGES.map((page) => ({ label: page.label, href: page.href.replace(/\/$/, ''), icon: CARE_PAGE_ICONS[page.label] ?? HeartPulse, module: 'residents' as const, anyOf: [page.permission] })),
+      ...ROTA_PAGES.map((page) => ({ label: page.label, href: page.href.replace(/\/$/, ''), icon: CalendarDays, module: 'people' as const, anyOf: [page.permission] })),
+      { label: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
+      { label: 'My training', href: '/workforce/me', icon: GraduationCap, module: 'people' },
     ],
   },
   {

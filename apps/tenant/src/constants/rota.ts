@@ -18,7 +18,7 @@ export const ROTA_VIEW_OPTIONS = [{ value: 'day', label: 'Day' }, { value: 'week
 export const ROTA_PAGES: { label: string; href: string; permission: PermissionKey }[] = [
   { label: 'Overview', href: '/rota/overview/', permission: 'rota:view' },
   { label: 'Staff schedule', href: '/rota/', permission: 'rota:view' },
-  { label: 'Gaps and cover', href: '/rota/coverage/', permission: 'rota:view' },
+  { label: 'Gaps and cover', href: '/rota/gaps/', permission: 'rota:view' },
   { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
   { label: 'Setup', href: '/rota/setup/', permission: 'rota:configure' },
   { label: 'Attendance', href: '/rota/attendance/', permission: 'timesheet:view' },
