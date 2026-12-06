@@ -9,6 +9,8 @@ import { createGroupReports } from './group.reports';
 import { createIncidentReports } from './incident.reports';
 import { createPeopleReports } from './people.reports';
 import { createRiskReports } from './risk.reports';
+import { createRotaReports } from './rota.reports';
+import { createTimesheetReports } from './timesheet.reports';
 
 /** Every report, in the order the catalogue shows them. */
 export function createReportRegistry(prisma: PrismaService): Map<ReportKey, ReportDefinition> {
@@ -20,6 +22,8 @@ export function createReportRegistry(prisma: PrismaService): Map<ReportKey, Repo
     ...createRiskReports(prisma),
     ...createComplaintReports(prisma),
     ...createPeopleReports(prisma),
+    ...createRotaReports(prisma),
+    ...createTimesheetReports(prisma),
     ...createGroupReports(prisma),
   ];
   return new Map(definitions.map((definition) => [definition.key, definition]));

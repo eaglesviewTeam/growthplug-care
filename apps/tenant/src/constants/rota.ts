@@ -16,6 +16,7 @@ export const SHIFT_PRESETS: Partial<Record<RotaShiftType, { startTime: string; e
 };
 export const ROTA_VIEW_OPTIONS = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }];
 export const ROTA_TABS: { label: string; href: string; permission: PermissionKey }[] = [
+  { label: 'Overview', href: '/rota/overview/', permission: 'rota:view' },
   { label: 'Staff rota', href: '/rota/', permission: 'rota:view' },
   { label: 'Gaps and cover', href: '/rota/coverage/', permission: 'rota:view' },
   { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
@@ -70,3 +71,16 @@ export const TIMESHEET_STATUS_TONES = {
   APPROVED: { tone: 'g' as const, label: TIMESHEET_STATUS_LABELS.APPROVED },
   REJECTED: { tone: 'r' as const, label: TIMESHEET_STATUS_LABELS.REJECTED },
 };
+export const ROTA_OVERVIEW_TILES = [
+  { key: 'employees', label: 'Employees' },
+  { key: 'scheduledEmployees', label: 'Employees rostered' },
+  { key: 'onDuty', label: 'On duty now' },
+  { key: 'unfilledShifts', label: 'Unfilled shifts' },
+  { key: 'coverage', label: 'Shifts filled (%)' },
+  { key: 'absences', label: 'People absent' },
+  { key: 'lateArrivals', label: 'Late arrivals' },
+  { key: 'scheduledHours', label: 'Scheduled hours' },
+  { key: 'actualHours', label: 'Actual hours' },
+  { key: 'overtimeHours', label: 'Approved overtime hours' },
+  { key: 'pendingTimesheets', label: 'Timesheets waiting' },
+] as const;

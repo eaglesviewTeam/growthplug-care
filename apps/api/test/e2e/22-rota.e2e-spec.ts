@@ -175,3 +175,32 @@ describe('timesheets: review, verification, overtime, approval and payroll', () 
     await database().attendanceCorrection.deleteMany({ where: { shiftId } });
   });
 });
+
+describe('rota overview and reports', () => {
+  let testApp: TestApp;
+  let manager: ApiClient;
+  let staff: ApiClient;
+  let oak: string;
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    manager = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    oak = await homeId('OAK');
+  });
+  afterAll(async () => {
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('gives managers the figures and every workforce report', async () => {
+    const range = `careHomeId=${oak}&from=${isoDate(-7)}&to=${isoDate(7)}`;
+    expect((await manager.get(`/rota/overview?${range}`)).body.employees).toBeGreaterThan(0);
+    expect((await staff.get(`/rota/overview?${range}`)).status).toBe(403);
+    for (const key of ['staff-rota', 'unfilled-shifts', 'staffing-coverage', 'absence', 'attendance-register', 'scheduled-actual-hours', 'overtime', 'approved-timesheets', 'workforce-cost']) {
+      const report = await manager.get(`/reports/${key}?careHomeId=${oak}`);
+      expect([key, report.status]).toEqual([key, 200]);
+      expect([key, (await staff.get(`/reports/${key}`)).status]).toEqual([key, 403]);
+    }
+  });
+});

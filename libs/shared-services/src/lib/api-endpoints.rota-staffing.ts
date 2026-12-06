@@ -1,5 +1,6 @@
 /** API paths for staffing: setup, gaps, absence and requests. */
 export const ROTA_STAFFING_ENDPOINTS = {
+  overview: '/rota/overview',
   settings: '/rota/settings',
   saveSettings: (careHomeId: string) => `/rota/settings/${careHomeId}`,
   templates: '/rota/templates',

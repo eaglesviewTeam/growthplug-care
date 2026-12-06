@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RotaOverviewService } from './rota-overview.service';
 import { PayrollService } from './payroll.service';
 import { TimesheetSyncService } from './timesheet-sync.service';
 import { TimesheetViewService } from './timesheet-view.service';
@@ -22,6 +23,6 @@ import { RotaController } from './rota.controller';
 
 @Module({
   controllers: [RotaController, RotaStaffingController, AttendanceController, TimesheetsController],
-  providers: [PayrollService, TimesheetSyncService, TimesheetViewService, TimesheetsService, AttendanceViewService, AttendanceClockService, AttendanceManageService, RotaShiftsService, RotaEligibilityService, RotaSkillsService, RotaViewService, RotaHomeService, RotaSetupService, RotaFlagsService, RotaAbsencesService, RotaRequestsService],
+  providers: [RotaOverviewService, PayrollService, TimesheetSyncService, TimesheetViewService, TimesheetsService, AttendanceViewService, AttendanceClockService, AttendanceManageService, RotaShiftsService, RotaEligibilityService, RotaSkillsService, RotaViewService, RotaHomeService, RotaSetupService, RotaFlagsService, RotaAbsencesService, RotaRequestsService],
 })
 export class RotaModule {}

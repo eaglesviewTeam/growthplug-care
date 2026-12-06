@@ -6,6 +6,7 @@ import { AvailabilityDto, CreateAbsenceDto, CreateShiftRequestDto, DecideStaffRe
 import { RotaHomeDto } from './dto/rota-shift.dto';
 import { RotaAbsencesService } from './rota-absences.service';
 import { RotaFlagsService } from './rota-flags.service';
+import { RotaOverviewService } from './rota-overview.service';
 import { RotaRequestsService } from './rota-requests.service';
 import { RotaSetupService } from './rota-setup.service';
 
@@ -17,7 +18,14 @@ export class RotaStaffingController {
     private readonly flags: RotaFlagsService,
     private readonly absences: RotaAbsencesService,
     private readonly requests: RotaRequestsService,
+    private readonly dashboard: RotaOverviewService,
   ) {}
+
+  @Get('overview')
+  @RequirePermission('rota', 'view')
+  overview(@CurrentUser() user: RequestUser, @Query() query: RotaHomeRangeDto) {
+    return this.dashboard.overview(user, query);
+  }
 
   @Get('settings')
   @RequirePermission('rota', 'view')

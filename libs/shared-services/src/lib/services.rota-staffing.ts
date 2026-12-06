@@ -1,4 +1,4 @@
-import type { AbsenceView, AvailabilityView, CoverCandidate, ListQuery, Paginated, RotaFlag, RotaSettingsView, RotaShiftView, RotaStaffOption, ShiftRequestView, ShiftTemplateView, StaffingRequirements } from '@growthplug-care/shared-types';
+import type { AbsenceView, AvailabilityView, CoverCandidate, ListQuery, Paginated, RotaFlag, RotaOverview, RotaSettingsView, RotaShiftView, RotaStaffOption, ShiftRequestView, ShiftTemplateView, StaffingRequirements } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { ROTA_STAFFING_ENDPOINTS as E } from './api-endpoints.rota-staffing';
 
@@ -8,6 +8,7 @@ type Range = { careHomeId: string; from: string; to: string };
 /** Typed calls for staffing: setup, gaps, absence and requests. */
 export function createRotaStaffingServices(api: ApiClient) {
   return {
+    overview: (range: Range) => api.get<RotaOverview>(E.overview, range),
     settings: (careHomeId: string) => api.get<RotaSettingsView>(E.settings, { careHomeId }),
     saveSettings: (careHomeId: string, data: Payload) => api.put<RotaSettingsView>(E.saveSettings(careHomeId), data),
     templates: (careHomeId: string) => api.get<ShiftTemplateView[]>(E.templates, { careHomeId }),

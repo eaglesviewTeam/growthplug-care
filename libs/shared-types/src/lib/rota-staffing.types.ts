@@ -119,3 +119,20 @@ export interface CoverCandidate {
   weekHours: number;
   warnings: string[];
 }
+
+export interface RotaOverview {
+  from: string;
+  to: string;
+  employees: number;
+  scheduledEmployees: number;
+  onDuty: number;
+  unfilledShifts: number;
+  /** Share of rostered shifts that have someone, as a percentage. */
+  coverage: number;
+  absences: number;
+  lateArrivals: number;
+  scheduledHours: number;
+  actualHours: number;
+  overtimeHours: number;
+  pendingTimesheets: number;
+}
