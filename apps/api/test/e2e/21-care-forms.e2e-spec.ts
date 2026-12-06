@@ -235,4 +235,9 @@ describe('care approvals: change requests, monthly review and self-approval', ()
     expect((await staff.post(`/care/change-requests/${asked.body[0].id}/decide`, { decision: 'ACCEPT' })).status).toBe(403);
     expect((await oakfield.post(`/care/change-requests/${asked.body[0].id}/decide`, { decision: 'ACCEPT' })).body[0].status).toBe('ACCEPTED');
   });
+
+  it('keeps help with note wording switched off unless it is configured', async () => {
+    expect((await staff.get('/care/notes/assistant')).body).toEqual({ enabled: false });
+    expect((await staff.post('/care/notes/rewrite', { text: 'slept well all night' })).status).toBe(503);
+  });
 });

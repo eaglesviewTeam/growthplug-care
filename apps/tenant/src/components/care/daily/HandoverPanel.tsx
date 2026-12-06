@@ -7,6 +7,7 @@ import type { HandoverPanelProps } from '../../../interfaces/rota.interface';
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
 import { useCareHomeStore } from '../../../store/care-home.store';
+import { NoteAssist } from './NoteAssist';
 
 export function HandoverPanel({ careHomeId, onClose, onSaved }: HandoverPanelProps) {
   const homes = useCareHomeStore((state) => state.homes);
@@ -39,6 +40,7 @@ export function HandoverPanel({ careHomeId, onClose, onSaved }: HandoverPanelPro
       <SelectField label="Care home" value={home} onChange={setHome} options={homes.map((item) => ({ value: item.id, label: item.name }))} placeholder="Choose a home" required />
       <SelectField label="About" value={residentId} onChange={setResidentId} options={[{ value: '', label: 'The whole home' }, ...residents]} />
       <TextAreaField label="What does the next shift need to know?" value={note} onChange={setNote} rows={6} required />
+      <NoteAssist text={note} residentId={residentId || undefined} onAccept={setNote} />
       <CheckboxField label="Mark as important" checked={important} onChange={setImportant} />
     </SideSlider>
   );

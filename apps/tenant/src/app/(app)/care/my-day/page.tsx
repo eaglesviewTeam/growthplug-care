@@ -16,7 +16,7 @@ export default function MyDayPage() {
   const [date, setDate] = useState('');
   const [day, setDay] = useState<CareDay | null>(null);
   const [error, setError] = useState('');
-  const [logging, setLogging] = useState<{ activity: CareActivityToday; residentName: string } | null>(null);
+  const [logging, setLogging] = useState<{ activity: CareActivityToday; residentName: string; residentId: string } | null>(null);
 
   const load = useCallback(() => {
     services.careDaily.myDay(date || undefined).then(setDay).catch((failure) => setError(messageOf(failure)));
@@ -45,7 +45,7 @@ export default function MyDayPage() {
                     <div className="cell-title">{activity.dueTime ? `${activity.dueTime} · ` : ''}{activity.title}</div>
                     <div className="cell-sub">{activity.recordedByName ? `${activity.recordedByName}${activity.note ? `: ${activity.note}` : ''}` : activity.instructions}</div>
                   </div>
-                  <div className="row"><StatusFrom map={ACTIVITY_STATE_TONES} value={activity.state} /><button type="button" className="btn small primary" onClick={() => setLogging({ activity, residentName: resident.name })}>{activity.recordedByName ? 'Correct' : 'Record'}</button></div>
+                  <div className="row"><StatusFrom map={ACTIVITY_STATE_TONES} value={activity.state} /><button type="button" className="btn small primary" onClick={() => setLogging({ activity, residentName: resident.name, residentId: resident.id })}>{activity.recordedByName ? 'Correct' : 'Record'}</button></div>
                 </li>
               ))}
             </ul>

@@ -41,6 +41,7 @@ export * from './lib/care-form-defaults.constants';
 export * from './lib/care-journey.types';
 export * from './lib/care-journey.helpers';
 export * from './lib/care-daily.types';
+export * from './lib/care-note.types';
 export * from './lib/care-daily.helpers';
 export * from './lib/rota.types';
 export * from './lib/rota.helpers';

@@ -85,6 +85,7 @@ export const FLAG_NOTIFICATION_REPEAT_MINUTES = 60;
 
 /** Short factual notes for the resident access log: never clinical content. */
 export const CARE_ACCESS_ACTIONS = {
+  noteRewordingRequested: 'NOTE_REWORDING_REQUESTED',
   handoverWritten: 'HANDOVER_NOTE_WRITTEN',
   carerChanged: 'CARER_ASSIGNMENT_CHANGED',
   careRecorded: 'DAILY_CARE_RECORDED',
