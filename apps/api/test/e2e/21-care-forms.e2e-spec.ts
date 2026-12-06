@@ -73,7 +73,9 @@ describe('care journey: applicable forms, carer submissions and approval', () =>
     testApp = await createTestApp();
     oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
     staff = await signIn(testApp.baseUrl, 'staff');
-    residentId = (await database().resident.findFirstOrThrow({ where: { careHomeId: await homeId('OAK'), status: 'ADMITTED' } })).id;
+    // A resident of their own, so the demo records of the seeded residents do not affect these checks.
+    const home = await database().careHome.findUniqueOrThrow({ where: { id: await homeId('OAK') } });
+    residentId = (await database().resident.create({ data: { organisationId: home.organisationId, careHomeId: home.id, reference: `RES-FORM-${Date.now().toString().slice(-8)}`, firstName: 'Nora', lastName: 'Newcomer', status: 'ADMITTED' } })).id;
     carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
     await oakfield.post('/care/assignments', { userId: carerId, residentIds: [residentId] });
   });

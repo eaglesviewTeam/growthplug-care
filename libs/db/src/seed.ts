@@ -20,6 +20,8 @@ import { seedIntelligence } from './seeds/intelligence.seed';
 import { seedProcurement } from './seeds/procurement.seed';
 import { seedResidents } from './seeds/residents.seed';
 import { seedRota } from './seeds/rota.seed';
+import { seedPeople } from './seeds/people.seed';
+import { DEMO_PEOPLE_STAFF } from './seeds/demo-people.constants';
 import { seedTransport } from './seeds/transport.seed';
 import { seedComplaints } from './seeds/complaints.seed';
 import { seedDocuments } from './seeds/documents.seed';
@@ -53,7 +55,8 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const legalName = 'CarePlus Paradise';
   const existing = await prisma.organisation.findFirst({ where: { legalName } });
   if (existing) {
-    console.log('Demo organisation already exists — leaving it as it is.');
+    console.log('Demo organisation already exists — existing records are left as they are.');
+    await topUpPeople(prisma, existing.id);
     return printLogins();
   }
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -245,12 +248,18 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'IMP', year, lastValue: planCount },
     ],
   });
+  await topUpPeople(prisma, organisationId);
   printLogins();
+}
+
+async function topUpPeople(prisma: PrismaClient, organisationId: string) {
+  const added = await seedPeople(prisma, organisationId, await bcrypt.hash(DEMO_PASSWORD, 10));
+  console.log(added ? 'Added the People section demo data.' : 'People section demo data is already there.');
 }
 
 function printLogins() {
   console.log('\nDemo logins (password for all organisation users: ' + DEMO_PASSWORD + ')');
-  for (const person of DEMO_USERS) console.log(`  ${person.email.padEnd(30)} ${person.jobTitle}`);
+  for (const person of [...DEMO_USERS, ...DEMO_PEOPLE_STAFF]) console.log(`  ${person.email.padEnd(30)} ${person.jobTitle}`);
   console.log(`\nPlatform admin: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password}\n`);
 }
 
