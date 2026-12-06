@@ -69,6 +69,7 @@ export class RotaShiftsService {
   async update(user: RequestUser, id: string, dto: UpdateShiftDto): Promise<RotaShiftView> {
     const row = await this.require(user, id, 'rota:edit');
     if (row.status === 'CANCELLED') throw new ConflictException('A cancelled shift cannot be changed.');
+    await this.refuseIfAttended(id);
     await this.checkDetails(user, row.careHomeId, dto);
     const period = shiftPeriod(dto.date, dto.startTime, dto.endTime);
     if (dto.userId) {
@@ -85,6 +86,7 @@ export class RotaShiftsService {
   async assign(user: RequestUser, id: string, userId: string): Promise<RotaShiftView> {
     const row = await this.require(user, id, 'rota:edit');
     if (row.status === 'CANCELLED') throw new ConflictException('A cancelled shift cannot be changed.');
+    await this.refuseIfAttended(id);
     const problem = await this.eligibility.blocker(row.organisationId, row.careHomeId, userId, { date: row.shiftDate.toISOString().slice(0, 10), startAt: row.startAt, endAt: row.endAt }, row.requiredSkills, id);
     if (problem) throw new ConflictException(problem);
     const updated = await this.prisma.rotaShift.update({ where: { id }, data: { userId } });
@@ -96,6 +98,7 @@ export class RotaShiftsService {
   async cancel(user: RequestUser, id: string): Promise<RotaShiftView> {
     const row = await this.require(user, id, 'rota:edit');
     if (row.status === 'CANCELLED') throw new ConflictException('This shift is already cancelled.');
+    await this.refuseIfAttended(id);
     const updated = await this.prisma.rotaShift.update({ where: { id }, data: { status: 'CANCELLED' } });
     if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId], 'A shift was cancelled', row.shiftDate.toISOString().slice(0, 10), row.careHomeId);
     await this.auditLog.record(user, { action: 'rota.shift.cancelled', entityType: SHIFT_ENTITY, entityId: id, careHomeId: row.careHomeId });
@@ -115,6 +118,10 @@ export class RotaShiftsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  private async refuseIfAttended(shiftId: string) {
+    if (await this.prisma.attendanceRecord.count({ where: { shiftId } })) throw new ConflictException('Attendance has been recorded for this shift, so it cannot be changed.');
+  }
+
   private async page(user: RequestUser, query: ListShiftsDto, narrow: object, order: 'asc' | 'desc' = 'asc') {
     const where = {
       ...scopeToOrganisation(user.organisationId as string, {}),

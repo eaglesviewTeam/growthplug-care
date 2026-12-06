@@ -68,3 +68,54 @@ describe('rota: staffing, absence and requests', () => {
     expect((await manager.get(`/rota/availability?${range(31, 31)}`)).body).toHaveLength(1);
   });
 });
+
+describe('attendance: clocking, breaks and corrections', () => {
+  let testApp: TestApp;
+  let manager: ApiClient;
+  let staff: ApiClient;
+  let shiftId: string;
+  let oak: string;
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    manager = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    oak = await homeId('OAK');
+    const carer = await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } });
+    // A published shift that is running now, whatever the time of day the tests run.
+    const now = Date.now();
+    await database().rotaShift.deleteMany({ where: { userId: carer.id, startAt: { gte: new Date(now - 2 * 86_400_000), lte: new Date(now + 86_400_000) } } });
+    shiftId = (await database().rotaShift.create({ data: { organisationId: carer.organisationId, careHomeId: oak, userId: carer.id, shiftDate: new Date(isoDate(0)), startTime: '00:00', endTime: '23:59', startAt: new Date(now - 3_600_000), endAt: new Date(now + 6 * 3_600_000), breakMinutes: 30, shiftType: 'DAY', status: 'PUBLISHED', createdById: carer.id } })).id;
+  });
+  afterAll(async () => {
+    // Leave the demo carer free: other files put them on shift today.
+    await database().attendanceCorrection.deleteMany({ where: { shiftId } });
+    await database().attendanceRecord.deleteMany({ where: { shiftId } });
+    await database().rotaShift.deleteMany({ where: { id: shiftId } });
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('clocks in, takes a break and clocks out once each', async () => {
+    expect((await staff.get('/attendance/me')).body.current.shift.id).toBe(shiftId);
+    expect((await staff.post(`/attendance/shifts/${shiftId}/clock-out`, { method: 'WEB' })).status).toBe(409);
+    expect((await staff.post(`/attendance/shifts/${shiftId}/clock-in`, { method: 'MOBILE' })).body.status).toBe('LATE');
+    expect((await staff.post(`/attendance/shifts/${shiftId}/clock-in`, { method: 'MOBILE' })).status).toBe(409);
+    expect((await staff.post(`/attendance/shifts/${shiftId}/break/start`)).body.status).toBe('ON_BREAK');
+    expect((await staff.post(`/attendance/shifts/${shiftId}/break/end`)).body.status).toBe('LATE');
+    expect((await staff.post(`/attendance/shifts/${shiftId}/clock-out`, { method: 'MOBILE' })).body.status).toBe('EARLY_DEPARTURE');
+    expect((await manager.post(`/rota/shifts/${shiftId}/cancel`)).status).toBe(409);
+  });
+
+  it('changes recorded times only when someone else approves the correction', async () => {
+    const times = { clockInAt: new Date(Date.now() - 3_600_000).toISOString(), clockOutAt: new Date(Date.now() - 600_000).toISOString(), breakMinutes: 10, reason: 'Forgot to clock in on arrival' };
+    const asked = await staff.post(`/attendance/shifts/${shiftId}/corrections`, times);
+    expect(asked.status).toBe(201);
+    expect((await staff.post(`/attendance/corrections/${asked.body.id}/decide`, { decision: 'APPROVE' })).status).toBe(403);
+    expect((await manager.post(`/attendance/corrections/${asked.body.id}/decide`, { decision: 'APPROVE' })).body.status).toBe('APPROVED');
+    const row = (await manager.get(`/attendance/register?careHomeId=${oak}&date=${isoDate(0)}`)).body.data.find((entry: { shift: { id: string } }) => entry.shift.id === shiftId);
+    expect(row.clockInMethod).toBe('MANUAL');
+    expect(row.workedMinutes).toBe(40);
+    expect((await staff.get(`/attendance/register?careHomeId=${oak}&date=${isoDate(0)}`)).status).toBe(403);
+  });
+});

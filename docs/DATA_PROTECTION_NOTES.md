@@ -18,6 +18,7 @@ Where a statement is tested, the test file is named (all in `apps/api/test/e2e/`
 | Infection control | Outbreak counts by type and area | Aggregate counts only, no named people |
 | Workforce | Training, qualifications, professional registrations, driving licences, competency, supervision and appraisal dates | Personal data (employment) |
 | Transport | Trips with passenger counts, wheelchair counts and resident references | Personal data |
+| Rota, attendance and absence | Shifts, clock-in and clock-out times, breaks, leave and sickness (the type of absence and an optional note), availability, contracted hours and hourly rate, timesheets | Personal data (employment); sickness is health data |
 | People using the system | Name, work email, phone, job title, sign-in history, sessions, audit trail of actions | Personal data (employment) |
 
 ## 2. Controls implemented
@@ -109,7 +110,16 @@ Where a statement is tested, the test file is named (all in `apps/api/test/e2e/`
 - **Insights** are advice: nothing is changed until a person converts or accepts one, and an insight is visible only to people
   who may see the records it is based on (`13-insights`).
 
-### 2.7 Data import (migration)
+### 2.7 Working time
+
+- Where a home switches on location checking, the position sent when clocking is compared with the home's and **only the
+  yes or no result is stored**, never coordinates. Clocking still works if the position is refused; the record is then held
+  for a manager to check.
+- Notifications about absence say only that an absence or request is waiting, never its type or note. Absence types are
+  visible to people with `rota:view` in that home.
+- Attendance corrections need a second person, and keep what the record said before.
+
+### 2.8 Data import (migration)
 
 - Safeguarding data cannot be imported. People are imported as invited with no password and no email is sent. Imports need two
   different people, are all-or-nothing per batch, and are logged. Imported records are marked as created by "Data import".

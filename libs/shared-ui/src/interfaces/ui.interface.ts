@@ -33,7 +33,7 @@ export interface TextFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: 'text' | 'email' | 'password' | 'date' | 'number' | 'tel';
+  type?: 'text' | 'email' | 'password' | 'date' | 'datetime-local' | 'number' | 'tel';
   hint?: string;
   error?: string;
   required?: boolean;

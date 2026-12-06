@@ -1,4 +1,4 @@
-import { ABSENCE_TYPE_LABELS, ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, STAFF_REQUEST_STATUS_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
+import { ABSENCE_TYPE_LABELS, ATTENDANCE_STATUS_LABELS, ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, STAFF_REQUEST_STATUS_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
 
 export const SHIFT_TYPE_OPTIONS = Object.entries(ROTA_SHIFT_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 export const SHIFT_STATUS_OPTIONS = Object.entries(ROTA_SHIFT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
@@ -20,6 +20,8 @@ export const ROTA_TABS: { label: string; href: string; permission: PermissionKey
   { label: 'Gaps and cover', href: '/rota/coverage/', permission: 'rota:view' },
   { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
   { label: 'Setup', href: '/rota/setup/', permission: 'rota:configure' },
+  { label: 'Attendance', href: '/rota/attendance/', permission: 'timesheet:view' },
+  { label: 'Clock in and out', href: '/rota/clock/', permission: 'rota:submit' },
   { label: 'My schedule', href: '/rota/my-schedule/', permission: 'rota:submit' },
 ];
 export const EMPTY_SHIFT = { careHomeId: '', date: '', repeatUntil: '', weekdays: [] as string[], userIds: [] as string[], userId: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '', residentIds: [] as string[], departmentId: '', notes: '' };
@@ -41,3 +43,19 @@ export const ROTA_NUMBER_SETTINGS = [
 ] as const;
 export const EMPTY_TEMPLATE = { name: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '' };
 export const EMPTY_REQUIREMENT = { shiftType: 'EARLY', departmentId: '', minimumStaff: '2', requiredSkills: '', rationale: '' };
+export const ATTENDANCE_STATUS_TONES = {
+  SCHEDULED: { tone: 'n' as const, label: ATTENDANCE_STATUS_LABELS.SCHEDULED },
+  NOT_STARTED: { tone: 'n' as const, label: ATTENDANCE_STATUS_LABELS.NOT_STARTED },
+  ON_DUTY: { tone: 'g' as const, label: ATTENDANCE_STATUS_LABELS.ON_DUTY },
+  ON_BREAK: { tone: 'a' as const, label: ATTENDANCE_STATUS_LABELS.ON_BREAK },
+  COMPLETED: { tone: 'g' as const, label: ATTENDANCE_STATUS_LABELS.COMPLETED },
+  LATE: { tone: 'a' as const, label: ATTENDANCE_STATUS_LABELS.LATE },
+  ABSENT: { tone: 'r' as const, label: ATTENDANCE_STATUS_LABELS.ABSENT },
+  EARLY_DEPARTURE: { tone: 'a' as const, label: ATTENDANCE_STATUS_LABELS.EARLY_DEPARTURE },
+  MISSED_CLOCK_IN: { tone: 'r' as const, label: ATTENDANCE_STATUS_LABELS.MISSED_CLOCK_IN },
+  MISSED_CLOCK_OUT: { tone: 'r' as const, label: ATTENDANCE_STATUS_LABELS.MISSED_CLOCK_OUT },
+  AWAITING_VERIFICATION: { tone: 'a' as const, label: ATTENDANCE_STATUS_LABELS.AWAITING_VERIFICATION },
+};
+/** Screens narrower than this are treated as a phone when clocking. */
+export const PHONE_MEDIA_QUERY = '(max-width: 768px)';
+export const LOCATION_TIMEOUT_MS = 10_000;

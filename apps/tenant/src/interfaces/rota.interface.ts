@@ -1,4 +1,4 @@
-import type { RotaShiftView, ShiftRequestKind } from '@growthplug-care/shared-types';
+import type { AttendanceView, RotaShiftView, ShiftRequestKind } from '@growthplug-care/shared-types';
 
 export interface ShiftPanelProps {
   careHomeId: string;
@@ -63,4 +63,10 @@ export interface SetupCardProps {
 export interface MyRequestsSectionProps {
   /** Changes when something elsewhere on the page needs the lists reloaded. */
   refresh: number;
+}
+
+export interface CorrectionPanelProps extends PanelProps {
+  attendance: AttendanceView;
+  /** A manager entering times for someone else. */
+  byManager: boolean;
 }

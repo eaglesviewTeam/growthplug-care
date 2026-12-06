@@ -4168,3 +4168,68 @@ model ShiftRequest {
   @@index([shiftId])
   @@map("shift_requests")
 }
+
+model AttendanceRecord {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  careHomeId       String    @map("care_home_id")
+  shiftId          String    @unique @map("shift_id")
+  userId           String    @map("user_id")
+  clockInAt        DateTime? @map("clock_in_at")
+  clockInMethod    String?   @map("clock_in_method")
+  clockOutAt       DateTime? @map("clock_out_at")
+  clockOutMethod   String?   @map("clock_out_method")
+  /// Only whether the person was at the home; coordinates are never stored.
+  locationVerified Boolean?  @map("location_verified")
+  isAbsent         Boolean   @default(false) @map("is_absent")
+  needsCheck       Boolean   @default(false) @map("needs_check")
+  checkedById      String?   @map("checked_by_id")
+  checkedAt        DateTime? @map("checked_at")
+  recordedById     String    @map("recorded_by_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  breaks AttendanceBreak[]
+
+  @@index([organisationId, careHomeId])
+  @@index([userId])
+  @@map("attendance_records")
+}
+
+model AttendanceBreak {
+  id           String    @id @default(uuid())
+  attendanceId String    @map("attendance_id")
+  startAt      DateTime  @map("start_at")
+  endAt        DateTime? @map("end_at")
+  isPaid       Boolean   @default(false) @map("is_paid")
+
+  attendance AttendanceRecord @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceId])
+  @@map("attendance_breaks")
+}
+
+model AttendanceCorrection {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  shiftId        String             @map("shift_id")
+  /// Whose attendance is being corrected.
+  userId         String             @map("user_id")
+  clockInAt      DateTime           @map("clock_in_at")
+  clockOutAt     DateTime           @map("clock_out_at")
+  breakMinutes   Int                @map("break_minutes")
+  reason         String
+  /// What the record said before, kept for the audit trail.
+  previous       Json?
+  status         StaffRequestStatus @default(PENDING)
+  requestedById  String             @map("requested_by_id")
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([shiftId])
+  @@map("attendance_corrections")
+}
