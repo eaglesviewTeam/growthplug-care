@@ -4034,3 +4034,137 @@ model CarePlanChangeRequest {
   @@index([carePlanId])
   @@map("care_plan_change_requests")
 }
+
+model RotaShiftTemplate {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  name           String
+  shiftType      String   @map("shift_type")
+  startTime      String   @map("start_time")
+  endTime        String   @map("end_time")
+  breakMinutes   Int      @default(0) @map("break_minutes")
+  requiredSkills String[] @default([]) @map("required_skills")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([careHomeId, name])
+  @@index([organisationId])
+  @@map("rota_shift_templates")
+}
+
+model StaffingRequirement {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  departmentId   String?  @map("department_id")
+  shiftType      String   @map("shift_type")
+  minimumStaff   Int      @map("minimum_staff")
+  /// Each of these must be held by at least one person on the shift.
+  requiredSkills String[] @default([]) @map("required_skills")
+  /// Why the manager chose this figure, such as dependency or supervision needs.
+  rationale      String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId])
+  @@map("staffing_requirements")
+}
+
+model RotaSettings {
+  careHomeId          String   @id @map("care_home_id")
+  organisationId      String   @map("organisation_id")
+  maximumWeeklyHours  Int      @default(48) @map("maximum_weekly_hours")
+  minimumRestHours    Int      @default(11) @map("minimum_rest_hours")
+  lateGraceMinutes    Int      @default(10) @map("late_grace_minutes")
+  overtimeThreshold   Int      @default(15) @map("overtime_threshold_minutes")
+  paidBreaks          Boolean  @default(false) @map("paid_breaks")
+  geolocationEnabled  Boolean  @default(false) @map("geolocation_enabled")
+  latitude            Float?
+  longitude           Float?
+  geofenceMetres      Int      @default(200) @map("geofence_metres")
+  otherAbsenceTypes   String[] @default([]) @map("other_absence_types")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId])
+  @@map("rota_settings")
+}
+
+model StaffContract {
+  userId                String   @id @map("user_id")
+  organisationId        String   @map("organisation_id")
+  contractedWeeklyHours Float?   @map("contracted_weekly_hours")
+  hourlyRate            Float?   @map("hourly_rate")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId])
+  @@map("staff_contracts")
+}
+
+enum StaffRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+
+  @@map("staff_request_status")
+}
+
+model StaffAbsence {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  userId         String             @map("user_id")
+  type           String
+  otherType      String?            @map("other_type")
+  startsOn       DateTime           @map("starts_on") @db.Date
+  endsOn         DateTime           @map("ends_on") @db.Date
+  note           String?
+  status         StaffRequestStatus @default(PENDING)
+  requestedById  String             @map("requested_by_id")
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, startsOn])
+  @@index([userId, startsOn])
+  @@map("staff_absences")
+}
+
+model StaffAvailability {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  userId         String   @map("user_id")
+  date           DateTime @db.Date
+  isAvailable    Boolean  @map("is_available")
+  note           String?
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, careHomeId, date])
+  @@index([organisationId, careHomeId, date])
+  @@map("staff_availability")
+}
+
+model ShiftRequest {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  shiftId        String             @map("shift_id")
+  kind           String
+  requestedById  String             @map("requested_by_id")
+  /// For a swap, the colleague suggested to take the shift.
+  proposedUserId String?            @map("proposed_user_id")
+  note           String?
+  status         StaffRequestStatus @default(PENDING)
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([shiftId])
+  @@map("shift_requests")
+}

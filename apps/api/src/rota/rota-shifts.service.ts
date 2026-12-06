@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService, type RotaShift } from '@growthplug-care/db';
-import { ROTA_MAXIMUM_RANGE_DAYS, datesBetween, periodsOverlap, shiftPeriod, type Paginated, type RequestUser, type RotaShiftView, type RotaShiftsSaved, type RotaStaffOption } from '@growthplug-care/shared-types';
+import { ROTA_MAXIMUM_RANGE_DAYS, datesBetween, shiftPeriod, type Paginated, type RequestUser, type RotaShiftView, type RotaShiftsSaved, type RotaStaffOption } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
@@ -78,6 +78,18 @@ export class RotaShiftsService {
     const updated = await this.prisma.rotaShift.update({ where: { id }, data: { ...this.data(dto), ...period, shiftDate: new Date(dto.date), userId: dto.userId ?? null } });
     if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, updated.userId], 'Your rota has changed', dto.date, row.careHomeId);
     await this.auditLog.record(user, { action: 'rota.shift.updated', entityType: SHIFT_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { from: row.userId, to: updated.userId } });
+    return this.views.one(updated);
+  }
+
+  /** Gives a shift to someone, for example when arranging cover. */
+  async assign(user: RequestUser, id: string, userId: string): Promise<RotaShiftView> {
+    const row = await this.require(user, id, 'rota:edit');
+    if (row.status === 'CANCELLED') throw new ConflictException('A cancelled shift cannot be changed.');
+    const problem = await this.eligibility.blocker(row.organisationId, row.careHomeId, userId, { date: row.shiftDate.toISOString().slice(0, 10), startAt: row.startAt, endAt: row.endAt }, row.requiredSkills, id);
+    if (problem) throw new ConflictException(problem);
+    const updated = await this.prisma.rotaShift.update({ where: { id }, data: { userId } });
+    if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, userId], 'Your rota has changed', row.shiftDate.toISOString().slice(0, 10), row.careHomeId);
+    await this.auditLog.record(user, { action: 'rota.shift.reassigned', entityType: SHIFT_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { from: row.userId, to: userId } });
     return this.views.one(updated);
   }
 

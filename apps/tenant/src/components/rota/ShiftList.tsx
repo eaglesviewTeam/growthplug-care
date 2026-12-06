@@ -6,7 +6,7 @@ import { SHIFT_STATUS_TONES } from '../../constants/rota';
 import type { ShiftListProps } from '../../interfaces/rota.interface';
 
 /** Shifts grouped by day, which reads the same on a phone and a desk screen. */
-export function ShiftList({ rows, showPerson, onOpen }: ShiftListProps) {
+export function ShiftList({ rows, showPerson, onOpen, actionLabel = 'Change' }: ShiftListProps) {
   const dates = [...new Set(rows.map((row) => row.shiftDate))];
   return (
     <div className="stack">
@@ -23,7 +23,7 @@ export function ShiftList({ rows, showPerson, onOpen }: ShiftListProps) {
                 <div className="row">
                   {showPerson && !row.userName && row.status !== 'CANCELLED' ? <span className="badge r">Unfilled</span> : null}
                   <StatusFrom map={SHIFT_STATUS_TONES} value={row.status} />
-                  {onOpen && row.status !== 'CANCELLED' ? <button type="button" className="btn small" onClick={() => onOpen(row)}>Change</button> : null}
+                  {onOpen && row.status !== 'CANCELLED' ? <button type="button" className="btn small" onClick={() => onOpen(row)}>{actionLabel}</button> : null}
                 </div>
               </li>
             ))}

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nes
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
-import { CreateShiftsDto, ListShiftsDto, RotaHomeDto, ShiftRangeDto, UpdateShiftDto } from './dto/rota-shift.dto';
+import { AssignShiftDto, CreateShiftsDto, ListShiftsDto, RotaHomeDto, ShiftRangeDto, UpdateShiftDto } from './dto/rota-shift.dto';
 import { RotaShiftsService } from './rota-shifts.service';
 
 @Controller('rota')
@@ -37,6 +37,13 @@ export class RotaController {
   @RequirePermission('rota', 'edit')
   update(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateShiftDto) {
     return this.shifts.update(user, id, dto);
+  }
+
+  @Post('shifts/:id/assign')
+  @HttpCode(200)
+  @RequirePermission('rota', 'edit')
+  assign(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: AssignShiftDto) {
+    return this.shifts.assign(user, id, dto.userId);
   }
 
   @Post('shifts/:id/cancel')

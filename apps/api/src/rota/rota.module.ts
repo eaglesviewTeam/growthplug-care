@@ -1,11 +1,18 @@
 import { Module } from '@nestjs/common';
+import { RotaAbsencesService } from './rota-absences.service';
 import { RotaEligibilityService } from './rota-eligibility.service';
+import { RotaFlagsService } from './rota-flags.service';
+import { RotaHomeService } from './rota-home.service';
+import { RotaRequestsService } from './rota-requests.service';
+import { RotaSetupService } from './rota-setup.service';
 import { RotaShiftsService } from './rota-shifts.service';
+import { RotaSkillsService } from './rota-skills.service';
+import { RotaStaffingController } from './rota-staffing.controller';
 import { RotaViewService } from './rota-view.service';
 import { RotaController } from './rota.controller';
 
 @Module({
-  controllers: [RotaController],
-  providers: [RotaShiftsService, RotaEligibilityService, RotaViewService],
+  controllers: [RotaController, RotaStaffingController],
+  providers: [RotaShiftsService, RotaEligibilityService, RotaSkillsService, RotaViewService, RotaHomeService, RotaSetupService, RotaFlagsService, RotaAbsencesService, RotaRequestsService],
 })
 export class RotaModule {}

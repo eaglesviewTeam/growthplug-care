@@ -1,4 +1,4 @@
-import { ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
+import { ABSENCE_TYPE_LABELS, ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, STAFF_REQUEST_STATUS_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
 
 export const SHIFT_TYPE_OPTIONS = Object.entries(ROTA_SHIFT_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 export const SHIFT_STATUS_OPTIONS = Object.entries(ROTA_SHIFT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
@@ -17,6 +17,27 @@ export const SHIFT_PRESETS: Partial<Record<RotaShiftType, { startTime: string; e
 export const ROTA_VIEW_OPTIONS = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }];
 export const ROTA_TABS: { label: string; href: string; permission: PermissionKey }[] = [
   { label: 'Staff rota', href: '/rota/', permission: 'rota:view' },
+  { label: 'Gaps and cover', href: '/rota/coverage/', permission: 'rota:view' },
+  { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
+  { label: 'Setup', href: '/rota/setup/', permission: 'rota:configure' },
   { label: 'My schedule', href: '/rota/my-schedule/', permission: 'rota:submit' },
 ];
 export const EMPTY_SHIFT = { careHomeId: '', date: '', repeatUntil: '', weekdays: [] as string[], userIds: [] as string[], userId: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '', residentIds: [] as string[], departmentId: '', notes: '' };
+export const ABSENCE_TYPE_OPTIONS = Object.entries(ABSENCE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+export const REQUEST_STATUS_OPTIONS = Object.entries(STAFF_REQUEST_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+export const REQUEST_STATUS_TONES = {
+  PENDING: { tone: 'a' as const, label: STAFF_REQUEST_STATUS_LABELS.PENDING },
+  APPROVED: { tone: 'g' as const, label: STAFF_REQUEST_STATUS_LABELS.APPROVED },
+  REJECTED: { tone: 'r' as const, label: STAFF_REQUEST_STATUS_LABELS.REJECTED },
+  CANCELLED: { tone: 'n' as const, label: STAFF_REQUEST_STATUS_LABELS.CANCELLED },
+};
+export const AVAILABILITY_OPTIONS = [{ value: 'yes', label: 'I can work' }, { value: 'no', label: 'I cannot work' }];
+export const COVER_AVAILABILITY_LABELS = { AVAILABLE: 'Said they can work', UNAVAILABLE: 'Said they cannot work', NOT_SAID: 'Availability not given' } as const;
+export const ROTA_NUMBER_SETTINGS = [
+  { key: 'maximumWeeklyHours', label: 'Most hours a person should work in a week' },
+  { key: 'minimumRestHours', label: 'Least hours of rest between shifts' },
+  { key: 'lateGraceMinutes', label: 'Minutes after the start before someone counts as late' },
+  { key: 'overtimeThreshold', label: 'Extra minutes before time counts as possible overtime' },
+] as const;
+export const EMPTY_TEMPLATE = { name: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '' };
+export const EMPTY_REQUIREMENT = { shiftType: 'EARLY', departmentId: '', minimumStaff: '2', requiredSkills: '', rationale: '' };

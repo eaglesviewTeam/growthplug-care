@@ -32,6 +32,10 @@ export class UpdateShiftDto extends ShiftDetailsDto {
   @IsUUID() @IsOptional() userId?: string;
 }
 
+export class AssignShiftDto {
+  @IsUUID() userId: string;
+}
+
 export class ShiftRangeDto {
   @IsUUID() careHomeId: string;
   @Matches(DATE_ONLY) from: string;

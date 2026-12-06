@@ -1,4 +1,4 @@
-import type { RotaShiftView } from '@growthplug-care/shared-types';
+import type { RotaShiftView, ShiftRequestKind } from '@growthplug-care/shared-types';
 
 export interface ShiftPanelProps {
   careHomeId: string;
@@ -12,6 +12,7 @@ export interface ShiftListProps {
   rows: RotaShiftView[];
   showPerson: boolean;
   onOpen?: (shift: RotaShiftView) => void;
+  actionLabel?: string;
 }
 
 export interface HandoverPanelProps {
@@ -21,3 +22,45 @@ export interface HandoverPanelProps {
 }
 
 export type RotaView = 'day' | 'week' | 'month';
+
+export interface PanelProps {
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export interface AbsencePanelProps extends PanelProps {
+  careHomeId: string;
+  /** Managers choose who the absence is for. */
+  forOthers: boolean;
+}
+
+export interface AvailabilityPanelProps extends PanelProps {
+  careHomeId: string;
+}
+
+export interface ShiftRequestPanelProps extends PanelProps {
+  shift: RotaShiftView;
+  kind: ShiftRequestKind;
+}
+
+export interface DecisionPanelProps extends PanelProps {
+  title: string;
+  summary: string;
+  /** Given for a swap, so the manager can choose who takes the shift. */
+  swapShift?: { careHomeId: string; proposedUserId: string | null; requestedById: string };
+  decide: (data: Record<string, unknown>) => Promise<unknown>;
+}
+
+export interface CoverPanelProps extends PanelProps {
+  shiftId: string;
+  detail: string;
+}
+
+export interface SetupCardProps {
+  careHomeId: string;
+}
+
+export interface MyRequestsSectionProps {
+  /** Changes when something elsewhere on the page needs the lists reloaded. */
+  refresh: number;
+}

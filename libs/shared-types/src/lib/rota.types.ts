@@ -13,6 +13,7 @@ export interface RotaShiftView {
   id: string;
   careHomeId: string;
   careHomeName: string;
+  departmentId: string | null;
   departmentName: string | null;
   userId: string | null;
   userName: string | null;
