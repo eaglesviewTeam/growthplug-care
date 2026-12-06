@@ -151,3 +151,45 @@ describe('assignments and daily care: carers see their own residents only', () =
     expect((await oakfield.post(`/care/activities/${activityId}/log`, { outcome: 'DONE' })).status).toBe(409);
   });
 });
+
+describe('shifts and handover', () => {
+  let testApp: TestApp;
+  let oakfield: ApiClient;
+  let staff: ApiClient;
+  let oak: string;
+  let carerId: string;
+  let residentId: string;
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    oak = await homeId('OAK');
+    carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
+    const home = await database().careHome.findUniqueOrThrow({ where: { id: oak } });
+    residentId = (await database().resident.create({ data: { organisationId: home.organisationId, careHomeId: oak, reference: `RES-SHIFT-${Date.now().toString().slice(-8)}`, firstName: 'Cyril', lastName: 'Cover', status: 'ADMITTED' } })).id;
+  });
+  afterAll(async () => {
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('gives a carer the residents of their published shift, and refuses overlapping shifts', async () => {
+    const shift = { careHomeId: oak, userIds: [carerId], date: isoDate(0), startTime: '00:00', endTime: '23:59', breakMinutes: 30, shiftType: 'CUSTOM', residentIds: [residentId] };
+    expect((await staff.post('/rota/shifts', shift)).status).toBe(403);
+    expect((await oakfield.post('/rota/shifts', shift)).body.created).toBe(1);
+    expect((await oakfield.post('/rota/shifts', shift)).status).toBe(409);
+    expect((await staff.get(`/care/residents/${residentId}/summary`)).status).toBe(404);
+    expect((await oakfield.post('/rota/publish', { careHomeId: oak, from: isoDate(0), to: isoDate(0) })).body.published).toBeGreaterThan(0);
+    expect((await staff.get(`/care/residents/${residentId}/summary`)).status).toBe(200);
+    expect((await staff.get('/rota/my-shifts')).body.data.length).toBeGreaterThan(0);
+  });
+
+  it('passes a handover note to the next person and records that it was read', async () => {
+    const written = await staff.post('/care/handovers', { careHomeId: oak, residentId, note: 'Slept badly, offer a later breakfast.' });
+    expect(written.status).toBe(201);
+    expect((await oakfield.post(`/care/handovers/${written.body.id}/read`)).status).toBe(200);
+    const list = await staff.get(`/care/handovers?residentId=${residentId}`);
+    expect(list.body.data[0].readBy.length).toBe(1);
+  });
+});

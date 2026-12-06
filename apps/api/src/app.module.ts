@@ -20,6 +20,7 @@ import { AssistantModule } from './assistant/assistant.module';
 import { ImportsModule } from './imports/imports.module';
 import { ResidentsModule } from './residents/residents.module';
 import { CareModule } from './care/care.module';
+import { RotaModule } from './rota/rota.module';
 import { AssetsModule } from './assets/assets.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { HousekeepingModule } from './housekeeping/housekeeping.module';
@@ -91,6 +92,7 @@ import { UsersModule } from './users/users.module';
     ImportsModule,
     ResidentsModule,
     CareModule,
+    RotaModule,
     AssetsModule,
     MaintenanceModule,
     HousekeepingModule,

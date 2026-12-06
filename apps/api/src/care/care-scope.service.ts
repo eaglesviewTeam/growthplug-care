@@ -25,14 +25,16 @@ export class CareScopeService {
     return restrictedHomeIds(user.access);
   }
 
-  /** Residents the user is responsible for today. */
+  /** Residents the user is responsible for now: assigned to them, or covered by their published shift. */
   async assignedResidentIds(user: Pick<RequestUser, 'id' | 'organisationId'>): Promise<string[]> {
-    const today = new Date(careClock(new Date()).date);
-    const rows = await this.prisma.careAssignment.findMany({
-      where: { organisationId: user.organisationId as string, userId: user.id, startsOn: { lte: today }, OR: [{ endsOn: null }, { endsOn: { gte: today } }] },
-      select: { residentId: true },
-    });
-    return [...new Set(rows.map((row) => row.residentId))];
+    const now = new Date();
+    const today = new Date(careClock(now).date);
+    const organisationId = user.organisationId as string;
+    const [assignments, shifts] = await Promise.all([
+      this.prisma.careAssignment.findMany({ where: { organisationId, userId: user.id, startsOn: { lte: today }, OR: [{ endsOn: null }, { endsOn: { gte: today } }] }, select: { residentId: true } }),
+      this.prisma.rotaShift.findMany({ where: { organisationId, userId: user.id, status: 'PUBLISHED', OR: [{ shiftDate: today }, { startAt: { lte: now }, endAt: { gte: now } }] }, select: { residentIds: true } }),
+    ]);
+    return [...new Set([...assignments.map((row) => row.residentId), ...shifts.flatMap((row) => row.residentIds)])];
   }
 
   private async fragment(user: RequestUser, field: 'id' | 'residentId') {

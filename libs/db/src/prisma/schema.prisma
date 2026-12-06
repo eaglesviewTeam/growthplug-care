@@ -3934,3 +3934,72 @@ model CareActivityLog {
   @@index([residentId, careDate])
   @@map("care_activity_logs")
 }
+
+enum RotaShiftStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+
+  @@map("rota_shift_status")
+}
+
+/// The single shift record that the rota, attendance, timesheets and handover all refer to.
+model RotaShift {
+  id             String          @id @default(uuid())
+  organisationId String          @map("organisation_id")
+  careHomeId     String          @map("care_home_id")
+  departmentId   String?         @map("department_id")
+  userId         String?         @map("user_id")
+  shiftDate      DateTime        @map("shift_date") @db.Date
+  startTime      String          @map("start_time")
+  endTime        String          @map("end_time")
+  startAt        DateTime        @map("start_at")
+  endAt          DateTime        @map("end_at")
+  breakMinutes   Int             @default(0) @map("break_minutes")
+  shiftType      String          @map("shift_type")
+  status         RotaShiftStatus @default(DRAFT)
+  requiredSkills String[]        @default([]) @map("required_skills")
+  residentIds    String[]        @default([]) @map("resident_ids")
+  notes          String?
+  seriesId       String?         @map("series_id")
+  publishedAt    DateTime?       @map("published_at")
+  createdById    String          @map("created_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, shiftDate])
+  @@index([userId, startAt])
+  @@map("rota_shifts")
+}
+
+model CareHandover {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String?  @map("resident_id")
+  shiftId        String?  @map("shift_id")
+  note           String
+  isImportant    Boolean  @default(false) @map("is_important")
+  authorId       String   @map("author_id")
+  authorName     String   @map("author_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reads CareHandoverRead[]
+
+  @@index([organisationId, careHomeId, createdAt])
+  @@index([residentId])
+  @@map("care_handovers")
+}
+
+model CareHandoverRead {
+  id         String   @id @default(uuid())
+  handoverId String   @map("handover_id")
+  userId     String   @map("user_id")
+  userName   String   @map("user_name")
+  readAt     DateTime @default(now()) @map("read_at")
+
+  handover CareHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+
+  @@unique([handoverId, userId])
+  @@map("care_handover_reads")
+}

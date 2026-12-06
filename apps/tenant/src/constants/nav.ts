@@ -1,33 +1,4 @@
-import {
-  FolderOpen,
-  Activity,
-  AlertTriangle,
-  Bell,
-  Brain,
-  CheckSquare,
-  ClipboardCheck,
-  FileText,
-  Home,
-  LifeBuoy,
-  MessageSquare,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-  Target,
-  BarChart3,
-  GraduationCap,
-  Users,
-  HeartPulse,
-  Building2,
-  Wrench,
-  Droplets,
-  UtensilsCrossed,
-  ShoppingCart,
-  Siren,
-  Truck,
-  Landmark,
-  Lightbulb,
-} from 'lucide-react';
+import { FolderOpen, Activity, AlertTriangle, Bell, Brain, CheckSquare, ClipboardCheck, FileText, Home, LifeBuoy, MessageSquare, Settings, ShieldAlert, ShieldCheck, Target, BarChart3, GraduationCap, Users, HeartPulse, Building2, Wrench, Droplets, UtensilsCrossed, ShoppingCart, Siren, Truck, Landmark, Lightbulb, CalendarDays } from 'lucide-react';
 import type { NavItem, NavSection } from '../interfaces/navigation.interface';
 import { ADMINISTRATION_TABS } from './administration';
 import { COMPLIANCE_MENU, GOVERNANCE_MENU } from './section-menus';
@@ -78,6 +49,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Residents', group: 'Residents & care', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
       { label: 'Care & clinical', group: 'Residents & care', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
       { label: 'My residents', group: 'Residents & care', href: '/care/my-day', icon: ClipboardCheck, module: 'residents', anyOf: ['clinical:create'] },
+      { label: 'Staff rota', group: 'Rota & shifts', href: '/rota', icon: CalendarDays, module: 'people', anyOf: ['rota:view'] },
+      { label: 'My schedule', group: 'Rota & shifts', href: '/rota/my-schedule', icon: CalendarDays, module: 'people', anyOf: ['rota:submit'] },
       { label: 'Workforce', group: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
       { label: 'My training', group: 'Workforce', href: '/workforce/me', icon: GraduationCap, module: 'people' },
     ],
