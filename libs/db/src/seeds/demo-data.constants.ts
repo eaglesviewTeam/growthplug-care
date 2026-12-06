@@ -54,6 +54,10 @@ export const DEMO_USERS: DemoPerson[] = [
   { key: 'willow', firstName: 'Maya', lastName: 'Singh', email: 'maya.singh@careplusparadise.test', jobTitle: 'Registered Manager, Willow Court', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'WIL' }] },
   { key: 'elm', firstName: 'Tom', lastName: 'Reeves', email: 'tom.reeves@careplusparadise.test', jobTitle: 'Registered Manager, Elm Grove', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'ELM' }] },
   { key: 'auditor', firstName: 'Ade', lastName: 'Bello', email: 'ade.bello@careplusparadise.test', jobTitle: 'Quality Auditor', assignments: [{ role: 'auditor', scope: 'ORGANISATION' }] },
+  { key: 'joseph', firstName: 'Joseph', lastName: 'Mensah', email: 'joseph.mensah@careplusparadise.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'coordinator', firstName: 'Grace', lastName: 'Wood', email: 'grace.wood@careplusparadise.test', jobTitle: 'Rota Coordinator, Oakfield House', assignments: [{ role: 'rota_coordinator', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'resources', firstName: 'Hannah', lastName: 'Price', email: 'hannah.price@careplusparadise.test', jobTitle: 'HR Administrator', assignments: [{ role: 'hr_administrator', scope: 'ORGANISATION' }] },
+  { key: 'payroll', firstName: 'Peter', lastName: 'Lane', email: 'peter.lane@careplusparadise.test', jobTitle: 'Payroll Administrator', assignments: [{ role: 'payroll_administrator', scope: 'ORGANISATION' }] },
   { key: 'priya', firstName: 'Priya', lastName: 'Nair', email: 'priya.nair@careplusparadise.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
 ];
 

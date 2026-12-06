@@ -19,6 +19,7 @@ import { seedHousekeeping } from './seeds/housekeeping.seed';
 import { seedIntelligence } from './seeds/intelligence.seed';
 import { seedProcurement } from './seeds/procurement.seed';
 import { seedResidents } from './seeds/residents.seed';
+import { seedRota } from './seeds/rota.seed';
 import { seedTransport } from './seeds/transport.seed';
 import { seedComplaints } from './seeds/complaints.seed';
 import { seedDocuments } from './seeds/documents.seed';
@@ -198,6 +199,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   await seedCare(prisma, seedContext);
   await seedCareForms(prisma, seedContext);
   await seedCareDaily(prisma, seedContext);
+  await seedRota(prisma, seedContext);
   await seedCqcFramework(prisma, organisationId, requirementTitles);
   await seedComplianceEvidence(prisma, organisationId, users.get('compliance') as string);
   await enrichCqcCatalogue(prisma, organisationId);

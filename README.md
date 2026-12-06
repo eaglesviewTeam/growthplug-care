@@ -68,10 +68,14 @@ Password for every organisation user: `Welcome12345` (local seed only).
 | david.okafor@careplusparadise.test | Care Home Manager, Oakfield House only |
 | ade.bello@careplusparadise.test | Auditor: carries out the seeded audits |
 | priya.nair@careplusparadise.test | Staff (carer), Oakfield House: own tasks, shifts, timesheets and assigned residents |
+| joseph.mensah@careplusparadise.test | Second carer, Oakfield House |
+| grace.wood@careplusparadise.test | Rota Coordinator, Oakfield House |
+| hannah.price@careplusparadise.test | HR Administrator |
+| peter.lane@careplusparadise.test | Payroll Administrator |
 
 Platform console: `platform@growthplug.test` / `Platform12345`.
 
-New system roles for workforce duties: Rota Coordinator, HR Administrator and Payroll Administrator. Invite a user into one to try it.
+The demo rota is dated around the day you seed: Oakfield House has shifts for both carers, worked shifts with timesheets at each stage, unfilled shifts, leave, a swap request and an attendance correction. `db:seed` leaves an existing demo organisation untouched, so use `db:reset` to get new demo data.
 
 ## AI note wording
 

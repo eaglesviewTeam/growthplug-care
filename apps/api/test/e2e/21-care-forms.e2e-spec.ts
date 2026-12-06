@@ -166,6 +166,8 @@ describe('shifts and handover', () => {
     staff = await signIn(testApp.baseUrl, 'staff');
     oak = await homeId('OAK');
     carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
+    // The demo rota puts the carer on shift today; this test rosters them itself.
+    await database().rotaShift.deleteMany({ where: { userId: carerId, shiftDate: new Date(isoDate(0)) } });
     const home = await database().careHome.findUniqueOrThrow({ where: { id: oak } });
     residentId = (await database().resident.create({ data: { organisationId: home.organisationId, careHomeId: oak, reference: `RES-SHIFT-${Date.now().toString().slice(-8)}`, firstName: 'Cyril', lastName: 'Cover', status: 'ADMITTED' } })).id;
   });

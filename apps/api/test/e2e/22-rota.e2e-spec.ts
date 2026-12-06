@@ -14,6 +14,8 @@ describe('rota: staffing, absence and requests', () => {
     manager = await signIn(testApp.baseUrl, 'oakfieldManager');
     staff = await signIn(testApp.baseUrl, 'staff');
     oak = await homeId('OAK');
+    // The demo data sets its own minimum staffing; this test configures it itself.
+    await database().staffingRequirement.deleteMany({ where: { careHomeId: oak } });
     carerId = (await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } })).id;
   });
   afterAll(async () => {
