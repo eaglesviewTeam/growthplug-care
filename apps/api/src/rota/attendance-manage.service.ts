@@ -10,6 +10,7 @@ import { AttendanceCorrectionDto, ListAttendanceDto, ManagerAttendanceDto } from
 import { DecideStaffRequestDto, ListStaffRequestsDto } from './dto/rota-staffing.dto';
 import { RotaHomeService } from './rota-home.service';
 import { RotaViewService } from './rota-view.service';
+import { TimesheetSyncService } from './timesheet-sync.service';
 
 const ENTITY = 'RotaShift';
 const MINUTE = 60_000;
@@ -25,6 +26,7 @@ export class AttendanceManageService {
     private readonly homes: RotaHomeService,
     private readonly views: AttendanceViewService,
     private readonly rota: RotaViewService,
+    private readonly timesheets: TimesheetSyncService,
   ) {}
 
   async register(user: RequestUser, query: ListAttendanceDto): Promise<Paginated<AttendanceView>> {
@@ -105,12 +107,20 @@ export class AttendanceManageService {
     if (!row) throw new NotFoundException('Correction not found.');
     if (row.userId === user.id || row.requestedById === user.id) throw new ForbiddenException('A correction must be approved by someone who did not ask for it and whose time it is not.');
     if (row.status !== 'PENDING') throw new ConflictException('This has already been decided.');
+    if (dto.decision === 'APPROVE' && (await this.prisma.timesheet.count({ where: { shiftId: row.shiftId, status: 'APPROVED' } }))) throw new ConflictException('The timesheet for this shift is approved. Reopen it first.');
     if (dto.decision === 'REJECT' && !dto.note?.trim()) throw new BadRequestException('Say why it is declined.');
     const previous = dto.decision === 'APPROVE' ? await this.apply(user, row) : null;
+    if (previous) await this.refreshTimesheet(row.shiftId);
     const updated = await this.prisma.attendanceCorrection.update({ where: { id }, data: { status: dto.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', decidedById: user.id, decidedAt: new Date(), decisionNote: dto.note?.trim() || null, ...(previous ? { previous } : {}) } });
     await this.homes.tell(row.organisationId, [row.userId, row.requestedById].filter((person) => person !== user.id), 'An attendance correction has been decided', '', '/rota/clock/');
     await this.auditLog.record(user, { action: 'attendance.correction.decided', entityType: ENTITY, entityId: row.shiftId, careHomeId: row.careHomeId, metadata: { status: updated.status } });
     return (await this.many([updated]))[0];
+  }
+
+  /** Corrected times send a submitted sheet back to the person to review again. */
+  private async refreshTimesheet(shiftId: string) {
+    await this.prisma.timesheet.updateMany({ where: { shiftId, status: { in: ['SUBMITTED', 'VERIFIED'] } }, data: { status: 'OPEN', verifiedById: null, verifiedAt: null } });
+    await this.timesheets.sync(await this.prisma.rotaShift.findUniqueOrThrow({ where: { id: shiftId } }));
   }
 
   /** Writes the corrected times and returns what was there before. */

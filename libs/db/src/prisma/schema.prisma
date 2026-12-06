@@ -4233,3 +4233,64 @@ model AttendanceCorrection {
   @@index([shiftId])
   @@map("attendance_corrections")
 }
+
+enum TimesheetStatus {
+  OPEN
+  SUBMITTED
+  VERIFIED
+  APPROVED
+  REJECTED
+
+  @@map("timesheet_status")
+}
+
+model Timesheet {
+  id                      String          @id @default(uuid())
+  organisationId          String          @map("organisation_id")
+  careHomeId              String          @map("care_home_id")
+  shiftId                 String          @unique @map("shift_id")
+  userId                  String          @map("user_id")
+  workDate                DateTime        @map("work_date") @db.Date
+  /// Planned, actual and payable time are kept apart.
+  scheduledMinutes        Int             @map("scheduled_minutes")
+  clockInAt               DateTime?       @map("clock_in_at")
+  clockOutAt              DateTime?       @map("clock_out_at")
+  breakMinutes            Int             @default(0) @map("break_minutes")
+  actualMinutes           Int             @default(0) @map("actual_minutes")
+  extraMinutes            Int             @default(0) @map("extra_minutes")
+  overtimeStatus          String          @default("NONE") @map("overtime_status")
+  approvedOvertimeMinutes Int             @default(0) @map("approved_overtime_minutes")
+  overtimeCategoryId      String?         @map("overtime_category_id")
+  payableMinutes          Int             @default(0) @map("payable_minutes")
+  isAbsent                Boolean         @default(false) @map("is_absent")
+  status                  TimesheetStatus @default(OPEN)
+  employeeNote            String?         @map("employee_note")
+  managerComment          String?         @map("manager_comment")
+  submittedAt             DateTime?       @map("submitted_at")
+  verifiedById            String?         @map("verified_by_id")
+  verifiedAt              DateTime?       @map("verified_at")
+  approvedById            String?         @map("approved_by_id")
+  approvedAt              DateTime?       @map("approved_at")
+  exportedAt              DateTime?       @map("exported_at")
+  createdAt               DateTime        @default(now()) @map("created_at")
+  updatedAt               DateTime        @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, workDate])
+  @@index([userId, workDate])
+  @@map("timesheets")
+}
+
+model OvertimeCategory {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  name           String
+  multiplier     Float
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([careHomeId, name])
+  @@index([organisationId])
+  @@map("overtime_categories")
+}

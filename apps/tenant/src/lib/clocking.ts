@@ -1,3 +1,4 @@
+import { formatMinutes } from '@growthplug-care/shared-types';
 import { LOCATION_TIMEOUT_MS, PHONE_MEDIA_QUERY } from '../constants/rota';
 
 /** How the person is clocking, with their position only when the home checks it. A refused position still clocks. */
@@ -15,7 +16,7 @@ export async function clockingDetails(withLocation: boolean): Promise<Record<str
 
 export const clockTime = (value: string | null) => (value ? new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—');
 
-export const hoursText = (minutes: number | null) => (minutes === null ? '—' : `${Math.floor(minutes / 60)}h ${String(Math.round(minutes % 60)).padStart(2, '0')}m`);
+export const hoursText = (minutes: number | null) => (minutes === null ? '—' : formatMinutes(minutes));
 
 /** A value for a date-and-time field, in the browser's own time. */
 export const toLocalInput = (value: string) => {

@@ -1,4 +1,4 @@
-import { ABSENCE_TYPE_LABELS, ATTENDANCE_STATUS_LABELS, ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, STAFF_REQUEST_STATUS_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
+import { ABSENCE_TYPE_LABELS, ATTENDANCE_STATUS_LABELS, TIMESHEET_STATUS_LABELS, ROTA_SHIFT_STATUS_LABELS, ROTA_SHIFT_TYPE_LABELS, STAFF_REQUEST_STATUS_LABELS, type PermissionKey, type RotaShiftType } from '@growthplug-care/shared-types';
 
 export const SHIFT_TYPE_OPTIONS = Object.entries(ROTA_SHIFT_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 export const SHIFT_STATUS_OPTIONS = Object.entries(ROTA_SHIFT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
@@ -21,6 +21,9 @@ export const ROTA_TABS: { label: string; href: string; permission: PermissionKey
   { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
   { label: 'Setup', href: '/rota/setup/', permission: 'rota:configure' },
   { label: 'Attendance', href: '/rota/attendance/', permission: 'timesheet:view' },
+  { label: 'Timesheets', href: '/rota/timesheets/', permission: 'timesheet:view' },
+  { label: 'Pay setup', href: '/rota/payroll/', permission: 'timesheet:configure' },
+  { label: 'My timesheets', href: '/rota/my-timesheets/', permission: 'rota:submit' },
   { label: 'Clock in and out', href: '/rota/clock/', permission: 'rota:submit' },
   { label: 'My schedule', href: '/rota/my-schedule/', permission: 'rota:submit' },
 ];
@@ -59,3 +62,11 @@ export const ATTENDANCE_STATUS_TONES = {
 /** Screens narrower than this are treated as a phone when clocking. */
 export const PHONE_MEDIA_QUERY = '(max-width: 768px)';
 export const LOCATION_TIMEOUT_MS = 10_000;
+export const TIMESHEET_STATUS_OPTIONS = Object.entries(TIMESHEET_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+export const TIMESHEET_STATUS_TONES = {
+  OPEN: { tone: 'n' as const, label: TIMESHEET_STATUS_LABELS.OPEN },
+  SUBMITTED: { tone: 'a' as const, label: TIMESHEET_STATUS_LABELS.SUBMITTED },
+  VERIFIED: { tone: 'a' as const, label: TIMESHEET_STATUS_LABELS.VERIFIED },
+  APPROVED: { tone: 'g' as const, label: TIMESHEET_STATUS_LABELS.APPROVED },
+  REJECTED: { tone: 'r' as const, label: TIMESHEET_STATUS_LABELS.REJECTED },
+};

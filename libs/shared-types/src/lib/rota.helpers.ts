@@ -28,3 +28,9 @@ export function datesBetween(from: string, to: string, weekdays?: number[]): str
   }
   return dates;
 }
+
+/** Minutes as "7h 30m". */
+export function formatMinutes(minutes: number): string {
+  const whole = Math.round(Math.abs(minutes));
+  return `${minutes < 0 ? '−' : ''}${Math.floor(whole / 60)}h ${String(whole % 60).padStart(2, '0')}m`;
+}

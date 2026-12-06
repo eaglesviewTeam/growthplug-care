@@ -1,4 +1,4 @@
-import type { AttendanceView, RotaShiftView, ShiftRequestKind } from '@growthplug-care/shared-types';
+import type { AttendanceView, RotaShiftView, StaffContractView, TimesheetView, ShiftRequestKind } from '@growthplug-care/shared-types';
 
 export interface ShiftPanelProps {
   careHomeId: string;
@@ -69,4 +69,24 @@ export interface CorrectionPanelProps extends PanelProps {
   attendance: AttendanceView;
   /** A manager entering times for someone else. */
   byManager: boolean;
+}
+
+export interface TimesheetPanelProps extends PanelProps {
+  timesheet: TimesheetView;
+  /** The person's own sheet, to review and submit. */
+  own: boolean;
+}
+
+export interface TimesheetTableProps {
+  rows: TimesheetView[];
+  loading: boolean;
+  showPerson: boolean;
+  selected?: string[];
+  onToggle?: (id: string) => void;
+  onOpen: (timesheet: TimesheetView) => void;
+}
+
+export interface ContractRowProps {
+  careHomeId: string;
+  contract: StaffContractView;
 }

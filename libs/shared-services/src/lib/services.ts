@@ -52,6 +52,7 @@ import { createCareJourneyServices } from './services.care-journey';
 import { createCareDailyServices } from './services.care-daily';
 import { createAttendanceServices } from './services.attendance';
 import { createCareNoteServices } from './services.care-note';
+import { createTimesheetServices } from './services.timesheet';
 import { createRotaStaffingServices } from './services.rota-staffing';
 import { createRotaServices } from './services.rota';
 import { createCareApprovalServices } from './services.care-approval';
@@ -237,6 +238,7 @@ export function createServices(api: ApiClient) {
     careDaily: createCareDailyServices(api),
     attendance: createAttendanceServices(api),
     careNotes: createCareNoteServices(api),
+    timesheets: createTimesheetServices(api),
     rotaStaffing: createRotaStaffingServices(api),
     rota: createRotaServices(api),
     careApprovals: createCareApprovalServices(api),

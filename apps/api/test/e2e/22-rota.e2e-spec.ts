@@ -119,3 +119,59 @@ describe('attendance: clocking, breaks and corrections', () => {
     expect((await staff.get(`/attendance/register?careHomeId=${oak}&date=${isoDate(0)}`)).status).toBe(403);
   });
 });
+
+describe('timesheets: review, verification, overtime, approval and payroll', () => {
+  let testApp: TestApp;
+  let manager: ApiClient;
+  let staff: ApiClient;
+  let shiftId: string;
+  let sheetId: string;
+  let oak: string;
+  const day = isoDate(-40);
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    manager = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    oak = await homeId('OAK');
+    const carer = await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } });
+    const at = (time: string) => new Date(`${day}T${time}:00Z`);
+    shiftId = (await database().rotaShift.create({ data: { organisationId: carer.organisationId, careHomeId: oak, userId: carer.id, shiftDate: new Date(day), startTime: '07:00', endTime: '15:00', startAt: at('07:00'), endAt: at('15:00'), breakMinutes: 30, shiftType: 'EARLY', status: 'PUBLISHED', createdById: carer.id } })).id;
+    await database().attendanceRecord.create({ data: { organisationId: carer.organisationId, careHomeId: oak, shiftId, userId: carer.id, recordedById: carer.id, clockInAt: at('07:00'), clockOutAt: at('16:00'), breaks: { create: { startAt: at('11:00'), endAt: at('11:30') } } } });
+  });
+  afterAll(async () => {
+    await database().timesheet.deleteMany({ where: { shiftId } });
+    await database().attendanceRecord.deleteMany({ where: { shiftId } });
+    await database().rotaShift.deleteMany({ where: { id: shiftId } });
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('is generated from the rota and attendance, and needs the difference explained', async () => {
+    expect((await manager.post('/timesheets/generate', { careHomeId: oak, from: day, to: day })).body.updated).toBe(1);
+    const sheet = (await staff.get(`/timesheets/mine?from=${day}&to=${day}`)).body.data[0];
+    sheetId = sheet.id;
+    expect(sheet).toMatchObject({ scheduledMinutes: 450, actualMinutes: 510, extraMinutes: 60, payableMinutes: 450, overtimeStatus: 'PENDING', status: 'OPEN' });
+    expect((await staff.post(`/timesheets/${sheetId}/submit`, {})).status).toBe(400);
+    expect((await staff.post(`/timesheets/${sheetId}/submit`, { note: 'Stayed for a late admission' })).body.status).toBe('SUBMITTED');
+    expect((await staff.post('/timesheets/decide', { ids: [sheetId], action: 'APPROVE' })).status).toBe(403);
+  });
+
+  it('is verified, has overtime decided, is approved, locked and exported once', async () => {
+    expect((await manager.post('/timesheets/decide', { ids: [sheetId], action: 'APPROVE' })).status).toBe(409);
+    expect((await manager.post('/timesheets/decide', { ids: [sheetId], action: 'VERIFY' })).body.done).toBe(1);
+    expect((await manager.post('/timesheets/decide', { ids: [sheetId], action: 'APPROVE' })).status).toBe(409);
+    const category = (await manager.post(`/timesheets/homes/${oak}/overtime-categories`, { name: `Weekday ${Date.now().toString().slice(-5)}`, multiplier: 1.5 })).body[0];
+    expect((await manager.post(`/timesheets/${sheetId}/overtime`, { decision: 'APPROVE', categoryId: category.id })).body.payableMinutes).toBe(510);
+    expect((await manager.post('/timesheets/decide', { ids: [sheetId], action: 'APPROVE' })).body.done).toBe(1);
+    expect((await manager.post(`/timesheets/${sheetId}/overtime`, { decision: 'REJECT' })).status).toBe(409);
+    const correction = await staff.post(`/attendance/shifts/${shiftId}/corrections`, { clockInAt: `${day}T07:00:00Z`, clockOutAt: `${day}T17:00:00Z`, breakMinutes: 30, reason: 'Left later than recorded' });
+    expect((await manager.post(`/attendance/corrections/${correction.body.id}/decide`, { decision: 'APPROVE' })).status).toBe(409);
+    const exported = await manager.post('/timesheets/export', { careHomeId: oak, from: day, to: day });
+    expect(exported.body.content).toContain('Payable hours');
+    expect(exported.body.timesheets).toBe(1);
+    expect((await manager.post('/timesheets/export', { careHomeId: oak, from: day, to: day })).status).toBe(409);
+    expect((await manager.post(`/timesheets/${sheetId}/reopen`, { reason: 'Hours were wrong' })).body.status).toBe('OPEN');
+    await database().attendanceCorrection.deleteMany({ where: { shiftId } });
+  });
+});
