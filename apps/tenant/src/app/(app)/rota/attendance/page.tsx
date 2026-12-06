@@ -5,7 +5,6 @@ import { CLOCKING_METHOD_LABELS, type AttendanceCorrectionView, type AttendanceV
 import { DataTable, PageHeader, Paginator, StatusFrom, TextField, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { CorrectionPanel } from '../../../../components/rota/CorrectionPanel';
 import { DecisionPanel } from '../../../../components/rota/DecisionPanel';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { ATTENDANCE_STATUS_TONES } from '../../../../constants/rota';
 import { services } from '../../../../lib/api';
 import { clockTime, hoursText } from '../../../../lib/clocking';
@@ -47,7 +46,6 @@ export default function AttendancePage() {
   return (
     <>
       <PageHeader title="Attendance" subtitle="Who was rostered and what was clocked." />
-      <RotaTabs />
       <div className="card row"><TextField label="Date" type="date" value={date} onChange={(value) => value && setDate(value)} /></div>
       {!careHomeId ? <div className="card empty" style={{ marginTop: '1rem' }}><strong>Choose a care home to see its register</strong></div> : (
         <div className="card flush" style={{ marginTop: '1rem' }}>

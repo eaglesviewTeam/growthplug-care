@@ -5,7 +5,6 @@ import { SHIFT_REQUEST_KIND_LABELS, type AbsenceView, type ShiftRequestView } fr
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
 import { AbsencePanel } from '../../../../components/rota/AbsencePanel';
 import { DecisionPanel } from '../../../../components/rota/DecisionPanel';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { REQUEST_STATUS_OPTIONS, REQUEST_STATUS_TONES } from '../../../../constants/rota';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -25,7 +24,6 @@ export default function RotaRequestsPage() {
   return (
     <>
       <PageHeader title="Leave and requests" subtitle="Absence, swaps and extra shifts waiting for a manager." actions={canDecide ? <button type="button" className="btn primary" onClick={() => setAdding(true)}>Record an absence</button> : null} />
-      <RotaTabs />
       <ListToolbar values={filters} onChange={setFilters} filters={[{ key: 'status', label: 'statuses', options: REQUEST_STATUS_OPTIONS }]} />
       <h2>Absence</h2>
       <div className="card flush">

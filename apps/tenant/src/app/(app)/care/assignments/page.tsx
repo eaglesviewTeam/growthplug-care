@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { CareAssignmentView } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { AssignPanel } from '../../../../components/care/daily/AssignPanel';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
@@ -28,7 +27,6 @@ export default function AssignmentsPage() {
   return (
     <>
       <PageHeader title="Care assignments" subtitle="Which staff look after which residents. Carers see only the residents assigned to them." actions={<button type="button" className="btn primary" onClick={() => setAssigning(true)}>Assign residents</button>} />
-      <CareTabs />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by resident…" />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

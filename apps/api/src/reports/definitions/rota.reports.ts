@@ -6,7 +6,7 @@ import { dateColumn, departmentNames, numberColumn, shiftWhere, staffNames, text
 import type { ReportContext, ReportDefinition, ReportPageWindow } from '../interfaces/report-definition.interface';
 
 const COMMON = {
-  group: 'Rota and timesheets' as const,
+  group: 'Schedules and timesheets' as const,
   filters: ['regionId', 'careHomeId', 'startDate', 'endDate', 'category', 'ownerId'] as ReportDefinition['filters'],
   statusLabel: null,
   statusOptions: [],
@@ -41,7 +41,7 @@ export function createRotaReports(prisma: PrismaService): ReportDefinition[] {
   const shiftColumns = [dateColumn('date', 'Date'), textColumn('careHome', 'Care home'), textColumn('department', 'Department'), textColumn('shift', 'Shift'), textColumn('times', 'Times'), textColumn('employee', 'Employee'), textColumn('status', 'Status'), textColumn('skills', 'Required skills')];
 
   return [
-    { ...COMMON, key: 'staff-rota', title: 'Staff rota', description: 'The daily or weekly rota: every shift that is not cancelled, and who has it.', permission: 'rota:view', dateBasis: 'shift date', columns: shiftColumns, categories, run: (context, window) => runShifts(context, window, false) },
+    { ...COMMON, key: 'staff-rota', title: 'Staff schedule', description: 'The daily or weekly schedule: every shift that is not cancelled, and who has it.', permission: 'rota:view', dateBasis: 'shift date', columns: shiftColumns, categories, run: (context, window) => runShifts(context, window, false) },
     { ...COMMON, key: 'unfilled-shifts', title: 'Unfilled shifts', description: 'Shifts nobody is rostered on.', permission: 'rota:view', dateBasis: 'shift date', columns: shiftColumns, categories, run: (context, window) => runShifts(context, window, true) },
     {
       ...COMMON,

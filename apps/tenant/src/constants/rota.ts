@@ -15,9 +15,9 @@ export const SHIFT_PRESETS: Partial<Record<RotaShiftType, { startTime: string; e
   NIGHT: { startTime: '19:00', endTime: '07:00' },
 };
 export const ROTA_VIEW_OPTIONS = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }];
-export const ROTA_TABS: { label: string; href: string; permission: PermissionKey }[] = [
+export const ROTA_PAGES: { label: string; href: string; permission: PermissionKey }[] = [
   { label: 'Overview', href: '/rota/overview/', permission: 'rota:view' },
-  { label: 'Staff rota', href: '/rota/', permission: 'rota:view' },
+  { label: 'Staff schedule', href: '/rota/', permission: 'rota:view' },
   { label: 'Gaps and cover', href: '/rota/coverage/', permission: 'rota:view' },
   { label: 'Leave and requests', href: '/rota/requests/', permission: 'rota:view' },
   { label: 'Setup', href: '/rota/setup/', permission: 'rota:configure' },

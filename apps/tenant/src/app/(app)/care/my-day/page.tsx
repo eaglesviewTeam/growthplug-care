@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import type { CareActivityToday, CareDay } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextField, formatDate } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { LogActivityPanel } from '../../../../components/care/daily/LogActivityPanel';
 import { ACTIVITY_STATE_TONES } from '../../../../constants/care-daily';
 import { services } from '../../../../lib/api';
@@ -26,7 +25,6 @@ export default function MyDayPage() {
   return (
     <>
       <PageHeader title="My residents" subtitle={day ? `Care planned for ${formatDate(day.date)}` : 'Your residents and today’s care'} />
-      <CareTabs />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card"><TextField label="Day (today if left blank)" type="date" value={date} onChange={setDate} /></div>
       {day && !day.residents.length ? <div className="card empty" style={{ marginTop: '1rem' }}><strong>No residents are assigned to you.</strong><p className="muted">Your manager assigns residents to you.</p></div> : null}

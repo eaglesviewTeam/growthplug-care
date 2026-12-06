@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { CareDailyLogView } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { ACTIVITY_STATE_TONES, OUTCOME_OPTIONS } from '../../../../constants/care-daily';
 import { services } from '../../../../lib/api';
 import { useCareHomeStore } from '../../../../store/care-home.store';
@@ -17,7 +16,6 @@ export default function DailyLogPage() {
   return (
     <>
       <PageHeader title="Daily care record" subtitle="What carers have recorded against planned activities." />
-      <CareTabs />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} filters={[{ key: 'outcome', label: 'outcomes', options: OUTCOME_OPTIONS }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

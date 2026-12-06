@@ -1,7 +1,11 @@
 import { FolderOpen, Activity, AlertTriangle, Bell, Brain, CheckSquare, ClipboardCheck, FileText, Home, LifeBuoy, MessageSquare, Settings, ShieldAlert, ShieldCheck, Target, BarChart3, GraduationCap, Users, HeartPulse, Building2, Wrench, Droplets, UtensilsCrossed, ShoppingCart, Siren, Truck, Landmark, Lightbulb, CalendarDays } from 'lucide-react';
 import type { NavItem, NavSection } from '../interfaces/navigation.interface';
 import { ADMINISTRATION_TABS } from './administration';
+import { CARE_PAGES } from './care-pages';
+import { ROTA_PAGES } from './rota';
 import { COMPLIANCE_MENU, GOVERNANCE_MENU } from './section-menus';
+
+const CARE_PAGE_ICONS: Record<string, NavItem['icon']> = { 'Care overview': HeartPulse, 'My residents': ClipboardCheck, Handover: MessageSquare, Approvals: CheckSquare, 'Care plans': FileText, 'Daily record': ClipboardCheck, Assignments: Users, Forms: FileText };
 
 /** Roadmap item pinned to the bottom of the sidebar; it shows as "Soon" until a help area exists. */
 export const NAV_HELP_ITEM: NavItem = { label: 'Help & Support', icon: LifeBuoy, module: 'home' };
@@ -47,10 +51,8 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Users,
     items: [
       { label: 'Residents', group: 'Residents & care', href: '/residents', icon: Users, module: 'residents', anyOf: ['resident:view'] },
-      { label: 'Care & clinical', group: 'Residents & care', href: '/care', icon: HeartPulse, module: 'residents', anyOf: ['clinical:view', 'clinical:create'] },
-      { label: 'My residents', group: 'Residents & care', href: '/care/my-day', icon: ClipboardCheck, module: 'residents', anyOf: ['clinical:create'] },
-      { label: 'Staff rota', group: 'Rota & shifts', href: '/rota', icon: CalendarDays, module: 'people', anyOf: ['rota:view'] },
-      { label: 'My schedule', group: 'Rota & shifts', href: '/rota/my-schedule', icon: CalendarDays, module: 'people', anyOf: ['rota:submit'] },
+      ...CARE_PAGES.map((page) => ({ label: page.label, group: 'Residents & care', href: page.href.replace(/\/$/, ''), icon: CARE_PAGE_ICONS[page.label] ?? HeartPulse, module: 'residents' as const, anyOf: [page.permission] })),
+      ...ROTA_PAGES.map((page) => ({ label: page.label, group: 'Schedules & shifts', href: page.href.replace(/\/$/, ''), icon: CalendarDays, module: 'people' as const, anyOf: [page.permission] })),
       { label: 'Workforce', group: 'Workforce', href: '/workforce', icon: GraduationCap, module: 'people', anyOf: ['workforce:view'] },
       { label: 'My training', group: 'Workforce', href: '/workforce/me', icon: GraduationCap, module: 'people' },
     ],

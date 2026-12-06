@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CARE_APPROVAL_KINDS, CARE_APPROVAL_KIND_LABELS, type CareApprovalItem, type CareApprovalKind } from '@growthplug-care/shared-types';
 import { CheckboxField, DataTable, PageHeader, Paginator, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
@@ -35,7 +34,6 @@ export default function CareApprovalsPage() {
   return (
     <>
       <PageHeader title="Care approvals" subtitle="Changes waiting for a manager, and plans due their monthly review." />
-      <CareTabs />
       <div className="tabs" role="tablist">
         {CARE_APPROVAL_KINDS.map((value) => <button key={value} type="button" role="tab" aria-selected={kind === value} className={kind === value ? 'on' : undefined} onClick={() => setKind(value)}>{CARE_APPROVAL_KIND_LABELS[value]}</button>)}
       </div>

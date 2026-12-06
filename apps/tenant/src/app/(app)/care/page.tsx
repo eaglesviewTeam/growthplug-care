@@ -6,7 +6,6 @@ import { Suspense, useEffect, useState } from 'react';
 import type { CareOversight, CareOversightItem, CareResidentRef, OversightKind } from '@growthplug-care/shared-types';
 import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
 import { CareBanner } from '../../../components/care/CareBanner';
-import { CareTabs } from '../../../components/care/CareTabs';
 import { RecordAssessmentPanel } from '../../../components/care/RecordAssessmentPanel';
 import { RecordObservationsPanel } from '../../../components/care/RecordObservationsPanel';
 import { ResidentPicker } from '../../../components/care/ResidentPicker';
@@ -44,7 +43,6 @@ function CareView() {
         actions={canView ? <Link className="btn" href="/care/plans/">All care plans</Link> : undefined}
       />
       <CareBanner />
-      <CareTabs />
       {problem ? <div className="alert r" role="alert">{problem}</div> : null}
 
       {canView ? (

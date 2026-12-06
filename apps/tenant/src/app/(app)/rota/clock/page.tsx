@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ROTA_SHIFT_TYPE_LABELS, type ClockState } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { CorrectionPanel } from '../../../../components/rota/CorrectionPanel';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { ATTENDANCE_STATUS_TONES } from '../../../../constants/rota';
 import { services } from '../../../../lib/api';
 import { clockTime, clockingDetails, hoursText } from '../../../../lib/clocking';
@@ -41,7 +40,6 @@ export default function ClockPage() {
   return (
     <>
       <PageHeader title="Clock in and out" subtitle={state?.checksLocation ? 'This home checks that you are on site. Your position is checked, not stored.' : undefined} />
-      <RotaTabs />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {state && !current ? <div className="card empty"><strong>No shift to clock in for right now</strong></div> : null}
       {current ? (

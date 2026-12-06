@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import type { CareFormCategoryView, CareFormSummary } from '@growthplug-care/shared-types';
 import { CARE_FORM_STAGE_LABELS } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, SelectField, StatusFrom, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { CategoryPanel } from '../../../../components/care/forms/CategoryPanel';
 import { NewFormPanel } from '../../../../components/care/forms/NewFormPanel';
 import { FORM_STAGE_OPTIONS, FORM_STATUS_OPTIONS, FORM_STATUS_TONES } from '../../../../constants/care-forms';
@@ -48,7 +47,6 @@ export default function CareFormsPage() {
         subtitle="The categories, forms and questions used for assessments. A care home can keep its own copy of any form."
         actions={canConfigure ? <>{!careHomeId ? <button type="button" className="btn" onClick={addDefaults}>Add GrowthPlug default forms</button> : null}<button type="button" className="btn" onClick={() => setPanel('categories')}>Categories</button><button type="button" className="btn primary" onClick={() => setPanel('form')}>New form</button></> : undefined}
       />
-      <CareTabs />
       <div className="card">
         <SelectField label="Showing the forms used by" value={careHomeId} onChange={setCareHomeId} options={[{ value: '', label: 'The whole organisation' }, ...homes.map((home) => ({ value: home.id, label: home.name }))]} />
       </div>

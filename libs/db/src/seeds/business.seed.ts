@@ -25,7 +25,7 @@ const CONTRACTS = [
 
 const LICENCES = [
   { name: 'Microsoft 365 Business', vendor: 'Microsoft', seats: 60, used: 54, cost: 9360, renewal: 140, home: null },
-  { name: 'Rota and timesheet software', vendor: 'RotaWorks', seats: 40, used: 38, cost: 4200, renewal: 25, home: null },
+  { name: 'Schedule and timesheet software', vendor: 'RotaWorks', seats: 40, used: 38, cost: 4200, renewal: 25, home: null },
   { name: 'Endpoint protection', vendor: 'SecureNet', seats: 30, used: 22, cost: 1650, renewal: 12, home: null },
   { name: 'Call-bell system licence', vendor: 'CareCall', seats: 1, used: 1, cost: 950, renewal: 300, home: 'OAK' },
 ];

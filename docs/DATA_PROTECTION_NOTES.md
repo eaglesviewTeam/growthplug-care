@@ -18,7 +18,7 @@ Where a statement is tested, the test file is named (all in `apps/api/test/e2e/`
 | Infection control | Outbreak counts by type and area | Aggregate counts only, no named people |
 | Workforce | Training, qualifications, professional registrations, driving licences, competency, supervision and appraisal dates | Personal data (employment) |
 | Transport | Trips with passenger counts, wheelchair counts and resident references | Personal data |
-| Rota, attendance and absence | Shifts, clock-in and clock-out times, breaks, leave and sickness (the type of absence and an optional note), availability, contracted hours and hourly rate, timesheets | Personal data (employment); sickness is health data |
+| Schedule, attendance and absence | Shifts, clock-in and clock-out times, breaks, leave and sickness (the type of absence and an optional note), availability, contracted hours and hourly rate, timesheets | Personal data (employment); sickness is health data |
 | People using the system | Name, work email, phone, job title, sign-in history, sessions, audit trail of actions | Personal data (employment) |
 
 ## 2. Controls implemented

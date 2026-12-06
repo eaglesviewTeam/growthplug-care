@@ -88,7 +88,7 @@ export const RESOURCE_LABELS: Record<keyof typeof RESOURCE_ACTIONS, string> = {
   insight: 'Insights and intelligence',
   document: 'Policies and documents',
   workforce: 'Workforce and training',
-  rota: 'Rota and shifts',
+  rota: 'Schedules and shifts',
   timesheet: 'Attendance, timesheets and payroll',
   assistant: 'AI compliance assistant',
   dataImport: 'Data import and migration',

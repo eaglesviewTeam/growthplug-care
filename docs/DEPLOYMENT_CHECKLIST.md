@@ -29,8 +29,8 @@ workflow, which should require a reviewer.
       assistant answers in its simpler rule-based mode. Record the decision.
 - [ ] `CARE_NOTES_AI_ENABLED` is `false` unless the data protection officer has approved sending care note text to the
       provider (data protection notes).
-- [ ] Before migrating an existing database, tell the client: the care and rota migrations add permissions to existing system
-      roles, add the Rota Coordinator, HR Administrator and Payroll Administrator roles, bring care plan review dates forward to
+- [ ] Before migrating an existing database, tell the client: the care and schedule migrations add permissions to existing system
+      roles, add the Schedule Coordinator, HR Administrator and Payroll Administrator roles, bring care plan review dates forward to
       monthly, and carers then see care records only for residents assigned to them (assign carers first).
 - [ ] The production GitHub environment requires a reviewer, and `GH_PAT`, `GCP_SERVICE_KEY`, `FIREBASE_SERVICE_KEY` are set.
 - [ ] `.firebaserc` points at the right project and sites (it currently names the shared `eaglesview360-b81f9` project:

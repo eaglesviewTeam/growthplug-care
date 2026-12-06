@@ -6,7 +6,7 @@ import { dateColumn, departmentNames, hoursOf, numberColumn, staffNames, textCol
 import type { ReportContext, ReportDefinition, ReportPageWindow } from '../interfaces/report-definition.interface';
 
 const COMMON = {
-  group: 'Rota and timesheets' as const,
+  group: 'Schedules and timesheets' as const,
   filters: ['regionId', 'careHomeId', 'startDate', 'endDate', 'category', 'ownerId'] as ReportDefinition['filters'],
   statusLabel: null,
   statusOptions: [],
@@ -16,7 +16,7 @@ const COMMON = {
 };
 const BASE_COLUMNS = [dateColumn('date', 'Date'), textColumn('careHome', 'Care home'), textColumn('employee', 'Employee')];
 const clock = (value: Date | null) => (value ? value.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '');
-const SOURCE_NOTE = 'Figures come from timesheets. Use "Update from rota" on the timesheets page to bring recent shifts in.';
+const SOURCE_NOTE = 'Figures come from timesheets. Use "Update from schedule" on the timesheets page to bring recent shifts in.';
 /** The cost report adds up per person in memory, so the sheets read for it are bounded. */
 const COST_ROW_CAP = 50_000;
 

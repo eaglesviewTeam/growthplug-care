@@ -4,7 +4,7 @@ import { DEFAULT_ROTA_SETTINGS, type PermissionKey, type RequestUser, type RotaS
 import { AccessService } from '../access/access.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
-/** Things every part of the rota needs: the home check, its settings and telling people. */
+/** Things every part of the schedule needs: the home check, its settings and telling people. */
 @Injectable()
 export class RotaHomeService {
   constructor(

@@ -25,7 +25,7 @@ export const REPORT_KEYS = [
 ] as const;
 export type ReportKey = (typeof REPORT_KEYS)[number];
 
-export const REPORT_GROUPS = ['Compliance', 'Audits', 'Actions', 'Incidents and risk', 'Complaints', 'People', 'Rota and timesheets', 'Group'] as const;
+export const REPORT_GROUPS = ['Compliance', 'Audits', 'Actions', 'Incidents and risk', 'Complaints', 'People', 'Schedules and timesheets', 'Group'] as const;
 export type ReportGroup = (typeof REPORT_GROUPS)[number];
 
 /** The filters a report can accept. Organisation is always the caller's own. */

@@ -77,7 +77,7 @@ export class RotaShiftsService {
       if (problem) throw new ConflictException(problem);
     }
     const updated = await this.prisma.rotaShift.update({ where: { id }, data: { ...this.data(dto), ...period, shiftDate: new Date(dto.date), userId: dto.userId ?? null } });
-    if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, updated.userId], 'Your rota has changed', dto.date, row.careHomeId);
+    if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, updated.userId], 'Your schedule has changed', dto.date, row.careHomeId);
     await this.auditLog.record(user, { action: 'rota.shift.updated', entityType: SHIFT_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { from: row.userId, to: updated.userId } });
     return this.views.one(updated);
   }
@@ -90,7 +90,7 @@ export class RotaShiftsService {
     const problem = await this.eligibility.blocker(row.organisationId, row.careHomeId, userId, { date: row.shiftDate.toISOString().slice(0, 10), startAt: row.startAt, endAt: row.endAt }, row.requiredSkills, id);
     if (problem) throw new ConflictException(problem);
     const updated = await this.prisma.rotaShift.update({ where: { id }, data: { userId } });
-    if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, userId], 'Your rota has changed', row.shiftDate.toISOString().slice(0, 10), row.careHomeId);
+    if (row.status === 'PUBLISHED') await this.tell(row.organisationId, [row.userId, userId], 'Your schedule has changed', row.shiftDate.toISOString().slice(0, 10), row.careHomeId);
     await this.auditLog.record(user, { action: 'rota.shift.reassigned', entityType: SHIFT_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { from: row.userId, to: userId } });
     return this.views.one(updated);
   }
@@ -105,14 +105,14 @@ export class RotaShiftsService {
     return this.views.one(updated);
   }
 
-  /** Publishing is the rota approval: staff see the shifts and are told. */
+  /** Publishing is the schedule approval: staff see the shifts and are told. */
   async publish(user: RequestUser, dto: ShiftRangeDto): Promise<{ published: number }> {
     await this.requireHome(user, 'rota:approve', dto.careHomeId);
     const where = { organisationId: user.organisationId as string, careHomeId: dto.careHomeId, status: 'DRAFT' as const, shiftDate: { gte: new Date(dto.from), lte: new Date(dto.to) } };
     const rows = await this.prisma.rotaShift.findMany({ where, select: { id: true, userId: true } });
     if (!rows.length) return { published: 0 };
     await this.prisma.rotaShift.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
-    await this.tell(user.organisationId as string, rows.map((row) => row.userId), 'Your rota has been published', `${dto.from} to ${dto.to}`, dto.careHomeId);
+    await this.tell(user.organisationId as string, rows.map((row) => row.userId), 'Your schedule has been published', `${dto.from} to ${dto.to}`, dto.careHomeId);
     await this.auditLog.record(user, { action: 'rota.published', entityType: SHIFT_ENTITY, entityId: dto.careHomeId, careHomeId: dto.careHomeId, metadata: { shifts: rows.length, from: dto.from, to: dto.to } });
     return { published: rows.length };
   }

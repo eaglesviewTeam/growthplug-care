@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import type { RotaShiftView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, SelectField, TextField, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { RotaTabs } from '../../../components/rota/RotaTabs';
 import { ShiftList } from '../../../components/rota/ShiftList';
 import { ShiftPanel } from '../../../components/rota/ShiftPanel';
 import { ROTA_VIEW_OPTIONS, SHIFT_STATUS_OPTIONS, SHIFT_TYPE_OPTIONS } from '../../../constants/rota';
@@ -39,11 +38,10 @@ export default function RotaPage() {
   return (
     <>
       <PageHeader
-        title="Staff rota"
+        title="Staff schedule"
         subtitle={`${formatDate(range.from)}${range.to !== range.from ? ` to ${formatDate(range.to)}` : ''}`}
         actions={<>{canPublish ? <button type="button" className="btn" onClick={publish} disabled={!careHomeId} title={careHomeId ? undefined : 'Choose a care home first'}>Publish these dates</button> : null}{canCreate ? <button type="button" className="btn primary" onClick={() => setPanel({})}>Add shifts</button> : null}</>}
       />
-      <RotaTabs />
       <div className="card row">
         <SelectField label="View" value={view} onChange={(value) => setView(value as RotaView)} options={ROTA_VIEW_OPTIONS} />
         <TextField label="Around" type="date" value={anchor} onChange={(value) => value && setAnchor(value)} />

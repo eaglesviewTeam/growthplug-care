@@ -18,7 +18,7 @@ export function absentOn(absences: FlagAbsence[], userId: string, date: string):
   return absences.some((absence) => absence.userId === userId && absence.startsOn <= date && absence.endsOn >= date);
 }
 
-/** Everything about a rota that a manager should look at. These are prompts for judgement, not rules. */
+/** Everything about a schedule that a manager should look at. These are prompts for judgement, not rules. */
 export function rotaFlags(input: FlagInput): RotaFlag[] {
   const inRange = new Set(input.dates);
   const name = (userId: string) => input.names.get(userId) ?? 'Unknown';

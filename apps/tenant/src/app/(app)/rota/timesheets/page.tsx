@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { TimesheetView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, TextField, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { saveFile } from '../../../../components/assets/saveFile';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { TimesheetPanel } from '../../../../components/rota/TimesheetPanel';
 import { TimesheetTable } from '../../../../components/rota/TimesheetTable';
 import { TIMESHEET_STATUS_OPTIONS } from '../../../../constants/rota';
@@ -51,9 +50,8 @@ export default function TimesheetsPage() {
       <PageHeader
         title="Timesheets"
         subtitle={`Week of ${range.from}. Verify, decide overtime, approve, then export to payroll.`}
-        actions={<>{canVerify ? <button type="button" className="btn" disabled={!careHomeId} onClick={() => run(async () => `${(await services.timesheets.generate({ careHomeId, ...range })).updated} timesheets updated.`)}>Update from rota</button> : null}{canExport ? <button type="button" className="btn primary" disabled={!careHomeId} onClick={exportPayroll}>Export approved</button> : null}</>}
+        actions={<>{canVerify ? <button type="button" className="btn" disabled={!careHomeId} onClick={() => run(async () => `${(await services.timesheets.generate({ careHomeId, ...range })).updated} timesheets updated.`)}>Update from schedule</button> : null}{canExport ? <button type="button" className="btn primary" disabled={!careHomeId} onClick={exportPayroll}>Export approved</button> : null}</>}
       />
-      <RotaTabs />
       <div className="card row">
         <TextField label="Week containing" type="date" value={anchor} onChange={(value) => value && setAnchor(value)} />
         <button type="button" className="btn" onClick={() => setAnchor(stepRange('week', anchor, -1))}>Earlier</button>

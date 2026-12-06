@@ -37,7 +37,7 @@ export class TimesheetsService {
     return this.page(user, query, { ...this.access.homeFilter(user, 'timesheet:view'), ...(query.userId ? { userId: query.userId } : {}) });
   }
 
-  /** Brings a home's sheets up to date with the rota and attendance. */
+  /** Brings a home's sheets up to date with the schedule and attendance. */
   async generate(user: RequestUser, dto: RotaHomeDto & { from: string; to: string }): Promise<{ updated: number }> {
     await this.homes.require(user, 'timesheet:edit', dto.careHomeId);
     const updated = await this.sync.syncShifts({ organisationId: user.organisationId as string, careHomeId: dto.careHomeId, shiftDate: { gte: new Date(dto.from), lte: new Date(dto.to) } });

@@ -1,4 +1,4 @@
-/** API paths for the rota and handover. */
+/** API paths for the schedule and handover. */
 export const ROTA_ENDPOINTS = {
   staff: '/rota/staff',
   myShifts: '/rota/my-shifts',

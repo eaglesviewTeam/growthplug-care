@@ -13,7 +13,7 @@ import { RotaViewService } from './rota-view.service';
 const DAY = 86_400_000;
 const shiftDay = (offsetFrom: string, days: number) => new Date(Date.parse(offsetFrom) + days * DAY);
 
-/** Gaps and risks in the rota, and who could cover a shift. Rule-based: the manager decides. */
+/** Gaps and risks in the schedule, and who could cover a shift. Rule-based: the manager decides. */
 @Injectable()
 export class RotaFlagsService {
   constructor(

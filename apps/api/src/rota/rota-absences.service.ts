@@ -13,7 +13,7 @@ import { RotaViewService } from './rota-view.service';
 const ENTITY = 'StaffAbsence';
 const REQUESTS_LINK = '/rota/requests/';
 
-/** Leave and sickness: reported by the person or a manager, decided by a manager, and checked against the rota. */
+/** Leave and sickness: reported by the person or a manager, decided by a manager, and checked against the schedule. */
 @Injectable()
 export class RotaAbsencesService {
   constructor(
@@ -52,7 +52,7 @@ export class RotaAbsencesService {
     const decided = forSomeoneElse ? { status: 'APPROVED' as const, decidedById: user.id, decidedAt: new Date() } : {};
     const row = await this.prisma.staffAbsence.create({ data: { organisationId, careHomeId: dto.careHomeId, userId, type: dto.type, otherType: dto.type === 'OTHER' ? dto.otherType?.trim() : null, startsOn, endsOn, note: dto.note?.trim() || null, requestedById: user.id, ...decided } });
     const view = await this.one(row);
-    if (!forSomeoneElse) await this.homes.tellManagers(organisationId, dto.careHomeId, view.affectedShifts ? 'An absence affects the rota' : 'An absence request is waiting', `${dto.startsOn} to ${dto.endsOn}`, REQUESTS_LINK, user.id);
+    if (!forSomeoneElse) await this.homes.tellManagers(organisationId, dto.careHomeId, view.affectedShifts ? 'An absence affects the schedule' : 'An absence request is waiting', `${dto.startsOn} to ${dto.endsOn}`, REQUESTS_LINK, user.id);
     await this.auditLog.record(user, { action: 'rota.absence.recorded', entityType: ENTITY, entityId: row.id, careHomeId: dto.careHomeId });
     return view;
   }

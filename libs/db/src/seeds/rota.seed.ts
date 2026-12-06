@@ -12,7 +12,7 @@ interface RotaSeedContext {
   users: Map<string, string>;
 }
 
-/** A rota for Oakfield House around today: worked shifts with timesheets, cover gaps, leave and requests. */
+/** A schedule for Oakfield House around today: worked shifts with timesheets, cover gaps, leave and requests. */
 export async function seedRota(prisma: PrismaClient, context: RotaSeedContext): Promise<number> {
   const { organisationId, homes, users } = context;
   const careHomeId = homes.get('OAK') as string;

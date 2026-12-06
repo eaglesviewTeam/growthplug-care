@@ -13,7 +13,7 @@ import { RotaViewService } from './rota-view.service';
 const ENTITY = 'ShiftRequest';
 const SCHEDULE_LINK = '/rota/my-schedule/';
 
-/** What staff ask for. They never change a published rota themselves: a manager decides. */
+/** What staff ask for. They never change a published schedule themselves: a manager decides. */
 @Injectable()
 export class RotaRequestsService {
   constructor(
@@ -86,7 +86,7 @@ export class RotaRequestsService {
     const takerId = dto.decision === 'APPROVE' ? await this.move(row, dto.userId) : null;
     const updated = await this.prisma.shiftRequest.update({ where: { id }, data: { status: dto.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', decidedById: user.id, decidedAt: new Date(), decisionNote: dto.note?.trim() || null } });
     await this.homes.tell(row.organisationId, [row.requestedById], 'Your shift request has been decided', '', SCHEDULE_LINK);
-    if (takerId && takerId !== row.requestedById) await this.homes.tell(row.organisationId, [takerId], 'Your rota has changed', '', SCHEDULE_LINK);
+    if (takerId && takerId !== row.requestedById) await this.homes.tell(row.organisationId, [takerId], 'Your schedule has changed', '', SCHEDULE_LINK);
     await this.auditLog.record(user, { action: 'rota.request.decided', entityType: ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { status: updated.status, assignedTo: takerId } });
     return (await this.many([updated]))[0];
   }
@@ -95,7 +95,7 @@ export class RotaRequestsService {
   private async move(row: ShiftRequest, chosen?: string): Promise<string | null> {
     const shift = await this.prisma.rotaShift.findFirst({ where: { id: row.shiftId, organisationId: row.organisationId, status: 'PUBLISHED' } });
     const stillTrue = shift && (row.kind === 'SWAP' ? shift.userId === row.requestedById : shift.userId === null);
-    if (!shift || !stillTrue) throw new ConflictException('The rota has changed since this was asked.');
+    if (!shift || !stillTrue) throw new ConflictException('The schedule has changed since this was asked.');
     const takerId = row.kind === 'EXTRA' ? row.requestedById : chosen ?? row.proposedUserId;
     if (takerId === row.requestedById && row.kind === 'SWAP') throw new BadRequestException('Choose someone else, or leave the shift unfilled.');
     if (takerId) {

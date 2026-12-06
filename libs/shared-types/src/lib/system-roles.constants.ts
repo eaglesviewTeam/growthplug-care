@@ -411,8 +411,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
   },
   {
     key: 'rota_coordinator',
-    name: 'Rota Coordinator',
-    description: 'Creates rotas and allocates shifts.',
+    name: 'Schedule Coordinator',
+    description: 'Creates schedules and allocates shifts.',
     permissions: [
       ...grant('rota', ['view', 'create', 'edit', 'submit']),
       ...grant('timesheet', VIEW),

@@ -8,7 +8,7 @@ export const REPORT_GROUP_INTRO: Record<(typeof REPORT_GROUPS)[number], string> 
   'Incidents and risk': 'What went wrong, how often, and what could.',
   Complaints: 'What people have told you and how it was handled.',
   People: 'Policy acknowledgement and staff training.',
-  'Rota and timesheets': 'Who was rostered, who worked, and what it came to.',
+  'Schedules and timesheets': 'Who was rostered, who worked, and what it came to.',
   Group: 'Homes side by side.',
 };
 

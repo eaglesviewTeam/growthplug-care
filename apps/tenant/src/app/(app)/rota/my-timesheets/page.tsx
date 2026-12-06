@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import type { TimesheetView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, usePaginatedList } from '@growthplug-care/shared-ui';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { TimesheetPanel } from '../../../../components/rota/TimesheetPanel';
 import { TimesheetTable } from '../../../../components/rota/TimesheetTable';
 import { TIMESHEET_STATUS_OPTIONS } from '../../../../constants/rota';
@@ -17,7 +16,6 @@ export default function MyTimesheetsPage() {
   return (
     <>
       <PageHeader title="My timesheets" subtitle="Check each one, explain any difference and submit it." />
-      <RotaTabs />
       <ListToolbar values={filters} onChange={setFilters} filters={[{ key: 'status', label: 'statuses', options: TIMESHEET_STATUS_OPTIONS }]} />
       <div className="card flush">
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

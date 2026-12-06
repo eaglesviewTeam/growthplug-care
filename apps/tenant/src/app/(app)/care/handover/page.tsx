@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { CareHandoverView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, formatDateTime, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { HandoverPanel } from '../../../../components/care/daily/HandoverPanel';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -30,7 +29,6 @@ export default function HandoverPage() {
   return (
     <>
       <PageHeader title="Shift handover" subtitle="What the outgoing shift recorded for the incoming one." actions={canWrite ? <button type="button" className="btn primary" onClick={() => setWriting(true)}>Add a note</button> : undefined} />
-      <CareTabs />
       <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search notes…" filters={[{ key: 'unread', label: 'notes', options: [{ value: 'true', label: 'Unread only' }] }]} />
       {list.error ? <div className="alert r" role="alert">{list.error}</div> : null}
       {!list.loading && !list.rows.length ? <div className="card empty"><strong>No handover notes</strong></div> : null}

@@ -15,7 +15,7 @@ const REGULATION_DETAILS: Record<string, { domains: string[]; description: strin
   'Regulation 15': { domains: ['SAFE'], description: 'Premises and equipment are clean, secure, suitable and properly maintained.', expectedEvidence: 'Maintenance logs, equipment servicing, fire safety records.' },
   'Regulation 16': { domains: ['RESPONSIVE', 'WELL_LED'], description: 'Complaints are received, investigated and acted on.', expectedEvidence: 'Complaints log and outcome letters.' },
   'Regulation 17': { domains: ['WELL_LED'], description: 'Systems and processes assess, monitor and improve the quality and safety of the service.', expectedEvidence: 'Governance minutes, audits, improvement plans.' },
-  'Regulation 18': { domains: ['SAFE', 'EFFECTIVE'], description: 'There are enough suitably trained and supported staff.', expectedEvidence: 'Rotas, training matrix, supervision and appraisal records.' },
+  'Regulation 18': { domains: ['SAFE', 'EFFECTIVE'], description: 'There are enough suitably trained and supported staff.', expectedEvidence: 'Schedules, training matrix, supervision and appraisal records.' },
   'Regulation 19': { domains: ['SAFE', 'WELL_LED'], description: 'Staff are fit and proper for the work, with the checks done before they start.', expectedEvidence: 'Recruitment checklists, DBS and reference records.' },
   'Regulation 20': { domains: ['WELL_LED', 'RESPONSIVE'], description: 'People are told promptly and honestly when something goes wrong.', expectedEvidence: 'Duty of candour letters and the incident log.' },
 };

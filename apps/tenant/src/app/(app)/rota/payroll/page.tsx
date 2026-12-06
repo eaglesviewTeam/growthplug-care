@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import type { OvertimeCategoryView, StaffContractView } from '@growthplug-care/shared-types';
 import { PageHeader, TextField, toast } from '@growthplug-care/shared-ui';
 import { ContractRow } from '../../../../components/rota/ContractRow';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
 import { useCareHomeStore } from '../../../../store/care-home.store';
@@ -36,7 +35,6 @@ export default function PaySetupPage() {
   return (
     <>
       <PageHeader title="Pay setup" subtitle="Overtime categories, contracted hours and rates for this home." />
-      <RotaTabs />
       {!careHomeId ? <div className="card empty"><strong>Choose a care home to set up pay</strong></div> : (
         <div className="stack">
           <section className="card">

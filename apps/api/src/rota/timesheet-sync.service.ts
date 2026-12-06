@@ -5,7 +5,7 @@ import { timesheetFigures } from './helpers/timesheet.helper';
 import { RotaHomeService } from './rota-home.service';
 
 /**
- * Builds timesheets from the published rota and attendance. Only sheets nobody has submitted
+ * Builds timesheets from the published schedule and attendance. Only sheets nobody has submitted
  * are refreshed: once submitted, figures change only through the workflow.
  */
 @Injectable()

@@ -1,7 +1,8 @@
 import type { PermissionKey } from '@growthplug-care/shared-types';
 
-export const CARE_TABS: { label: string; href: string; permission: PermissionKey }[] = [
-  { label: 'Oversight', href: '/care/', permission: 'clinical:view' },
+/** The care and clinical pages, in the order they appear in the sidebar. */
+export const CARE_PAGES: { label: string; href: string; permission: PermissionKey }[] = [
+  { label: 'Care overview', href: '/care/', permission: 'clinical:approve' },
   { label: 'My residents', href: '/care/my-day/', permission: 'clinical:create' },
   { label: 'Handover', href: '/care/handover/', permission: 'clinical:view' },
   { label: 'Approvals', href: '/care/approvals/', permission: 'clinical:approve' },

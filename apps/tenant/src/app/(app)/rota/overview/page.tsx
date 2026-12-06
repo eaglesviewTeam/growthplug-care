@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { RotaOverview } from '@growthplug-care/shared-types';
 import { PageHeader, TextField, formatDate } from '@growthplug-care/shared-ui';
-import { RotaTabs } from '../../../../components/rota/RotaTabs';
 import { ROTA_OVERVIEW_TILES } from '../../../../constants/rota';
 import { services } from '../../../../lib/api';
 import { rotaRange, stepRange } from '../../../../lib/rota-range';
@@ -26,7 +25,6 @@ export default function RotaOverviewPage() {
   return (
     <>
       <PageHeader title="Workforce overview" subtitle={`Week of ${formatDate(from)}`} />
-      <RotaTabs />
       <div className="card row">
         <TextField label="Week containing" type="date" value={anchor} onChange={(value) => value && setAnchor(value)} />
         <button type="button" className="btn" onClick={() => setAnchor(stepRange('week', anchor, -1))}>Earlier</button>

@@ -21,7 +21,7 @@ Designed for people aged 30–50 who are not software specialists: plain languag
 | Phase 7 operational modules, Phase 8 intelligence | Built (see `docs/UAT_PLAN.md`) |
 | Resident care journey – configurable care forms with sub-forms and mandatory fields, pre-admission and admission assessments, individual assessment areas, care plan approval and monthly review | **Done** |
 | Daily care – carer assignments, tailored daily records, shifts and handover, manager approval; optional AI tidying of notes (off by default) | **Done** |
-| Rota and timesheets – templates, staffing requirements and gaps, leave and availability, shift requests, clocking and breaks, timesheets and overtime, CSV payroll export, workforce overview and reports | **Done** (see limits below) |
+| Schedules and timesheets – templates, staffing requirements and gaps, leave and availability, shift requests, clocking and breaks, timesheets and overtime, CSV payroll export, workforce overview and reports | **Done** (see limits below) |
 
 ## Applications
 
@@ -69,13 +69,17 @@ Password for every organisation user: `Welcome12345` (local seed only).
 | ade.bello@careplusparadise.test | Auditor: carries out the seeded audits |
 | priya.nair@careplusparadise.test | Staff (carer), Oakfield House: own tasks, shifts, timesheets and assigned residents |
 | joseph.mensah@careplusparadise.test | Second carer, Oakfield House |
-| grace.wood@careplusparadise.test | Rota Coordinator, Oakfield House |
+| grace.wood@careplusparadise.test | Schedule Coordinator, Oakfield House |
 | hannah.price@careplusparadise.test | HR Administrator |
 | peter.lane@careplusparadise.test | Payroll Administrator |
+| nadia.cole@careplusparadise.test | Deputy Manager, Oakfield House |
+| amara.okoye@careplusparadise.test | Night carer, Oakfield House |
+| lena.hart@careplusparadise.test | Carer, Willow Court |
+| samuel.obi@careplusparadise.test | Carer, Elm Grove |
 
 Platform console: `platform@growthplug.test` / `Platform12345`.
 
-The demo rota is dated around the day you seed: Oakfield House has shifts for both carers, worked shifts with timesheets at each stage, unfilled shifts, leave, a swap request and an attendance correction. `db:seed` leaves an existing demo organisation untouched, so use `db:reset` to get new demo data.
+The demo schedule is dated around the day you seed: Oakfield House has shifts for both carers, worked shifts with timesheets at each stage, unfilled shifts, leave, a swap request and an attendance correction. On an existing demo organisation, `db:seed` changes no existing records; it adds the People section data (carers, care records, forms, handovers and schedule for the other homes) once. Use `db:reset` for a completely fresh set.
 
 ## AI note wording
 
@@ -100,8 +104,8 @@ npm run tenant:build && npm run admin:build
 
 ## Not done yet / follow-ups
 
-- Care and rota: medication is a record, not an electronic administration chart. The default care forms are defined in code until a manager edits them. Carers' care and clinical records are limited to assigned residents, but anyone with `resident:view` still sees resident profiles across the home.
-- Rota: payroll is a CSV export; the mobile experience is the responsive web app; no automatic missed-clock-in alerts; no whole-week rota templates; cover suggestions are rule based; incidents are not linked to shifts; staffing needs consider resident numbers, not dependency levels.
+- Care and schedule: medication is a record, not an electronic administration chart. The default care forms are defined in code until a manager edits them. Carers' care and clinical records are limited to assigned residents, but anyone with `resident:view` still sees resident profiles across the home.
+- Schedule: payroll is a CSV export; the mobile experience is the responsive web app; no automatic missed-clock-in alerts; no whole-week schedule templates; cover suggestions are rule based; incidents are not linked to shifts; staffing needs consider resident numbers, not dependency levels.
 - Verified by automated API tests and scripted HTTP checks; the UI has been type-checked and production-built, but **not yet clicked through in a browser**.
 - Corrective actions: raised automatically when an audit is approved (one per finding) and when a non-compliant or partly compliant review is approved; also raised by hand. Incidents and risks (phase 3) will raise them through the same `ActionRaisingService`.
 - Audits: the PDF report has no embedded photos (evidence is listed by file name). Signature, rating scale (1 to 5) and "only ask when" conditions are built.

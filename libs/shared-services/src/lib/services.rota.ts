@@ -4,7 +4,7 @@ import { ROTA_ENDPOINTS as E } from './api-endpoints.rota';
 
 type Payload = Record<string, unknown>;
 
-/** Typed calls for the rota and shift handover. */
+/** Typed calls for the schedule and shift handover. */
 export function createRotaServices(api: ApiClient) {
   return {
     staff: (careHomeId: string) => api.get<RotaStaffOption[]>(E.staff, { careHomeId }),
