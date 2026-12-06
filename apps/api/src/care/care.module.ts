@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { CareApprovalsController } from './care-approvals.controller';
+import { CareApprovalsService } from './care-approvals.service';
 import { CareAssessmentsService } from './care-assessments.service';
 import { CareCronController } from './care-cron.controller';
 import { CareObservationsService } from './care-observations.service';
@@ -21,8 +23,8 @@ import { CareMedicalService } from './care-medical.service';
 import { CareService } from './care.service';
 
 @Module({
-  controllers: [CareController, CareFormsController, CareJourneyController, CareDailyController, CareHandoverController, CareCronController],
-  providers: [CareScopeService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareJourneyService, CareMedicalService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
+  controllers: [CareController, CareFormsController, CareJourneyController, CareDailyController, CareHandoverController, CareApprovalsController, CareCronController],
+  providers: [CareScopeService, CareApprovalsService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareJourneyService, CareMedicalService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
   exports: [CareService, CareSchedulerService],
 })
 export class CareModule {}

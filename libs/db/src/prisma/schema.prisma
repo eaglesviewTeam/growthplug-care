@@ -887,6 +887,7 @@ model CareHome {
   registrationStatus   HomeRegistrationStatus @default(PENDING) @map("registration_status")
   openingDate          DateTime?              @map("opening_date")
   operatingStatus      HomeOperatingStatus    @default(OPEN) @map("operating_status")
+  allowCarePlanSelfApproval Boolean            @default(false) @map("allow_care_plan_self_approval")
   logoUrl              String?                @map("logo_url")
   timezone             String?
   createdAt            DateTime               @default(now()) @map("created_at")
@@ -4002,4 +4003,34 @@ model CareHandoverRead {
 
   @@unique([handoverId, userId])
   @@map("care_handover_reads")
+}
+
+enum CareChangeRequestStatus {
+  OPEN
+  ACCEPTED
+  DECLINED
+
+  @@map("care_change_request_status")
+}
+
+/// A carer asking for an approved plan to change. Only a manager can accept it and write the new version.
+model CarePlanChangeRequest {
+  id              String                  @id @default(uuid())
+  organisationId  String                  @map("organisation_id")
+  careHomeId      String                  @map("care_home_id")
+  residentId      String                  @map("resident_id")
+  carePlanId      String                  @map("care_plan_id")
+  description     String
+  status          CareChangeRequestStatus @default(OPEN)
+  requestedById   String                  @map("requested_by_id")
+  requestedByName String                  @map("requested_by_name")
+  requestedAt     DateTime                @default(now()) @map("requested_at")
+  decidedById     String?                 @map("decided_by_id")
+  decidedByName   String?                 @map("decided_by_name")
+  decidedAt       DateTime?               @map("decided_at")
+  decisionNote    String?                 @map("decision_note")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([carePlanId])
+  @@map("care_plan_change_requests")
 }

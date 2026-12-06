@@ -44,6 +44,7 @@ export * from './lib/care-daily.types';
 export * from './lib/care-daily.helpers';
 export * from './lib/rota.types';
 export * from './lib/rota.helpers';
+export * from './lib/care-approval.types';
 export * from './lib/asset.types';
 export * from './lib/maintenance.types';
 export * from './lib/housekeeping.types';

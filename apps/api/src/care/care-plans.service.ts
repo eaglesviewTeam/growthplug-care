@@ -90,6 +90,7 @@ export class CarePlansService {
     await this.residents.log(user, row.residentId, CARE_ACCESS_ACTIONS.planViewed, row.reference);
     const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(user.access, key, row.careHomeId);
     const status = row.status as CarePlanStatus;
+    const selfApproval = await this.selfApprovalAllowed(row.careHomeId);
     return {
       ...toPlanSummary(row, names),
       summary: row.summary,
@@ -102,7 +103,7 @@ export class CarePlansService {
       permissions: {
         canEdit: editBlocker({ status }) === null && can('clinical:edit'),
         canSubmit: status === 'DRAFT' && can('clinical:edit'),
-        canApprove: approvalBlocker({ status, authorId: row.authorId }, user.id) === null && can('clinical:approve'),
+        canApprove: approvalBlocker({ status, authorId: row.authorId }, user.id, selfApproval) === null && can('clinical:approve'),
         canReview: canReviewPlan(status) && can('clinical:edit'),
         canArchive: canMovePlan(status, 'ARCHIVED') && can('clinical:approve'),
         canNewVersion: newVersionBlocker({ status }, newerDraft?.reference ?? null) === null && can('clinical:edit'),
@@ -159,7 +160,7 @@ export class CarePlansService {
 
   async approve(user: RequestUser, id: string, dto: ApproveCarePlanDto): Promise<CarePlanDetail> {
     const row = await this.requireRow(user, id, 'clinical:approve');
-    const blocked = approvalBlocker({ status: row.status as CarePlanStatus, authorId: row.authorId }, user.id);
+    const blocked = approvalBlocker({ status: row.status as CarePlanStatus, authorId: row.authorId }, user.id, await this.selfApprovalAllowed(row.careHomeId));
     if (blocked) throw new ConflictException(blocked);
     const now = new Date();
     const review = resolveReviewDate(dto.reviewDate ? new Date(dto.reviewDate) : null, row.domain as CarePlanDomain, now);
@@ -283,6 +284,11 @@ export class CarePlansService {
     const rows = await this.prisma.careActivity.findMany({ where: { carePlanId: fromPlanId, isActive: true } });
     if (!rows.length) return;
     await this.prisma.careActivity.createMany({ data: rows.map((row) => ({ organisationId: row.organisationId, careHomeId: row.careHomeId, residentId: row.residentId, carePlanId: toPlanId, title: row.title, instructions: row.instructions, dueTime: row.dueTime, days: row.days })) });
+  }
+
+  private async selfApprovalAllowed(careHomeId: string): Promise<boolean> {
+    const home = await this.prisma.careHome.findFirst({ where: { id: careHomeId }, select: { allowCarePlanSelfApproval: true } });
+    return home?.allowCarePlanSelfApproval ?? false;
   }
 
   private draftOf(planId: string) {

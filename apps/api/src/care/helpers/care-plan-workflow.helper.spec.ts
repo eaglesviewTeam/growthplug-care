@@ -45,9 +45,9 @@ describe('resolveReviewDate', () => {
     expect(resolveReviewDate(null, 'Skin integrity', from)).toEqual({ date: new Date('2026-03-31T00:00:00Z') });
     expect(resolveReviewDate(undefined, 'End of life', from)).toEqual({ date: new Date('2026-03-15T00:00:00Z') });
   });
-  it('refuses dates in the past or more than a year away', () => {
+  it('refuses dates in the past or more than a month away', () => {
     expect(resolveReviewDate(new Date('2026-02-01T00:00:00Z'), 'Other', from)).toHaveProperty('error');
     expect(resolveReviewDate(new Date('2028-01-01T00:00:00Z'), 'Other', from)).toHaveProperty('error');
-    expect(resolveReviewDate(new Date('2026-06-01T00:00:00Z'), 'Other', from)).toEqual({ date: new Date('2026-06-01T00:00:00Z') });
+    expect(resolveReviewDate(new Date('2026-03-20T00:00:00Z'), 'Other', from)).toEqual({ date: new Date('2026-03-20T00:00:00Z') });
   });
 });

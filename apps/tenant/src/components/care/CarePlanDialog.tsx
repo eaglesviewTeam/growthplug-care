@@ -53,7 +53,7 @@ export function CarePlanDialog({ plan, mode, onClose, onDone }: CarePlanDialogPr
       {mode === 'approve' ? (
         <>
           <p>Once approved, this plan is the one staff follow{plan.supersedesId ? ' and it replaces the earlier version' : ''}.</p>
-          <TextField label="Next review date" type="date" value={reviewDate} onChange={setReviewDate} hint="Leave blank to use the usual interval for this area of care." />
+          <TextField label="Next review date" type="date" value={reviewDate} onChange={setReviewDate} hint="Plans are reviewed monthly. Leave blank for the usual date." />
           <TextAreaField label="Comment (optional)" value={comments} onChange={setComments} rows={3} />
         </>
       ) : null}

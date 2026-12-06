@@ -15,23 +15,23 @@ export const PLANNABLE_RESIDENT_STATUSES = ['ASSESSMENT', 'OFFERED', 'ADMITTED',
 /** Residents who are currently in the home's care, so day-to-day records and oversight apply. */
 export const CARED_FOR_RESIDENT_STATUSES = ['ADMITTED', 'ON_LEAVE', 'IN_HOSPITAL'] as const;
 
-/** Days until a plan is next reviewed when the approver does not choose a date. */
+/** Days until a plan is next reviewed when the approver does not choose a date. Every plan is reviewed at least monthly. */
 export const DEFAULT_REVIEW_DAYS: Record<CarePlanDomain, number> = {
-  'Personal care': 90,
+  'Personal care': 30,
   'Mobility and falls': 30,
   'Nutrition and hydration': 30,
   'Skin integrity': 30,
-  Continence: 60,
+  Continence: 30,
   'Medication support': 30,
-  'Mental health and wellbeing': 60,
-  Communication: 90,
-  'Social and activities': 90,
+  'Mental health and wellbeing': 30,
+  Communication: 30,
+  'Social and activities': 30,
   'End of life': 14,
-  Other: 90,
+  Other: 30,
 };
 
 /** A review date further away than this is refused. */
-export const MAXIMUM_REVIEW_DAYS = 366;
+export const MAXIMUM_REVIEW_DAYS = 31;
 
 export const REVIEW_REMINDER_WINDOW_DAYS = 7;
 export const CARE_TASK_TITLE = 'Care plan review due';

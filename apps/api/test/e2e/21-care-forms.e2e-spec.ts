@@ -193,3 +193,46 @@ describe('shifts and handover', () => {
     expect(list.body.data[0].readBy.length).toBe(1);
   });
 });
+
+describe('care approvals: change requests, monthly review and self-approval', () => {
+  let testApp: TestApp;
+  let oakfield: ApiClient;
+  let staff: ApiClient;
+  let oak: string;
+  let residentId: string;
+  let planId: string;
+
+  beforeAll(async () => {
+    testApp = await createTestApp();
+    oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
+    staff = await signIn(testApp.baseUrl, 'staff');
+    oak = await homeId('OAK');
+    const home = await database().careHome.findUniqueOrThrow({ where: { id: oak } });
+    residentId = (await database().resident.create({ data: { organisationId: home.organisationId, careHomeId: oak, reference: `RES-APPR-${Date.now().toString().slice(-8)}`, firstName: 'Mabel', lastName: 'Monthly', status: 'ADMITTED' } })).id;
+    const carer = await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } });
+    await oakfield.post('/care/assignments', { userId: carer.id, residentIds: [residentId] });
+    planId = (await oakfield.post('/care/plans', { residentId, domain: 'Other', title: 'Evening routine' })).body.id;
+  });
+  afterAll(async () => {
+    await database().careHome.update({ where: { id: oak }, data: { allowCarePlanSelfApproval: false } });
+    await testApp.close();
+    await closeDatabase();
+  });
+
+  it('lets a manager approve their own plan only when the home allows it, with a review within a month', async () => {
+    expect((await oakfield.post(`/care/plans/${planId}/approve`, {})).status).toBe(409);
+    expect((await oakfield.put(`/care/settings/${oak}`, { allowCarePlanSelfApproval: true })).status).toBe(200);
+    expect((await oakfield.post(`/care/plans/${planId}/approve`, { reviewDate: isoDate(60) })).status).toBe(400);
+    expect((await oakfield.post(`/care/plans/${planId}/approve`, {})).status).toBe(200);
+  });
+
+  it('routes a carer change request to a manager', async () => {
+    expect((await staff.patch(`/care/plans/${planId}`, { title: 'Changed by carer' })).status).toBe(403);
+    const asked = await staff.post(`/care/plans/${planId}/change-requests`, { description: 'Now prefers a bath in the evening.' });
+    expect(asked.status).toBe(201);
+    const queue = await oakfield.get('/care/approvals?kind=CHANGE_REQUEST');
+    expect(queue.body.data.some((item: { id: string }) => item.id === asked.body[0].id)).toBe(true);
+    expect((await staff.post(`/care/change-requests/${asked.body[0].id}/decide`, { decision: 'ACCEPT' })).status).toBe(403);
+    expect((await oakfield.post(`/care/change-requests/${asked.body[0].id}/decide`, { decision: 'ACCEPT' })).body[0].status).toBe('ACCEPTED');
+  });
+});
