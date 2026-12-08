@@ -19,7 +19,7 @@ const ACTIVITY_HISTORY_DAYS = 5;
  * Returns whether it added anything.
  */
 export async function seedPeople(prisma: PrismaClient, organisationId: string, passwordHash: string): Promise<boolean> {
-  const [homeRows, userRows, roles, residentRows, forms, plans, activities, assignments, courses, existing] = await Promise.all([
+  const [homeRows, userRows, roles, residentRows, forms, plans, activities, assignments, courses, trained, existing] = await Promise.all([
     prisma.careHome.findMany({ where: { organisationId } }),
     prisma.user.findMany({ where: { organisationId } }),
     prisma.role.findMany({ where: { organisationId } }),
@@ -29,6 +29,7 @@ export async function seedPeople(prisma: PrismaClient, organisationId: string, p
     prisma.careActivity.findMany({ where: { organisationId } }),
     prisma.careAssignment.findMany({ where: { organisationId } }),
     prisma.trainingCourse.findMany({ where: { organisationId } }),
+    prisma.trainingRecord.findMany({ where: { organisationId }, select: { userId: true }, distinct: ['userId'] }),
     Promise.all([
       prisma.careFormResponse.findMany({ where: { organisationId }, select: { residentId: true, formKey: true, status: true } }),
       prisma.residentDiagnosis.findMany({ where: { organisationId }, select: { residentId: true, condition: true } }),
@@ -161,14 +162,17 @@ export async function seedPeople(prisma: PrismaClient, organisationId: string, p
   const configured = new Set((await prisma.rotaShiftTemplate.findMany({ where: { organisationId }, select: { careHomeId: true } })).map((row) => row.careHomeId));
   const bare = [...new Set(DEMO_HOME_SHIFTS.map((plan) => homes.get(plan.home)))].filter((id): id is string => !!id && !configured.has(id));
 
-  const training = newStaff.flatMap((staff) => courses.map((course, index) => ({
-    organisationId, userId: staff.id, courseId: course.id, completedAt: ago(60 + index * 20), expiresAt: course.validityMonths ? new Date(ago(60 + index * 20).getTime() + course.validityMonths * 30 * DAY) : null, recordedById: manager.id,
+  // Every member of staff without a training record gets a full set, so My training is never empty.
+  const hasTraining = new Set(trained.map((row) => row.userId));
+  const untrained = [...newStaff.map((staff) => staff.id), ...userRows.filter((row) => !hasTraining.has(row.id)).map((row) => row.id)];
+  const training = untrained.flatMap((userId) => courses.map((course, index) => ({
+    organisationId, userId, courseId: course.id, completedAt: ago(60 + index * 20), expiresAt: course.validityMonths ? new Date(ago(60 + index * 20).getTime() + course.validityMonths * 30 * DAY) : null, recordedById: manager.id,
   })));
 
   const absent = person('amara');
   const oak = homes.get('OAK');
 
-  const added = [newStaff, newPlans, newActivities, logs, newAssignments, responses, diagnoses, medications, changeRequests, handovers, shifts, bare].some((rows) => rows.length > 0);
+  const added = [newStaff, newPlans, newActivities, logs, newAssignments, responses, diagnoses, medications, changeRequests, handovers, shifts, bare, training].some((rows) => rows.length > 0);
   if (!added) return false;
   await prisma.$transaction([
     prisma.user.createMany({ data: newStaff.map((staff) => ({ id: staff.id, organisationId, firstName: staff.firstName, lastName: staff.lastName, displayName: staff.name, email: staff.email, jobTitle: staff.jobTitle, passwordHash, accountStatus: 'ACTIVE' as const, activatedAt: new Date() })) }),
