@@ -25,3 +25,8 @@ function saveBlob(blob: Blob, fileName: string): void {
 export async function downloadCqcReport(careHomeId?: string): Promise<void> {
   saveBlob(await services.cqc.report({ careHomeId }), 'cqc-report.pdf');
 }
+
+/** Saves text made in the browser, such as a starter sheet, as a file. */
+export function downloadText(text: string, fileName: string, mimeType = 'text/csv'): void {
+  saveBlob(new Blob([text], { type: `${mimeType};charset=utf-8` }), fileName);
+}

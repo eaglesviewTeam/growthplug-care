@@ -1,10 +1,20 @@
+import type { CqcScoringRules, FrameworkQuestion, ItemScore, QuestionResponse } from './cqc-scoring.types';
+import { DEFAULT_CQC_SCORING_RULES } from './cqc-scoring.types';
 import type { CqcDomain, CqcRating } from './enums.types';
 
-export const CQC_ASSESSMENT_STATUSES = ['DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW', 'APPROVED', 'RETURNED'] as const;
+/** Draft inspections are scheduled repeats that have not started; the rest follow the review then approval steps. */
+export const CQC_ASSESSMENT_STATUSES = ['DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'APPROVED', 'RETURNED'] as const;
 export type CqcAssessmentStatus = (typeof CQC_ASSESSMENT_STATUSES)[number];
 
-export const CQC_ASSESSMENT_TYPES = ['INITIAL', 'PERIODIC', 'FOLLOW_UP'] as const;
+/** INITIAL is kept for inspections made before it was retired; new inspections cannot choose it. */
+export const CQC_ASSESSMENT_TYPES = ['INITIAL', 'PERIODIC', 'FOLLOW_UP', 'ONE_OFF_TRIAL'] as const;
 export type CqcAssessmentType = (typeof CQC_ASSESSMENT_TYPES)[number];
+export const SELECTABLE_ASSESSMENT_TYPES = ['ONE_OFF_TRIAL', 'PERIODIC', 'FOLLOW_UP'] as const;
+
+/** Who carries out the inspection. The first three are mock inspections; EXTERNAL is an outside assessor or inspector. */
+export const INSPECTION_CATEGORIES = ['INTERNAL', 'CROSS_HOME', 'ORGANISATION', 'EXTERNAL'] as const;
+export type InspectionCategory = (typeof INSPECTION_CATEGORIES)[number];
+export const MOCK_INSPECTION_CATEGORIES: readonly InspectionCategory[] = ['INTERNAL', 'CROSS_HOME', 'ORGANISATION'];
 
 export const CQC_FRAMEWORK_KINDS = ['QUALITY_STATEMENTS', 'KLOES'] as const;
 export type CqcFrameworkKind = (typeof CQC_FRAMEWORK_KINDS)[number];
@@ -15,37 +25,44 @@ export type FrameworkItemStatus = (typeof FRAMEWORK_ITEM_STATUSES)[number];
 export const METHODOLOGY_STATUSES = ['DRAFT', 'ACTIVE', 'RETIRED'] as const;
 export type MethodologyStatus = (typeof METHODOLOGY_STATUSES)[number];
 
+/** How often a periodic inspection repeats. */
+export const RECURRENCE_FREQUENCIES = ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'] as const;
+export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
+
+/** A repeat rule in the style of a calendar: every `interval` weeks, months, quarters or years, `occurrences` times. */
+export interface InspectionRecurrence {
+  frequency: RecurrenceFrequency;
+  interval: number;
+  occurrences: number;
+}
+
 /**
- * The rules the rating engine follows. Scores run from 1 (Inadequate) to 4 (Outstanding). Each version is kept, and every
- * rating records which version produced it.
+ * The rules the rating engine follows. Each item is scored in points and given a rating from the percentage bands in
+ * `scoring`; domains then combine their item ratings on a 1 (Inadequate) to 4 (Outstanding) scale. Each version is
+ * kept, and every result records which version produced it.
  */
 export interface CqcRatingRules {
-  /** The lowest average score that earns each rating; anything below the last is Inadequate. */
+  scoring: CqcScoringRules;
+  /** The lowest average item score (1 to 4) that earns each rating for a domain; anything below the last is Inadequate. */
   criteria: { outstandingMinScore: number; goodMinScore: number; requiresImprovementMinScore: number };
   aggregation: {
-    /** How the responses in a domain combine: their average, or the weakest one. */
+    /** How the item ratings in a domain combine: their average, or the weakest one. */
     domainMethod: 'AVERAGE' | 'LOWEST';
     /** How the domain ratings combine into the overall rating. */
     overallMethod: 'AVERAGE' | 'LOWEST';
   };
   /** Serious concerns cap a domain's rating, whatever the responses say. */
   risk: { criticalConcernCap: CqcRating; highConcernCap: CqcRating };
-  evidence: {
-    /** Share of rated responses that need evidence behind them. */
-    minimumCoveragePercent: number;
-    /** Below the minimum: hold the rating back, or cap it at Good. */
-    belowMinimum: 'INSUFFICIENT_EVIDENCE' | 'CAP_AT_GOOD';
-  };
   /** When a person must look at the result before it can be approved. */
-  override: { manualReviewWhenInsufficient: boolean; manualReviewWhenInadequate: boolean; manualReviewWhenCapped: boolean };
+  override: { manualReviewWhenInadequate: boolean; manualReviewWhenCapped: boolean; manualReviewWhenOverridden: boolean };
 }
 
 export const DEFAULT_CQC_RATING_RULES: CqcRatingRules = {
+  scoring: DEFAULT_CQC_SCORING_RULES,
   criteria: { outstandingMinScore: 3.5, goodMinScore: 2.5, requiresImprovementMinScore: 1.5 },
   aggregation: { domainMethod: 'AVERAGE', overallMethod: 'LOWEST' },
   risk: { criticalConcernCap: 'INADEQUATE', highConcernCap: 'REQUIRES_IMPROVEMENT' },
-  evidence: { minimumCoveragePercent: 60, belowMinimum: 'INSUFFICIENT_EVIDENCE' },
-  override: { manualReviewWhenInsufficient: true, manualReviewWhenInadequate: true, manualReviewWhenCapped: true },
+  override: { manualReviewWhenInadequate: true, manualReviewWhenCapped: true, manualReviewWhenOverridden: true },
 };
 
 export interface CqcMethodologyView {
@@ -59,15 +76,18 @@ export interface CqcMethodologyView {
   createdAt: string;
 }
 
+/** INSUFFICIENT_EVIDENCE only appears on results worked out before evidence was judged question by question. */
 export type DomainResultStatus = 'RATED' | 'INSUFFICIENT_EVIDENCE' | 'NOT_ASSESSED';
 export type OverallResultStatus = 'RATED' | 'PARTIAL' | 'INSUFFICIENT_EVIDENCE' | 'NOT_ASSESSED';
 
 export interface CqcDomainAssessmentResult {
   domain: CqcDomain;
   status: DomainResultStatus;
-  /** Null unless the domain is rated. An insufficient-evidence domain is never given a rating. */
   rating: CqcRating | null;
+  /** Average item rating on the 1 to 4 scale. */
   score: number | null;
+  /** Average points percentage of the items scored in points. */
+  percent?: number | null;
   itemsTotal: number;
   itemsRated: number;
   evidenceCoveragePercent: number | null;
@@ -76,7 +96,7 @@ export interface CqcDomainAssessmentResult {
   explanation: string[];
 }
 
-/** What the engine produced for an assessment. It is an indicative result until a manager approves it. */
+/** What the engine produced for an inspection. It is an indicative result until a manager approves it. */
 export interface CqcAssessmentResult {
   overall: { status: OverallResultStatus; rating: CqcRating | null; explanation: string[] };
   domains: CqcDomainAssessmentResult[];
@@ -87,6 +107,15 @@ export interface CqcAssessmentResult {
   generatedAt: string;
 }
 
+/** One piece of evidence attached to an answer, enough to show and open it. */
+export interface AttachedEvidence {
+  id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  status: 'VERIFIED' | 'PENDING' | 'REJECTED' | 'EXPIRED';
+}
+
 export interface CqcAssessmentItemView {
   id: string;
   itemKind: 'STATEMENT' | 'KLOE';
@@ -95,16 +124,33 @@ export interface CqcAssessmentItemView {
   title: string;
   description: string | null;
   domain: CqcDomain;
-  questions: string[];
+  domains: CqcDomain[];
+  questions: FrameworkQuestion[];
+  responses: QuestionResponse[];
   expectedOutcomes: string | null;
+  evidenceRequirements: string | null;
+  breachIndicators: string[];
   sourceVersion: number;
+  /** The rating in force: the calculated one, or a person's own when they overrode it. */
   rating: CqcRating | null;
+  calculated: ItemScore;
+  ratingOverridden: boolean;
+  overrideReason: string | null;
+  /** Only on inspections made before evidence was judged question by question. */
   insufficientEvidence: boolean;
   comments: string | null;
-  /** Verified evidence linked to this item for the home. */
+  /** Evidence attached to this item's answers, plus verified evidence already linked to the framework item. */
   evidenceCount: number;
-  /** Regulations that apply to this item. */
+  evidence: AttachedEvidence[];
   regulations: Array<{ id: string; reference: string; title: string }>;
+  /** The improvement action raised for this item. */
+  action: { id: string; reference: string; status: string } | null;
+}
+
+/** A person on the inspection team. */
+export interface TeamMember {
+  id: string;
+  name: string;
 }
 
 export interface CqcAssessmentSummary {
@@ -115,19 +161,24 @@ export interface CqcAssessmentSummary {
   careHomeName: string;
   frameworkKind: CqcFrameworkKind;
   frameworkVersion: string;
+  frameworkNames: string[];
   domains: CqcDomain[];
   periodStart: string;
   periodEnd: string;
   leadId: string;
   leadName: string;
   type: CqcAssessmentType;
+  category: InspectionCategory;
   status: CqcAssessmentStatus;
-  /** The approved overall rating; null until the assessment is approved. */
+  /** The approved overall rating; null until the inspection is approved. */
   rating: CqcRating | null;
   itemsTotal: number;
   itemsAnswered: number;
   submittedAt: string | null;
   decidedAt: string | null;
+  /** Who the inspection is waiting on, when it is waiting on someone. */
+  waitingOn: TeamMember | null;
+  seriesId: string | null;
 }
 
 export interface CqcAssessmentDetail extends CqcAssessmentSummary {
@@ -135,10 +186,32 @@ export interface CqcAssessmentDetail extends CqcAssessmentSummary {
   result: CqcAssessmentResult | null;
   approvedResult: CqcAssessmentResult | null;
   decisionComments: string | null;
+  reviewComments: string | null;
   decidedByName: string | null;
   submittedByName: string | null;
-  /** The people who can act on it right now, as the API sees it. */
-  can: { respond: boolean; submit: boolean; decide: boolean };
+  reviewedByName: string | null;
+  members: TeamMember[];
+  reviewer: TeamMember | null;
+  approver: TeamMember | null;
+  externalBody: string | null;
+  relatedAction: { id: string; reference: string; title: string } | null;
+  connectedAssessment: { id: string; reference: string; name: string } | null;
+  recurrence: InspectionRecurrence | null;
+  scoring: CqcScoringRules;
+  /** What this person can do right now, as the API sees it. */
+  can: { respond: boolean; submit: boolean; review: boolean; decide: boolean; start: boolean; duplicate: boolean; raiseActions: boolean };
+}
+
+/** A framework item offered under "Assess against" when an inspection is set up. */
+export interface AssessableItem {
+  id: string;
+  frameworkId: string;
+  frameworkName: string;
+  itemKind: 'STATEMENT' | 'KLOE';
+  reference: string;
+  title: string;
+  domains: CqcDomain[];
+  questionCount: number;
 }
 
 export interface CqcOverviewRegulation {
@@ -153,9 +226,21 @@ export interface CqcOverviewRegulation {
   position: 'COMPLIANT' | 'GAPS' | 'BREACH' | 'NOT_ASSESSED';
 }
 
-/** Everything on the CQC Overview page. The approved assessment and the register-based indication are kept apart. */
+/** How the items of one framework were rated in each home's latest approved inspection. */
+export interface FrameworkPerformanceRow {
+  frameworkId: string;
+  frameworkName: string;
+  itemLabel: string;
+  itemsInFramework: number;
+  OUTSTANDING: number;
+  GOOD: number;
+  REQUIRES_IMPROVEMENT: number;
+  INADEQUATE: number;
+  notRated: number;
+}
+
+/** Everything on the CQC Overview page. The approved inspection and the register-based indication are kept apart. */
 export interface CqcOverview {
-  /** The most recent approved assessment; null when none has been approved. */
   latestApproved: {
     id: string;
     name: string;
@@ -168,53 +253,30 @@ export interface CqcOverview {
   assessments: {
     total: number;
     byStatus: Record<CqcAssessmentStatus, number>;
-    /** Items answered across assessments still being worked on, as a percentage. */
+    /** Items answered across inspections still being worked on, as a percentage. */
     completionPercent: number | null;
   };
-  /** How the items in the latest approved assessments were rated. */
-  itemPerformance: Array<{ kind: 'STATEMENT' | 'KLOE'; OUTSTANDING: number; GOOD: number; REQUIRES_IMPROVEMENT: number; INADEQUATE: number; insufficientEvidence: number }>;
+  /** One row per framework, so frameworks are never merged unless an inspection combined them. */
+  frameworkPerformance: FrameworkPerformanceRow[];
   regulatory: CqcOverviewRegulation[];
   improvementActions: { open: number; overdue: number; serious: number };
   overdue: { evidence: number; reviews: number };
   lastAssessmentAt: string | null;
+  latestOfficial: { careHomeName: string; inspectedAt: string; overallRating: CqcRating } | null;
 }
 
-export const EVIDENCE_SUPPORT_TYPES = ['ComplianceRequirement', 'QualityStatement', 'Kloe', 'Regulation', 'Audit', 'CorrectiveAction'] as const;
-export type EvidenceSupportType = (typeof EVIDENCE_SUPPORT_TYPES)[number];
-
-export type EvidenceRegisterStatus = 'VERIFIED' | 'PENDING' | 'REJECTED' | 'EXPIRED';
-
-/** One line of the central evidence register, with everything the evidence supports. */
-export interface EvidenceRegisterRow {
+/** The published result of an official inspection. */
+export interface InspectionOutcomeView {
   id: string;
-  title: string;
-  /** The type of evidence, such as a policy or an audit. */
-  category: string | null;
-  source: string;
-  careHomeId: string | null;
-  careHomeName: string | null;
-  description: string | null;
-  fileName: string;
-  /** Set when it is a record from another part of the app rather than an uploaded file. */
-  recordType: string | null;
-  recordId: string | null;
-  domains: CqcDomain[];
-  links: Array<{ id: string; entityType: EvidenceSupportType; entityId: string; label: string }>;
-  status: EvidenceRegisterStatus;
-  evidenceDate: string | null;
-  expiryDate: string | null;
-  verifiedByName: string | null;
-  uploadedByName: string;
-  createdAt: string;
-}
-
-/** A record in another module (audit, policy, incident, complaint or training course) that can be used as evidence without uploading anything. */
-export interface LinkableRecord {
-  recordType: 'Audit' | 'Document' | 'Incident' | 'Complaint' | 'TrainingCourse';
-  recordId: string;
-  title: string;
   reference: string;
-  source: string;
-  careHomeId: string | null;
-  alreadyEvidence: boolean;
+  careHomeId: string;
+  careHomeName: string;
+  inspectorBody: string;
+  inspectedAt: string;
+  publishedAt: string | null;
+  overallRating: CqcRating;
+  domainRatings: Partial<Record<CqcDomain, CqcRating>>;
+  summary: string | null;
+  reportUrl: string | null;
+  createdAt: string;
 }

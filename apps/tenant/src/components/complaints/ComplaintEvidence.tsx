@@ -7,8 +7,8 @@ import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
 import { EvidenceList } from '../compliance/EvidenceList';
 
-/** Letters, photos and notes that belong with the complaint. */
-export function ComplaintEvidence({ complaintId, canAdd }: { complaintId: string; canAdd: boolean }) {
+/** Letters, photos and notes that belong with a piece of feedback: a complaint, or a compliment. */
+export function ComplaintEvidence({ complaintId, canAdd, entityType = 'Complaint' }: { complaintId: string; canAdd: boolean; entityType?: 'Complaint' | 'Compliment' }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -16,7 +16,7 @@ export function ComplaintEvidence({ complaintId, canAdd }: { complaintId: string
   async function upload(file: File) {
     const form = new FormData();
     form.append('title', file.name.replace(/\.[^.]+$/, '').slice(0, 150) || 'Evidence');
-    form.append('linkedEntityType', 'Complaint');
+    form.append('linkedEntityType', entityType);
     form.append('linkedEntityId', complaintId);
     form.append('file', file);
     setBusy(true);
@@ -43,7 +43,7 @@ export function ComplaintEvidence({ complaintId, canAdd }: { complaintId: string
           </>
         ) : null}
       </div>
-      <EvidenceList entityType="Complaint" entityId={complaintId} refreshKey={refreshKey} />
+      <EvidenceList entityType={entityType} entityId={complaintId} refreshKey={refreshKey} />
     </div>
   );
 }

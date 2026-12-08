@@ -2,25 +2,31 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import type { ComplianceScore, CqcPerformanceResult, DashboardOverview } from '@growthplug-care/shared-types';
-import { PageHeader } from '@growthplug-care/shared-ui';
+import type { ComplianceOverviewSummary, ComplianceScore, CqcPerformanceResult, DashboardOverview, LessonLearnedView } from '@growthplug-care/shared-types';
+import { DataTable, ScoreRing, StatusFrom, formatDate } from '@growthplug-care/shared-ui';
 import { CqcPerformanceCard } from '../../../../components/compliance/CqcPerformanceCard';
 import { GeneralComplianceMetrics } from '../../../../components/compliance/GeneralComplianceMetrics';
-import { buildStatGroups } from '../../../../components/overview/overviewStats';
-import { COMPLIANCE_METRIC_PURPOSE } from '../../../../constants/compliance-metrics';
+import { OverviewTile } from '../../../../components/compliance/OverviewTile';
+import { CQC_RATING_TONES } from '../../../../constants/cqc';
+import { ATTENTION_LINKS, ATTENTION_SOURCE_LABELS, ATTENTION_STATE_TONES, COMPLIANCE_METRIC_PURPOSE } from '../../../../constants/compliance-metrics';
+import { LESSON_STATUS_TONES } from '../../../../constants/lessons';
 import type { ComplianceMetric } from '../../../../interfaces/cqc.interface';
 import { services } from '../../../../lib/api';
+import { greeting } from '../../../../lib/greeting';
 import { usePermission } from '../../../../lib/usePermission';
+import { useAuthStore } from '../../../../store/auth.store';
 import { useCareHomeStore } from '../../../../store/care-home.store';
 
-/** Governance panels that belong beside compliance. The compliance numbers themselves are shown above, once. */
-const GOVERNANCE_GROUP_TITLES = ['Compliance & Quality', 'Safety & Risk'];
+const LESSONS_SHOWN = 5;
 
 export default function ComplianceOverviewPage() {
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
-  const canCreate = usePermission('compliance:create');
+  const profile = useAuthStore((state) => state.profile);
+  const canScheduleAudit = usePermission('audit:create');
   const [score, setScore] = useState<ComplianceScore | null>(null);
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [summary, setSummary] = useState<ComplianceOverviewSummary | null>(null);
+  const [lessons, setLessons] = useState<LessonLearnedView[]>([]);
   const [cqc, setCqc] = useState<CqcPerformanceResult | null>(null);
   const [cqcLoaded, setCqcLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,8 +35,11 @@ export default function ComplianceOverviewPage() {
     setFailed(false);
     const filters = { careHomeId: careHomeId || undefined };
     services.compliance.score(filters).then(setScore).catch(() => { setScore(null); setFailed(true); });
-    // The wider governance picture needs the dashboard permission, so a refusal just hides that panel.
+    services.compliance.overviewSummary(filters).then(setSummary).catch(() => setSummary(null));
+    // These need their own permissions, so a refusal just hides that part.
     services.dashboard.overview(filters).then(setOverview).catch(() => setOverview(null));
+    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+    services.lessons.list({ ...filters, startDate: monthStart, limit: LESSONS_SHOWN }).then((result) => setLessons(result.data)).catch(() => setLessons([]));
     setCqcLoaded(false);
     services.cqc.performance(filters).then(setCqc).catch(() => setCqc(null)).finally(() => setCqcLoaded(true));
   }, [careHomeId]);
@@ -38,7 +47,7 @@ export default function ComplianceOverviewPage() {
   const metrics = useMemo<ComplianceMetric[]>(() => {
     if (!score) return [];
     const home = careHomeId ? '&careHomeId=' + careHomeId : '';
-    const register = (query: string) => `/compliance/?${query}${home}`;
+    const register = (query: string) => `/compliance/register/?${query}${home}`;
     const { breakdown } = score;
     const compliance = overview?.compliance;
     const list: ComplianceMetric[] = [
@@ -52,47 +61,83 @@ export default function ComplianceOverviewPage() {
     return list;
   }, [score, overview, careHomeId]);
 
-  const governance = overview
-    ? buildStatGroups(overview)
-        .filter((group) => GOVERNANCE_GROUP_TITLES.includes(group.title))
-        .map((group) => ({ ...group, stats: group.stats.filter((stat) => !stat.href.startsWith('/compliance/')) }))
-        .filter((group) => group.stats.length > 0)
-    : [];
+  const firstName = profile?.displayName.split(' ')[0] ?? '';
+  const attentionCount = summary?.needsAttention.length ?? 0;
+  const { inspections, audits, actions, feedback } = summary ?? { inspections: null, audits: null, actions: null, feedback: null };
 
   return (
     <>
-      <PageHeader
-        title="Compliance Overview"
-        subtitle="Governance and regulatory performance in one place. General compliance and the indicative CQC rating are separate measures."
-        actions={canCreate ? <Link href="/compliance/new/" className="btn primary">＋ Add requirement</Link> : null}
-      />
+      <section className="overview-hero" aria-labelledby="compliance-hero-title">
+        {score ? <ScoreRing score={score.score} label="Requirements met" /> : null}
+        <div className="grow">
+          <h1 id="compliance-hero-title">{greeting()}{firstName ? `, ${firstName}` : ''}</h1>
+          <p>
+            {score ? `${score.breakdown.COMPLIANT} of ${score.applicable} requirements met${careHomeId ? '' : ' across all homes'}.` : 'Your compliance at a glance.'}
+            {summary ? ` ${attentionCount ? `${attentionCount} ${attentionCount === 1 ? 'item needs' : 'items need'} your attention.` : 'Nothing needs your attention right now.'}` : ''}
+          </p>
+        </div>
+        <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+          {canScheduleAudit ? <Link href="/audits/" className="btn">Schedule an audit</Link> : null}
+          <Link href="/actions/" className="btn primary">Open Action Center</Link>
+        </div>
+      </section>
       {failed ? <div className="alert r" role="alert">The compliance position could not be loaded. Try again shortly.</div> : null}
+
+      {summary ? (
+        <div className="overview-tiles">
+          {inspections ? <OverviewTile title="Inspections" value={inspections.mockThisQuarter} caption="mock inspections this quarter" href="/compliance/cqc/assessments/" stats={[
+            { label: 'Latest CQC rating', value: inspections.latestOfficial ? CQC_RATING_TONES[inspections.latestOfficial.rating].label : 'None recorded' },
+            { label: 'In progress', value: inspections.inProgress },
+            { label: 'Waiting for approval', value: inspections.awaitingApproval },
+          ]} /> : null}
+          {audits ? <OverviewTile title="Audits" value={audits.outstanding} caption={`outstanding${audits.overdue ? `, ${audits.overdue} past due` : ''}`} href="/audits/" stats={[
+            { label: 'Internal', value: audits.internal },
+            { label: 'External', value: audits.external },
+            { label: 'Past due', value: audits.overdue },
+          ]} /> : null}
+          {actions ? <OverviewTile title="Actions" value={actions.open} caption="open across all sources" href="/actions/" stats={[
+            { label: 'Inspection', value: actions.inspection },
+            { label: 'Audit', value: actions.audit },
+            { label: 'Feedback', value: actions.feedback },
+          ]} /> : null}
+          {feedback ? <OverviewTile title="Feedback" value={feedback.openComplaints} caption="open complaints" href="/complaints/" stats={[
+            { label: 'Compliments this month', value: feedback.complimentsThisMonth },
+            { label: 'Open incidents', value: feedback.openIncidents },
+          ]} /> : null}
+        </div>
+      ) : null}
+
+      <div className="grid auto" style={{ marginBottom: '1.4rem' }}>
+        <section className="card flush" aria-labelledby="attention-title">
+          <div style={{ padding: '1rem 1.1rem 0' }}><h2 id="attention-title" style={{ margin: 0, fontSize: '1.05rem' }}>Needs attention</h2></div>
+          <DataTable
+            loading={!summary}
+            rows={summary?.needsAttention ?? []}
+            rowKey={(row) => `${row.source}-${row.id}`}
+            emptyTitle="Nothing overdue or due this week"
+            columns={[
+              { key: 'item', header: 'Item', render: (row) => <><Link href={ATTENTION_LINKS[row.source](row.id)} className="cell-title">{row.title}</Link><div className="cell-sub">{row.reference}{row.careHomeName ? ` · ${row.careHomeName}` : ''}</div></> },
+              { key: 'source', header: 'Source', render: (row) => ATTENTION_SOURCE_LABELS[row.source] },
+              { key: 'due', header: 'Due', render: (row) => (row.dueDate ? formatDate(row.dueDate) : '—') },
+              { key: 'state', header: 'Status', render: (row) => <StatusFrom map={ATTENTION_STATE_TONES} value={row.state} /> },
+            ]}
+          />
+        </section>
+        <section className="card" aria-labelledby="lessons-title">
+          <div className="row between"><h2 id="lessons-title" style={{ margin: 0, fontSize: '1.05rem' }}>Lessons learned this month</h2><Link href="/compliance/lessons/">View all</Link></div>
+          {lessons.length ? (
+            <ul className="plain-list" style={{ marginTop: '.7rem' }}>
+              {lessons.map((lesson) => <li key={lesson.id} className="row between" style={{ gap: '.5rem' }}><span>{lesson.title}</span><StatusFrom map={LESSON_STATUS_TONES} value={lesson.status} /></li>)}
+            </ul>
+          ) : <p className="muted">No lessons written this month yet.</p>}
+          <p className="cell-sub" style={{ margin: 0 }}>Any action can become a lesson learned with “+ Lesson learned” in the Action Center.</p>
+        </section>
+      </div>
 
       <h2 className="section-title">General compliance</h2>
       {score ? <GeneralComplianceMetrics score={score.score} applicable={score.applicable} metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
-
       <div className="stack" style={{ marginTop: '1.4rem' }}>
         <CqcPerformanceCard performance={cqc} loading={!cqcLoaded} />
-
-        {governance.length > 0 ? (
-          <section aria-labelledby="governance-title">
-            <h2 id="governance-title" className="section-title">Wider governance</h2>
-            <div className="grid auto">
-              {governance.map((group) => (
-                <div className="card" key={group.title}>
-                  <div className="row between"><h3>{group.title}</h3><Link href={group.viewAll}>View all</Link></div>
-                  <ul className="governance-list">
-                    {group.stats.map((stat) => (
-                      <li key={stat.label}>
-                        <Link href={stat.href}><span>{stat.label}</span><strong className={stat.tone ? 'tone-' + stat.tone : undefined}>{stat.value}</strong></Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
       </div>
     </>
   );

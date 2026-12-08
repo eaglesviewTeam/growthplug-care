@@ -7,6 +7,7 @@ import type { ActivityView, ComplaintDetail, ComplaintStatus } from '@growthplug
 import { ACTION_STATUS_TONES, PageHeader, StatusFrom, TextAreaField, formatDate, formatDateTime, toast } from '@growthplug-care/shared-ui';
 import { RaiseActionPanel } from '../../../../components/actions/RaiseActionPanel';
 import { ComplaintEvidence } from '../../../../components/complaints/ComplaintEvidence';
+import { ComplaintClosureCard, ComplaintFeedbackDetails } from '../../../../components/complaints/ComplaintFeedbackDetails';
 import { ComplaintStepDialog } from '../../../../components/complaints/ComplaintStepDialog';
 import { ComplaintStepper } from '../../../../components/complaints/ComplaintStepper';
 import { SatisfactionPanel } from '../../../../components/complaints/SatisfactionPanel';
@@ -119,6 +120,7 @@ function DetailView() {
               {detail.complainantEmail ? ` · ${detail.complainantEmail}` : ''}{detail.complainantPhone ? ` · ${detail.complainantPhone}` : ''}
             </div>
           </div>
+          <ComplaintFeedbackDetails complaint={detail} />
           <div className="card">
             <h3>Investigation</h3>
             {permissions.canEdit ? (
@@ -150,6 +152,7 @@ function DetailView() {
 
         <div className="stack">
           <SatisfactionPanel complaint={detail} onSaved={load} />
+          <ComplaintClosureCard complaint={detail} canEdit={permissions.canEdit} onSaved={setDetail} />
           <ComplaintEvidence complaintId={detail.id} canAdd={canAddEvidence && detail.status !== 'CLOSED'} />
           <div className="card">
             <div className="row between"><h3 style={{ margin: 0 }}>Improvement actions</h3>{canRaiseAction ? <button type="button" className="btn small" onClick={() => setRaising(true)}>Raise an action</button> : null}</div>

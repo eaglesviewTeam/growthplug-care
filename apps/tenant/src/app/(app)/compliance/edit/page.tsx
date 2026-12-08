@@ -40,9 +40,9 @@ function EditRequirement() {
       .catch((error) => setProblem(messageOf(error)));
   }, [requirementId]);
 
-  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/compliance/">Back to the register</Link></p></div>;
+  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/compliance/register/">Back to the register</Link></p></div>;
   if (!form) return <div className="skeleton" style={{ height: 240 }} />;
-  if (!canEdit) return <div className="card empty"><strong>You do not have permission to edit requirements.</strong><p><Link href="/compliance/">Back to the register</Link></p></div>;
+  if (!canEdit) return <div className="card empty"><strong>You do not have permission to edit requirements.</strong><p><Link href="/compliance/register/">Back to the register</Link></p></div>;
 
   /** Typing a configured regulation also links it, so the structured mapping and the text agree. */
   const changeRegulationText = (value: string) => {
@@ -61,7 +61,7 @@ function EditRequirement() {
       // Lists are sent even when empty, so clearing the CQC mapping saves.
       await services.compliance.updateRequirement(requirementId, { ...form });
       toast('Requirement updated.');
-      router.push('/compliance/');
+      router.push('/compliance/register/');
     } catch (error) {
       toast(messageOf(error), 'error');
     } finally {
@@ -71,7 +71,7 @@ function EditRequirement() {
 
   return (
     <>
-      <PageHeader title="Edit requirement" subtitle="Change the details or the CQC mapping. Homes, owners and review history stay as they are." actions={<Link href="/compliance/" className="btn">Cancel</Link>} />
+      <PageHeader title="Edit requirement" subtitle="Change the details or the CQC mapping. Homes, owners and review history stay as they are." actions={<Link href="/compliance/register/" className="btn">Cancel</Link>} />
       <div className="card" style={{ maxWidth: 860 }}>
         <section className="form-section" aria-labelledby="section-details">
           <h3 id="section-details">Requirement details</h3>
@@ -94,7 +94,7 @@ function EditRequirement() {
         </section>
         <CqcMappingFields value={form as CqcMappingState} onChange={(mapping) => setForm((current) => (current ? { ...current, ...mapping } : current))} />
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-          <Link href="/compliance/" className="btn">Cancel</Link>
+          <Link href="/compliance/register/" className="btn">Cancel</Link>
           <button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
         </div>
       </div>

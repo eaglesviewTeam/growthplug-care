@@ -35,21 +35,27 @@ export class ApprovalsQueueService {
     return Pagination.of(rows.slice((page - 1) * limit, page * limit), rows.length, query) as unknown as Paginated<ComplianceReviewView>;
   }
 
+  /**
+   * Inspections waiting on this person: as the named reviewer, as the named approver, or (for inspections made before
+   * those were named) as anyone who may approve in the home. Decided ones are shown to approvers in the home.
+   */
   private async assessmentRows(user: RequestUser, status: string): Promise<ComplianceReviewView[]> {
-    const wanted = { PENDING: 'PENDING_REVIEW', APPROVED: 'APPROVED', RETURNED: 'RETURNED' }[status] as 'PENDING_REVIEW' | 'APPROVED' | 'RETURNED';
-    const rows = await this.prisma.cqcAssessment.findMany({
-      where: { ...scopeToOrganisation(user.organisationId), ...this.access.homeFilter(user, 'compliance:approve', 'careHomeId'), status: wanted },
-      orderBy: { updatedAt: 'desc' }, take: LOADED,
-    });
+    const organisation = scopeToOrganisation(user.organisationId);
+    const approverHomes = this.access.homeFilter(user, 'compliance:approve', 'careHomeId');
+    const where = status === 'PENDING'
+      ? { ...organisation, OR: [{ status: 'PENDING_REVIEW' as const, reviewerId: user.id }, { status: 'PENDING_APPROVAL' as const, approverId: user.id }, { status: 'PENDING_REVIEW' as const, reviewerId: null, ...approverHomes }] }
+      : { ...organisation, ...approverHomes, status: (status === 'APPROVED' ? 'APPROVED' : 'RETURNED') as 'APPROVED' | 'RETURNED' };
+    const rows = await this.prisma.cqcAssessment.findMany({ where, orderBy: { updatedAt: 'desc' }, take: LOADED });
     const homes = await this.prisma.careHome.findMany({ where: { id: { in: rows.map((row) => row.careHomeId) } }, select: { id: true, name: true } });
-    const people = await this.people(rows.flatMap((row) => [row.submittedById, row.decidedById]));
+    const people = await this.people(rows.flatMap((row) => [row.submittedById, row.decidedById, row.leadId]));
     return rows.map((row) => {
       const result = (row.status === 'APPROVED' ? row.approvedResult : row.result) as unknown as CqcAssessmentResult | null;
+      const stage = row.status === 'PENDING_APPROVAL' ? 'Approve' : row.status === 'PENDING_REVIEW' ? (row.reviewerId ? 'Review' : 'Approve') : null;
       return this.shaped({
-        id: row.id, requirementTitle: row.name, careHomeId: row.careHomeId, careHomeName: homes.find((home) => home.id === row.careHomeId)?.name, source: 'CQC_ASSESSMENT',
+        id: row.id, requirementTitle: stage ? `${stage}: ${row.name}` : row.name, careHomeId: row.careHomeId, careHomeName: homes.find((home) => home.id === row.careHomeId)?.name, source: 'CQC_ASSESSMENT',
         framework: row.frameworkKind === 'KLOES' ? 'KLOES' : 'QUALITY_STATEMENTS', cqcDomains: row.domains, ratingSubmitted: result?.overall.rating ?? null,
-        reviewerId: row.submittedById ?? row.leadId, reviewerName: people.get(row.submittedById ?? '') ?? 'Assessment lead', approvalStatus: wanted === 'PENDING_REVIEW' ? 'PENDING' : wanted,
-        approvedByName: people.get(row.decidedById ?? '') ?? null, approvedAt: row.decidedAt?.toISOString() ?? null, approvalComments: row.decisionComments, createdAt: (row.submittedAt ?? row.createdAt).toISOString(),
+        reviewerId: row.submittedById ?? row.leadId, reviewerName: people.get(row.submittedById ?? row.leadId) ?? 'Inspection lead', approvalStatus: status === 'PENDING' ? 'PENDING' : (status as 'APPROVED' | 'RETURNED'),
+        approvedByName: people.get(row.decidedById ?? '') ?? null, approvedAt: row.decidedAt?.toISOString() ?? null, approvalComments: row.decisionComments, createdAt: (row.reviewedAt ?? row.submittedAt ?? row.createdAt).toISOString(),
         openLink: `/compliance/cqc/assessments/detail/?id=${row.id}`,
       });
     });

@@ -30,6 +30,8 @@ export function toSummary(row: any, now = new Date()): ComplaintSummary {
     daysRemaining: deadline.daysRemaining,
     isOverdue: deadline.state === 'OVERDUE',
     reopenCount: row.reopenCount,
+    severity: row.severity ?? null,
+    investigationRequired: row.investigationRequired ?? null,
   };
 }
 

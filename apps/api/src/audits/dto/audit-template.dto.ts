@@ -15,7 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { AUDIT_ANSWER_TYPES, AUDIT_TEMPLATE_STATUSES } from '@growthplug-care/shared-types';
+import { AUDIT_ANSWER_TYPES, AUDIT_TEMPLATE_STATUSES, AUDIT_TEMPLATE_TYPES, AUDIT_TYPES } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 import { MAX_QUESTIONS_PER_TEMPLATE } from '../constants/audit.constants';
 
@@ -51,6 +51,7 @@ export class SaveTemplateDto {
   @IsString() @IsOptional() @MaxLength(80) category?: string;
   @IsString() @IsOptional() @MaxLength(80) serviceType?: string;
   @IsInt() @Min(0) @Max(100) passMark: number;
+  @IsIn(AUDIT_TEMPLATE_TYPES as unknown as string[]) @IsOptional() auditType?: string;
   @IsDateString() @IsOptional() effectiveDate?: string;
   @IsDateString() @IsOptional() reviewDate?: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => TemplateSectionDto) sections: TemplateSectionDto[];
@@ -58,6 +59,8 @@ export class SaveTemplateDto {
 
 export class ListTemplatesDto extends PaginationOptionsDto {
   @IsString() @IsOptional() readonly category?: string;
+  /** Templates usable for this kind of audit: its own type plus those meant for either. */
+  @IsIn(AUDIT_TYPES as unknown as string[]) @IsOptional() readonly auditType?: string;
 }
 
 export const TEMPLATE_STATUS_VALUES: string[] = [...AUDIT_TEMPLATE_STATUSES];

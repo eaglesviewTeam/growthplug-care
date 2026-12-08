@@ -64,7 +64,7 @@ export default function NewRequirementPage() {
       const payload = Object.fromEntries(Object.entries(form).filter(([, value]) => value !== '' && !(Array.isArray(value) && value.length === 0)));
       await services.compliance.createRequirement(payload);
       toast('Requirement added. Review tasks have been created for the owners.');
-      router.push('/compliance/');
+      router.push('/compliance/register/');
     } catch (error) {
       toast(messageOf(error), 'error');
     } finally {
@@ -74,7 +74,7 @@ export default function NewRequirementPage() {
 
   return (
     <>
-      <PageHeader title="Add a compliance requirement" subtitle="Say what must be met, who is responsible and how often it is checked. Review tasks are created for you." actions={<Link href="/compliance/" className="btn">Cancel</Link>} />
+      <PageHeader title="Add a compliance requirement" subtitle="Say what must be met, who is responsible and how often it is checked. Review tasks are created for you." actions={<Link href="/compliance/register/" className="btn">Cancel</Link>} />
       <div className="card" style={{ maxWidth: 860 }}>
         <section className="form-section" aria-labelledby="section-details">
           <h3 id="section-details">Requirement details</h3>
@@ -110,7 +110,7 @@ export default function NewRequirementPage() {
           {errors['applicability'] ? <div className="field"><span className="error" role="alert">{errors['applicability']}</span></div> : null}
         </fieldset>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
-          <Link href="/compliance/" className="btn">Cancel</Link>
+          <Link href="/compliance/register/" className="btn">Cancel</Link>
           <button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Add requirement'}</button>
         </div>
       </div>

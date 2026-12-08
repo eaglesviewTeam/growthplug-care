@@ -57,7 +57,7 @@ function DetailView() {
   }, [id]);
   useEffect(load, [load]);
 
-  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/compliance/">Back to the register</Link></p></div>;
+  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/compliance/register/">Back to the register</Link></p></div>;
   if (!detail) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 80 }} /><div className="skeleton" style={{ height: 200 }} /></div>;
 
   const { row, requirement, reviews } = detail;
@@ -84,7 +84,7 @@ function DetailView() {
         subtitle={`${requirement.reference} · ${row.careHomeName} · ${requirement.categoryName}`}
         actions={
           <>
-            <Link href="/compliance/" className="btn">Back</Link>
+            <Link href="/compliance/register/" className="btn">Back</Link>
             {canEdit ? <Link href={`/compliance/edit/?id=${requirement.id}`} className="btn">Edit</Link> : null}
             {canStartReview ? <button type="button" className="btn primary" onClick={() => setPanel('review')}>Review now</button> : null}
             {canDecide ? <><button type="button" className="btn primary" onClick={() => setDecision('approve')}>Approve</button><button type="button" className="btn danger" onClick={() => setDecision('return')}>Send back</button></> : null}

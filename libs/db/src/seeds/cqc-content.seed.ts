@@ -44,7 +44,7 @@ export async function enrichCqcCatalogue(prisma: PrismaClient, organisationId: s
     await prisma.qualityStatement.update({
       where: { id: statement.id },
       data: {
-        assessmentQuestions: [`How does the home show that it meets “${statement.title}”?`, 'What has changed since the last assessment, and what evidence shows it?'] as never,
+        assessmentQuestions: [`How does the home show that it meets “${statement.title}”?`, 'What has changed since the last assessment, and what evidence shows it?', 'What would people using the service and staff say about this?'] as never,
         expectedOutcomes: `People experience care that meets this expectation: ${statement.title.toLowerCase()}.`,
         evidenceRequirements: 'Records, audits or feedback that show this in practice.',
         ...(regulation ? { regulations: { set: [{ id: regulation.id }] } } : {}),
@@ -53,7 +53,7 @@ export async function enrichCqcCatalogue(prisma: PrismaClient, organisationId: s
   }
   const kloes = await prisma.kloe.findMany({ where: { organisationId }, select: { id: true, question: true } });
   for (const kloe of kloes) {
-    await prisma.kloe.update({ where: { id: kloe.id }, data: { assessmentQuestions: ['What do you do to answer this question in practice?', 'What evidence supports your answer?'] as never, expectedOutcomes: 'The answer is supported by records and what people tell you.', evidenceRequirements: 'Records, audits or feedback that show this in practice.' } });
+    await prisma.kloe.update({ where: { id: kloe.id }, data: { assessmentQuestions: ['What do you do to answer this question in practice?', 'What evidence supports your answer?', 'What would people using the service and staff say about this?'] as never, expectedOutcomes: 'The answer is supported by records and what people tell you.', evidenceRequirements: 'Records, audits or feedback that show this in practice.' } });
   }
 }
 

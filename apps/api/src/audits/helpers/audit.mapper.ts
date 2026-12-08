@@ -36,6 +36,7 @@ export function toTemplateSummary(row: any): AuditTemplateSummary {
     version: row.version,
     status: row.status,
     passMark: row.passMark,
+    auditType: row.auditType ?? 'ANY',
     questionCount: row._count?.questions ?? 0,
     auditCount: row._count?.audits ?? 0,
     publishedAt: row.publishedAt?.toISOString() ?? null,
@@ -66,5 +67,7 @@ export function toAuditSummary(row: any, today: Date): AuditSummary {
     criticalFailures: row.criticalFailures,
     isOverdue: OPEN.includes(row.status) && row.dueDate < today,
     findingCount: row._count?.findings ?? 0,
+    auditType: row.auditType ?? 'INTERNAL',
+    externalBody: row.externalBody ?? null,
   };
 }

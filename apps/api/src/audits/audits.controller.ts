@@ -4,16 +4,18 @@ import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { AddCommentDto } from '../tasks/dto/task.dto';
+import { AuditRoleHoldersService } from './audit-role-holders.service';
 import { AuditTemplatesService } from './audit-templates.service';
 import { AuditsService } from './audits.service';
 import { ListTemplatesDto, SaveTemplateDto } from './dto/audit-template.dto';
-import { CancelAuditDto, DecideAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
+import { AuditRoleHoldersQueryDto, CancelAuditDto, DecideAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
 
 @Controller('audits')
 export class AuditsController {
   constructor(
     private readonly audits: AuditsService,
     private readonly templates: AuditTemplatesService,
+    private readonly roleHolderLookup: AuditRoleHoldersService,
   ) {}
 
   // Templates are declared first so "templates" is never read as an audit id.
@@ -72,6 +74,12 @@ export class AuditsController {
   @RequirePermission('audit', 'create')
   schedule(@CurrentUser() user: RequestUser, @Body() dto: ScheduleAuditDto) {
     return this.audits.schedule(user, dto);
+  }
+
+  @Get('role-holders')
+  @RequirePermission('audit', 'create')
+  roleHolders(@CurrentUser() user: RequestUser, @Query() query: AuditRoleHoldersQueryDto) {
+    return this.roleHolderLookup.holders(user, query.roleId, query.careHomeIds.split(',').map((entry) => entry.trim()).filter(Boolean));
   }
 
   @Get(':id')

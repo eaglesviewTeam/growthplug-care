@@ -9,7 +9,7 @@ export function blankQuestion(): QuestionDraft {
 }
 
 export function blankTemplate(): TemplateDraft {
-  return { name: '', description: '', category: '', passMark: 80, sections: [{ key: newKey(), title: 'Section 1', questions: [blankQuestion()] }] };
+  return { name: '', description: '', category: '', passMark: 80, auditType: 'ANY', sections: [{ key: newKey(), title: 'Section 1', questions: [blankQuestion()] }] };
 }
 
 export function toDraft(template: AuditTemplateView): TemplateDraft {
@@ -18,6 +18,7 @@ export function toDraft(template: AuditTemplateView): TemplateDraft {
     description: template.description ?? '',
     category: template.category ?? '',
     passMark: template.passMark,
+    auditType: template.auditType ?? 'ANY',
     sections: template.sections.map((section: AuditSectionView): SectionDraft => ({
       key: section.id,
       title: section.title,
@@ -42,6 +43,7 @@ export function toPayload(draft: TemplateDraft) {
     description: draft.description.trim() || undefined,
     category: draft.category.trim() || undefined,
     passMark: draft.passMark,
+    auditType: draft.auditType,
     sections: draft.sections.map((section) => ({
       title: section.title.trim(),
       questions: section.questions.map((question) => ({

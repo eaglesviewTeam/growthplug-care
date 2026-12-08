@@ -23,7 +23,7 @@ export function OverviewSummary({ compliance, audits }: { compliance: Compliance
       label: 'Needs Attention',
       value: needsAttention,
       detail: 'Require action',
-      href: '/compliance/',
+      href: '/compliance/register/',
       tone: 'amber',
       icon: CircleAlert,
     },
@@ -31,7 +31,7 @@ export function OverviewSummary({ compliance, audits }: { compliance: Compliance
       label: 'Overdue Reviews',
       value: compliance.overdueReviews,
       detail: 'Past their due date',
-      href: '/compliance/?overdue=true',
+      href: '/compliance/register/?overdue=true',
       tone: 'red',
       icon: Clock,
     },
@@ -50,7 +50,7 @@ export function OverviewSummary({ compliance, audits }: { compliance: Compliance
 
   return (
     <div className={styles.summary}>
-      <Link href="/compliance/" className={styles.scoreCard}>
+      <Link href="/compliance/register/" className={styles.scoreCard}>
         <ScoreRing score={compliance.score} label="Compliance score" />
         <div className={styles.scoreCopy}>
           <h2>Compliance Score</h2>

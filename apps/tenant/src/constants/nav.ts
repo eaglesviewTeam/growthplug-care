@@ -4,7 +4,7 @@ import { ADMINISTRATION_TABS } from './administration';
 import { CARE_PAGES } from './care-pages';
 import { PEOPLE_MENU } from './people-menu';
 import { ROTA_PAGES } from './rota';
-import { COMPLIANCE_MENU, GOVERNANCE_MENU } from './section-menus';
+import { COMPLIANCE_MENU } from './section-menus';
 
 const CARE_PAGE_ICONS: Record<string, NavItem['icon']> = { 'Care overview': HeartPulse, 'My residents': ClipboardCheck, Handover: MessageSquare, Approvals: CheckSquare, 'Care plans': FileText, 'Daily record': ClipboardCheck, Assignments: Users, Forms: FileText };
 
@@ -21,7 +21,6 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Home,
     items: [
       { label: 'Dashboard', href: '/overview', icon: Home, module: 'home', anyOf: ['dashboard:view'] },
-      { label: 'My tasks', href: '/my-tasks', icon: CheckSquare, module: 'home', anyOf: ['task:view'] },
       { label: 'Notifications', href: '/notifications', icon: Bell, module: 'home' },
     ],
   },
@@ -29,21 +28,16 @@ export const NAV_SECTIONS: NavSection[] = [
     title: 'Compliance',
     icon: ShieldCheck,
     menu: COMPLIANCE_MENU,
+    // Each menu line shows when the page it is gated on is here; detail pages are matched by these paths too.
     items: [
       { label: 'Compliance', href: '/compliance', icon: ShieldCheck, module: 'governance', anyOf: ['compliance:view', 'compliance:submit'] },
-    ],
-  },
-  {
-    title: 'Governance',
-    icon: ClipboardCheck,
-    menu: GOVERNANCE_MENU,
-    items: [
       { label: 'Audits', href: '/audits', icon: ClipboardCheck, module: 'governance', anyOf: ['audit:view'] },
+      { label: 'Complaints', href: '/complaints', icon: MessageSquare, module: 'governance', anyOf: ['complaint:view', 'complaint:create'] },
       { label: 'Incidents', href: '/incidents', icon: AlertTriangle, module: 'governance', anyOf: ['incident:view', 'incident:create'] },
       { label: 'Safeguarding', href: '/safeguarding', icon: ShieldAlert, module: 'governance', anyOf: ['safeguarding:view', 'safeguarding:create'] },
       { label: 'Actions', href: '/actions', icon: Target, module: 'governance', anyOf: ['correctiveAction:view', 'correctiveAction:submit'] },
+      { label: 'Tasks', href: '/my-tasks', icon: CheckSquare, module: 'home', anyOf: ['task:view'] },
       { label: 'Risks', href: '/risks', icon: Activity, module: 'governance', anyOf: ['risk:view'] },
-      { label: 'Complaints', href: '/complaints', icon: MessageSquare, module: 'governance', anyOf: ['complaint:view', 'complaint:create'] },
       { label: 'Documents', href: '/documents', icon: FileText, module: 'governance', anyOf: ['document:view'] },
     ],
   },

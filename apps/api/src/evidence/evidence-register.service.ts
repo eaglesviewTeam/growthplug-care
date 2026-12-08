@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import {
+  EVIDENCE_EXPIRING_SOON_DAYS,
+  type EvidenceGroup,
   type EvidenceRegisterRow,
+  type EvidenceRegisterStats,
   type EvidenceRegisterStatus,
   type EvidenceSupportType,
   type LinkableRecord,
@@ -15,6 +18,7 @@ import { CreatorHelper } from '../common/helpers/creator.helper';
 import { scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { AddEvidenceLinksDto, EvidenceFromRecordDto, EvidenceLinkInputDto, EvidenceRegisterQueryDto, UpdateEvidenceDetailsDto } from './dto/evidence-register.dto';
 import { EvidenceService } from './evidence.service';
+import { evidenceGroupFilter, evidenceGroupOf } from './helpers/evidence-group.helper';
 
 const RECORD_SOURCE: Record<string, string> = { Audit: 'Audits', Document: 'Policies', Incident: 'Incidents', Complaint: 'Complaints', TrainingCourse: 'Training' };
 const RECORD_CATEGORY: Record<string, string> = { Audit: 'Audit report', Document: 'Policy', Incident: 'Incident investigation', Complaint: 'Complaint outcome', TrainingCourse: 'Training' };
@@ -36,15 +40,11 @@ export class EvidenceRegisterService {
     const today = new Date();
     const status = query.evidenceStatus;
     const where = {
-      ...scopeToOrganisation(user.organisationId),
-      ...this.evidence.visibleHomes(user),
-      deletedAt: null,
-      ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
-      ...(query.source ? { source: query.source } : {}),
-      ...(query.domain ? { domains: { has: query.domain as never } } : {}),
-      ...(status === 'EXPIRED' ? { expiryDate: { lt: today } } : status ? { verificationStatus: status as never, OR: [{ expiryDate: null }, { expiryDate: { gte: today } }] } : {}),
-      ...(query.supportsType && query.supportsId ? { links: { some: { entityType: query.supportsType, entityId: query.supportsId } } } : {}),
-      ...(query.search?.trim() ? { AND: [searchFilter(query.search, ['title', 'description', 'fileName'])] } : {}),
+      ...this.baseWhere(user, query),
+      AND: [
+        ...(status === 'EXPIRED' ? [{ expiryDate: { lt: today } }] : status ? [{ verificationStatus: status as never }, { OR: [{ expiryDate: null }, { expiryDate: { gte: today } }] }] : []),
+        ...(query.search?.trim() ? [searchFilter(query.search, ['title', 'description', 'fileName'])] : []),
+      ],
     };
     const [rows, total] = await Promise.all([
       this.prisma.evidence.findMany({ where, include: { links: true }, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.limit }),
@@ -63,8 +63,27 @@ export class EvidenceRegisterService {
       evidenceDate: row.evidenceDate?.toISOString() ?? null, expiryDate: row.expiryDate?.toISOString() ?? null,
       verifiedByName: row.verifiedById ? people.find((person) => person.id === row.verifiedById)?.displayName ?? null : null,
       uploadedByName: people.find((person) => person.id === row.uploadedById)?.displayName ?? 'Unknown', createdAt: row.createdAt.toISOString(),
+      mimeType: row.mimeType, group: evidenceGroupOf(row),
     }));
     return Pagination.of(data, total, query) as unknown as Paginated<EvidenceRegisterRow>;
+  }
+
+  /** Counts for the Evidence Management dashboard, using the same home, group and domain filters as the list. */
+  async stats(user: RequestUser, query: EvidenceRegisterQueryDto): Promise<EvidenceRegisterStats> {
+    const today = new Date();
+    const soon = new Date(today.getTime() + EVIDENCE_EXPIRING_SOON_DAYS * 24 * 60 * 60 * 1000);
+    const where = this.baseWhere(user, query);
+    const inDate = { OR: [{ expiryDate: null }, { expiryDate: { gte: today } }] };
+    const count = (extra: object) => this.prisma.evidence.count({ where: { ...where, AND: [extra] } });
+    const [total, verified, pending, rejected, expired, expiringSoon] = await Promise.all([
+      this.prisma.evidence.count({ where }),
+      count({ AND: [{ verificationStatus: 'VERIFIED' }, inDate] }),
+      count({ AND: [{ verificationStatus: 'PENDING' }, inDate] }),
+      count({ AND: [{ verificationStatus: 'REJECTED' }, inDate] }),
+      count({ expiryDate: { lt: today } }),
+      count({ expiryDate: { gte: today, lte: soon } }),
+    ]);
+    return { total, verified, pending, rejected, expired, expiringSoon };
   }
 
   /** Adds links from one piece of evidence to the things it supports. A link that already exists is left alone. */
@@ -157,6 +176,21 @@ export class EvidenceRegisterService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  /** Filters shared by the list and the dashboard counts. */
+  private baseWhere(user: RequestUser, query: EvidenceRegisterQueryDto) {
+    return {
+      ...scopeToOrganisation(user.organisationId),
+      ...this.evidence.visibleHomes(user),
+      deletedAt: null,
+      ...(query.evidenceId ? { id: query.evidenceId } : {}),
+      ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
+      ...(query.source ? { source: query.source } : {}),
+      ...(query.domain ? { domains: { has: query.domain as never } } : {}),
+      ...(query.supportsType && query.supportsId ? { links: { some: { entityType: query.supportsType, entityId: query.supportsId } } } : {}),
+      ...(query.group ? evidenceGroupFilter(query.group as EvidenceGroup) : {}),
+    };
+  }
+
   private async requireEvidence(user: RequestUser, id: string) {
     const row = await this.prisma.evidence.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.evidence.visibleHomes(user), deletedAt: null } });
     if (!row) throw new NotFoundException('Evidence not found.');

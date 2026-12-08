@@ -57,7 +57,7 @@ function Detail() {
             <dl className="mapping-list">
               <div><dt>Relevant CQC domains</dt><dd><CqcDomainBadges domains={detail.domains} /></dd></div>
               <div><dt>Expected evidence</dt><dd>{detail.expectedEvidence || <span className="muted">None described</span>}</dd></div>
-              <div><dt>Requirements in the register</dt><dd>{detail.requirementCount} — <Link href={`/compliance/?regulationId=${detail.id}`}>view them</Link></dd></div>
+              <div><dt>Requirements in the register</dt><dd>{detail.requirementCount} — <Link href={`/compliance/register/?regulationId=${detail.id}`}>view them</Link></dd></div>
             </dl>
           </div>
           <div className="card">

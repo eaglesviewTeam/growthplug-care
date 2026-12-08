@@ -8,7 +8,7 @@ const COMPLIANCE_REVIEW_ENTITY = 'ComplianceReview';
 const DAY = 86_400_000;
 
 /** A small, real PDF so the demo evidence opens and downloads like an uploaded file. */
-function buildPdf(title: string, lines: string[]): Promise<Buffer> {
+export function buildPdf(title: string, lines: string[]): Promise<Buffer> {
   return new Promise((resolvePdf, reject) => {
     const document = new PDFDocument({ size: 'A4', margin: 56, info: { Title: title } });
     const chunks: Buffer[] = [];
@@ -23,7 +23,17 @@ function buildPdf(title: string, lines: string[]): Promise<Buffer> {
   });
 }
 
-const fileSafe = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+/** Writes a demo PDF to the upload folder the API reads from and returns where it went. */
+export async function storeDemoPdf(organisationId: string, title: string, lines: string[]): Promise<{ key: string; size: number }> {
+  const buffer = await buildPdf(title, lines);
+  const key = `${organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
+  const target = join(resolve(process.cwd(), process.env['UPLOAD_DIR'] ?? 'uploads'), key);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, buffer);
+  return { key, size: buffer.length };
+}
+
+export const fileSafe = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 /**
  * Attaches a sample PDF to most approved compliance reviews, written to the same upload folder the API reads from, so

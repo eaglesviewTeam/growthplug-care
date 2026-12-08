@@ -13,6 +13,8 @@ import { IncidentsModule } from './incidents/incidents.module';
 import { SafeguardingModule } from './safeguarding/safeguarding.module';
 import { RisksModule } from './risks/risks.module';
 import { ComplaintsModule } from './complaints/complaints.module';
+import { ComplimentsModule } from './compliments/compliments.module';
+import { LessonsLearnedModule } from './lessons-learned/lessons-learned.module';
 import { DocumentsModule } from './documents/documents.module';
 import { WorkforceModule } from './workforce/workforce.module';
 import { ReportsModule } from './reports/reports.module';
@@ -85,6 +87,8 @@ import { UsersModule } from './users/users.module';
     SafeguardingModule,
     RisksModule,
     ComplaintsModule,
+    ComplimentsModule,
+    LessonsLearnedModule,
     DocumentsModule,
     WorkforceModule,
     ReportsModule,

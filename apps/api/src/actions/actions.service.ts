@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
 import {
+  ACTION_SOURCE_GROUPS,
   CORRECTIVE_ACTION_STATUSES,
   WORKABLE_ACTION_STATUSES,
   hasPermission,
@@ -73,7 +74,7 @@ export class ActionsService {
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
       ...(query.ownerId ? { ownerId: query.ownerId } : {}),
       ...(query.priority ? { priority: query.priority as never } : {}),
-      ...(query.sourceType ? { sourceType: query.sourceType as never } : {}),
+      ...(query.sourceType ? { sourceType: query.sourceType as never } : query.sourceGroup ? { sourceType: { in: ACTION_SOURCE_GROUPS[query.sourceGroup as keyof typeof ACTION_SOURCE_GROUPS] as never[] } } : {}),
       ...(query.sourceId ? { sourceId: query.sourceId } : {}),
       ...(query.mine === 'true' ? { AND: [{ OR: [{ ownerId: user.id }, { managerId: user.id }] }] } : {}),
       ...(query.unassigned === 'true' ? { ownerId: null, status: { in: ['OPEN'] as never[] } } : {}),

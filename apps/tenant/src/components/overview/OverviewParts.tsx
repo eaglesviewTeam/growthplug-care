@@ -13,7 +13,7 @@ export function StatusBreakdown({ compliance }: { compliance: NonNullable<Dashbo
         {COMPLIANCE_STATUSES.map((status) => {
           const count = compliance.breakdown[status];
           return (
-            <Link key={status} href={`/compliance/?status=${status}`} className={styles.requirementRow}>
+            <Link key={status} href={`/compliance/register/?status=${status}`} className={styles.requirementRow}>
               <StatusFrom map={COMPLIANCE_STATUS_TONES} value={status} />
               <span className={styles.track} role="presentation"><i className={`${styles.fill} ${styles[`fill-${COMPLIANCE_STATUS_TONES[status]?.tone ?? 'n'}`]}`} style={{ width: `${(count / total) * 100}%` }} /></span>
               <strong className={styles.count}>{count}</strong>
@@ -28,7 +28,7 @@ export function StatusBreakdown({ compliance }: { compliance: NonNullable<Dashbo
 export function UpcomingReviews({ items }: { items: DashboardOverview['upcomingReviews'] }) {
   return (
     <div className="card">
-      <div className="row between"><h3>Reviews coming up</h3><Link href="/compliance/">See all</Link></div>
+      <div className="row between"><h3>Reviews coming up</h3><Link href="/compliance/register/">See all</Link></div>
       {items.length === 0 ? <p className="muted">Nothing is due soon.</p> : null}
       <ul className="timeline">
         {items.map((item) => (
@@ -53,7 +53,7 @@ export function HomeComparison({ homes }: { homes: HomeComparisonRow[] }) {
         {homes.map((home) => (
           <div key={home.careHomeId}>
             <div className="row between">
-              <Link href={`/compliance/?careHomeId=${home.careHomeId}`}><strong>{home.careHomeName}</strong></Link>
+              <Link href={`/compliance/register/?careHomeId=${home.careHomeId}`}><strong>{home.careHomeName}</strong></Link>
               <span className="cell-sub">{home.regionName ?? ''}{home.overdueReviews ? ` · ${home.overdueReviews} overdue` : ''}</span>
             </div>
             <ProgressBar percent={home.score} />

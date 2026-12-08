@@ -1,67 +1,91 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { type AssessmentFrameworkView, type CqcDomain, type KloeView, type QualityStatementView, type RegulationView } from '@growthplug-care/shared-types';
-import { DataTable, ModalDialog, PageHeader, SelectField, StatusFrom, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PLATFORM_FRAMEWORKS, type AssessmentFrameworkView, type CqcDomain, type RegulationView } from '@growthplug-care/shared-types';
+import { ConfirmDialog, DataTable, PageHeader, SelectField, StatusBadge, toast } from '@growthplug-care/shared-ui';
+import { FrameworkBulkUploadDialog } from '../../../../../components/compliance/FrameworkBulkUploadDialog';
+import { FrameworkDetailsDialog } from '../../../../../components/compliance/FrameworkDetailsDialog';
 import { FrameworkItemDialog } from '../../../../../components/compliance/FrameworkItemDialog';
+import { FrameworkItemList } from '../../../../../components/compliance/FrameworkItemList';
 import { CQC_DOMAIN_LABELS } from '../../../../../constants/cqc';
-import { ITEM_STATUS_TONES } from '../../../../../constants/cqc-ui';
+import { FRAMEWORK_ITEM_STATUS_FILTERS, FRAMEWORK_PAGE_COPY, type FrameworkItemStatusFilter } from '../../../../../constants/frameworks';
+import type { FrameworkConfirmation, FrameworkItem } from '../../../../../interfaces/framework.interface';
 import { services } from '../../../../../lib/api';
 import { useOrganisationPermission } from '../../../../../lib/usePermission';
-import { messageOf, rules, validateFields, type FieldErrors } from '../../../../../lib/validation';
-
-type Kind = 'STATEMENT' | 'KLOE';
+import { messageOf } from '../../../../../lib/validation';
 
 export default function FrameworkPage() {
   const canConfigure = useOrganisationPermission('compliance:configure');
   const [frameworks, setFrameworks] = useState<AssessmentFrameworkView[]>([]);
   const [frameworkId, setFrameworkId] = useState('');
-  const [statements, setStatements] = useState<QualityStatementView[]>([]);
-  const [kloes, setKloes] = useState<KloeView[]>([]);
+  const [items, setItems] = useState<FrameworkItem[]>([]);
   const [summary, setSummary] = useState<Array<{ domain: CqcDomain; statements: number; kloes: number }>>([]);
   const [regulations, setRegulations] = useState<RegulationView[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dialog, setDialog] = useState<{ kind: Kind; existing: QualityStatementView | KloeView | null } | null>(null);
-  const [newFrameworkOpen, setNewFrameworkOpen] = useState(false);
-  const [newFramework, setNewFramework] = useState({ name: '', description: '' });
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [statusFilter, setStatusFilter] = useState<FrameworkItemStatusFilter>('ALL');
+  const [itemDialog, setItemDialog] = useState<{ existing: FrameworkItem | null } | null>(null);
+  const [detailsDialog, setDetailsDialog] = useState<{ framework: AssessmentFrameworkView | null } | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<FrameworkConfirmation | null>(null);
   const [busy, setBusy] = useState(false);
+  const framework = frameworks.find((entry) => entry.id === frameworkId) ?? null;
+  const isStatement = framework?.itemKind !== 'KLOE';
 
-  const loadItems = useCallback(async (id: string) => {
-    if (!id) { setStatements([]); setKloes([]); setSummary([]); return; }
-    const [s, k, totals] = await Promise.all([services.cqc.qualityStatements({ frameworkId: id }), services.cqc.kloes({ frameworkId: id }), services.cqc.frameworkSummary(id)]);
-    setStatements(s); setKloes(k); setSummary(totals);
+  const loadItems = useCallback(async (selected: AssessmentFrameworkView | null) => {
+    if (!selected) { setItems([]); setSummary([]); return; }
+    const [list, totals] = await Promise.all([
+      selected.itemKind === 'KLOE' ? services.cqc.kloes({ frameworkId: selected.id }) : services.cqc.qualityStatements({ frameworkId: selected.id }),
+      services.cqc.frameworkSummary(selected.id),
+    ]);
+    setItems([...list].sort((first, second) => first.sortOrder - second.sortOrder));
+    setSummary(totals);
+  }, []);
+
+  const loadFrameworks = useCallback(async () => {
+    const rows = await services.cqc.frameworks();
+    setFrameworks(rows);
+    setFrameworkId((current) => (rows.some((row) => row.id === current) ? current : rows.find((row) => row.isActive && row.statementCount + row.kloeCount > 0)?.id || rows[0]?.id || ''));
   }, []);
 
   useEffect(() => {
     services.cqc.regulations().then(setRegulations).catch(() => undefined);
-    services.cqc.frameworks()
-      .then((rows) => { setFrameworks(rows); setFrameworkId((current) => current || rows.find((row) => row.statementCount > 0)?.id || rows[0]?.id || ''); })
-      .catch((error) => toast(messageOf(error), 'error'))
-      .finally(() => setLoading(false));
-  }, []);
-  useEffect(() => { loadItems(frameworkId).catch((error) => toast(messageOf(error), 'error')); }, [frameworkId, loadItems]);
+    loadFrameworks().catch((error) => toast(messageOf(error), 'error')).finally(() => setLoading(false));
+  }, [loadFrameworks]);
+  // Reload items only when the chosen framework changes, not when its counts refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { loadItems(framework).catch((error) => toast(messageOf(error), 'error')); }, [frameworkId, framework?.itemKind, loadItems]);
 
-  const saved = (kind: Kind, list: Array<QualityStatementView | KloeView>) => {
-    if (kind === 'STATEMENT') setStatements(list as QualityStatementView[]); else setKloes(list as KloeView[]);
-    services.cqc.frameworkSummary(frameworkId).then(setSummary).catch(() => undefined);
+  const refreshCounts = () => {
     services.cqc.frameworks().then(setFrameworks).catch(() => undefined);
+    if (frameworkId) services.cqc.frameworkSummary(frameworkId).then(setSummary).catch(() => undefined);
   };
-  const change = async (kind: Kind, id: string, patch: Record<string, unknown>) => {
-    try { saved(kind, kind === 'STATEMENT' ? await services.cqc.updateQualityStatement(id, patch) : await services.cqc.updateKloe(id, patch)); } catch (error) { toast(messageOf(error), 'error'); }
-  };
+  const saved = (list: FrameworkItem[]) => { setItems([...list].sort((first, second) => first.sortOrder - second.sortOrder)); refreshCounts(); };
 
-  async function addFramework() {
-    const found = validateFields(newFramework, { name: [rules.required('A name'), rules.minLength(2, 'The name')] });
-    setErrors(found);
-    if (Object.keys(found).length) return;
+  async function changeStatus(item: FrameworkItem, status: 'PUBLISHED' | 'ARCHIVED') {
+    try { saved(isStatement ? await services.cqc.updateQualityStatement(item.id, { status }) : await services.cqc.updateKloe(item.id, { status })); } catch (error) { toast(messageOf(error), 'error'); }
+  }
+
+  async function reorder(next: FrameworkItem[]) {
+    const previous = items;
+    setItems(next);
+    try {
+      const ids = next.map((item) => item.id);
+      await (isStatement ? services.cqc.reorderQualityStatements(ids) : services.cqc.reorderKloes(ids));
+    } catch (error) {
+      setItems(previous);
+      toast(messageOf(error), 'error');
+    }
+  }
+
+  const missingPlatform = useMemo(() => PLATFORM_FRAMEWORKS.filter((template) => !frameworks.some((entry) => entry.isPlatform && entry.name.toLowerCase() === template.name.toLowerCase())), [frameworks]);
+  async function install(key: string) {
     setBusy(true);
     try {
-      const created = await services.cqc.createFramework({ ...newFramework, description: newFramework.description || undefined });
-      setFrameworks((current) => [...current, created]);
-      setFrameworkId(created.id);
-      setNewFramework({ name: '', description: '' });
-      setNewFrameworkOpen(false);
+      const rows = await services.cqc.installPlatformFramework(key);
+      setFrameworks(rows);
+      const template = PLATFORM_FRAMEWORKS.find((entry) => entry.key === key);
+      setFrameworkId(rows.find((row) => row.isPlatform && row.name === template?.name)?.id ?? frameworkId);
       toast('Framework added.');
     } catch (error) {
       toast(messageOf(error), 'error');
@@ -70,84 +94,137 @@ export default function FrameworkPage() {
     }
   }
 
-  const actionsFor = (kind: Kind) => (row: QualityStatementView | KloeView) => (
-    <div className="row" style={{ justifyContent: 'flex-end' }}>
-      <button type="button" className="btn small" onClick={() => setDialog({ kind, existing: row })}>Edit</button>
-      {row.status === 'DRAFT' ? <button type="button" className="btn small primary" onClick={() => change(kind, row.id, { status: 'PUBLISHED' })}>Publish</button> : null}
-      {row.status === 'ARCHIVED' ? <button type="button" className="btn small" onClick={() => change(kind, row.id, { status: 'PUBLISHED' })}>Restore</button> : <button type="button" className="btn small" onClick={() => change(kind, row.id, { status: 'ARCHIVED' })}>Archive</button>}
-    </div>
-  );
-  const common = [
-    { key: 'reference', header: 'Reference', render: (row: QualityStatementView | KloeView) => <strong>{row.reference}</strong> },
-  ];
-  const tail = (kind: Kind) => [
-    { key: 'domain', header: 'Domain', render: (row: QualityStatementView | KloeView) => CQC_DOMAIN_LABELS[row.domain] },
-    { key: 'version', header: 'Version', render: (row: QualityStatementView | KloeView) => `v${row.version}` },
-    { key: 'count', header: 'Requirements', render: (row: QualityStatementView | KloeView) => row.requirementCount },
-    { key: 'status', header: 'Status', render: (row: QualityStatementView | KloeView) => <StatusFrom map={ITEM_STATUS_TONES} value={row.status} /> },
-    ...(canConfigure ? [{ key: 'action', header: '', render: actionsFor(kind) }] : []),
-  ];
-  const totals = summary.reduce((sum, row) => ({ statements: sum.statements + row.statements, kloes: sum.kloes + row.kloes }), { statements: 0, kloes: 0 });
+  function ask(kind: FrameworkConfirmation['kind']) {
+    if (!framework) return;
+    const copies: Record<FrameworkConfirmation['kind'], Omit<FrameworkConfirmation, 'kind'>> = {
+      DELETE: { title: `Delete ${framework.name}?`, message: 'The framework and all its items are removed for good. Nobody has inspected against it yet, so no records are lost.', confirmLabel: 'Delete framework', danger: true },
+      ARCHIVE: { title: `Archive ${framework.name}?`, message: 'It can no longer be chosen for new inspections. Inspections already done keep their results. You can restore it later.', confirmLabel: 'Archive', danger: false },
+      RESTORE: { title: `Restore ${framework.name}?`, message: 'It can be chosen for new inspections again.', confirmLabel: 'Restore', danger: false },
+      RESET: { title: `Reset ${framework.name} to the GrowthPlug Care template?`, message: 'Template items get their original wording back and are published, missing ones are added, and items your organisation added are archived. Inspections already done are not changed.', confirmLabel: 'Reset to template', danger: true },
+    };
+    setConfirmation({ kind, ...copies[kind] });
+  }
+
+  async function confirm() {
+    if (!framework || !confirmation) return;
+    setBusy(true);
+    try {
+      if (confirmation.kind === 'DELETE') {
+        const rows = await services.cqc.deleteFramework(framework.id);
+        setFrameworks(rows);
+        setFrameworkId(rows[0]?.id ?? '');
+        toast('Framework deleted.');
+      } else if (confirmation.kind === 'RESET') {
+        const outcome = await services.cqc.resetFramework(framework.id);
+        await loadItems(framework);
+        refreshCounts();
+        toast(`Reset: ${outcome.restored} restored, ${outcome.added} added, ${outcome.archived} archived.`);
+      } else {
+        setFrameworks(await services.cqc.updateFramework(framework.id, { isActive: confirmation.kind === 'RESTORE' }));
+        toast(confirmation.kind === 'RESTORE' ? 'Framework restored.' : 'Framework archived.');
+      }
+      setConfirmation(null);
+    } catch (error) {
+      toast(messageOf(error), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const visibleItems = statusFilter === 'ALL' ? items : items.filter((item) => item.status === statusFilter);
+  const domainRows = summary.map((row) => ({ key: row.domain, label: CQC_DOMAIN_LABELS[row.domain], count: isStatement ? row.statements : row.kloes }));
+  const itemLabel = framework?.itemLabel ?? 'Item';
 
   return (
     <>
       <PageHeader
-        title="Quality Statements & KLOEs"
-        subtitle="The framework library. Assessments copy published items when they start, so changes here never alter an assessment already done."
-        actions={canConfigure ? <button type="button" className="btn primary" onClick={() => { setErrors({}); setNewFrameworkOpen(true); }}>＋ Add framework</button> : null}
+        title={FRAMEWORK_PAGE_COPY.title}
+        subtitle={FRAMEWORK_PAGE_COPY.subtitle}
+        actions={canConfigure ? <button type="button" className="btn primary" onClick={() => setDetailsDialog({ framework: null })}>＋ Add framework</button> : null}
       />
       <div className="stack">
-        {frameworks.find((item) => item.id === frameworkId)?.isSample ? (
-          <div className="alert b">
-            <span><strong>Sample content.</strong> The statements, KLOEs and questions in this framework are demo wording, not the official text. Replace or check them before anyone relies on them.</span>
-            {canConfigure ? <button type="button" className="btn small" onClick={() => services.cqc.updateFramework(frameworkId, { isSample: false }).then(setFrameworks).catch((error) => toast(messageOf(error), 'error'))}>I have checked the wording</button> : null}
+        <div className="row" style={{ gap: '.6rem', flexWrap: 'wrap' }}>
+          <Link className="btn small" href="/compliance/cqc/regulations/">Regulations</Link>
+          <Link className="btn small" href="/compliance/cqc/engine/">Rating engine</Link>
+          {canConfigure ? missingPlatform.map((template) => <button key={template.key} type="button" className="btn small" disabled={busy} onClick={() => install(template.key)}>＋ Add {template.name}</button>) : null}
+        </div>
+
+        {frameworks.length ? (
+          <div className="card" style={{ maxWidth: 640 }}>
+            <SelectField label="Framework" value={frameworkId} onChange={(value) => { setFrameworkId(value); setStatusFilter('ALL'); }} options={frameworks.map((entry) => ({ value: entry.id, label: `${entry.name}${entry.isActive ? '' : ' (archived)'} · ${entry.itemKind === 'KLOE' ? entry.kloeCount : entry.statementCount} items` }))} />
           </div>
         ) : null}
-        {frameworks.length ? <div className="card" style={{ maxWidth: 560 }}><SelectField label="Framework" value={frameworkId} onChange={setFrameworkId} options={frameworks.map((item) => ({ value: item.id, label: `${item.name} (${item.statementCount} statements, ${item.kloeCount} KLOEs)` }))} /></div> : null}
 
-        {frameworkId ? (
+        {framework ? (
           <>
+            <section className="card" aria-labelledby="framework-title">
+              <div className="row between" style={{ flexWrap: 'wrap', gap: '.6rem' }}>
+                <div>
+                  <h2 id="framework-title" style={{ margin: 0, fontSize: '1.1rem' }}>{framework.name}</h2>
+                  {framework.description ? <p className="muted" style={{ margin: '.3rem 0 0' }}>{framework.description}</p> : null}
+                </div>
+                <span className="row" style={{ gap: '.3rem', flexWrap: 'wrap' }}>
+                  {framework.isPlatform ? <StatusBadge tone="b">GrowthPlug Care</StatusBadge> : <StatusBadge tone="n">Your own</StatusBadge>}
+                  {framework.isActive ? null : <StatusBadge tone="a">Archived</StatusBadge>}
+                  <StatusBadge tone="n">Used in {framework.inspectionCount} {framework.inspectionCount === 1 ? 'inspection' : 'inspections'}</StatusBadge>
+                </span>
+              </div>
+              <p className="cell-sub" style={{ margin: '.6rem 0' }}>{framework.isPlatform ? FRAMEWORK_PAGE_COPY.platformNote : !framework.isActive ? FRAMEWORK_PAGE_COPY.archivedNote : framework.inspectionCount ? FRAMEWORK_PAGE_COPY.usedNote : null}</p>
+              {canConfigure ? (
+                <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn small" onClick={() => setDetailsDialog({ framework })}>Edit details</button>
+                  <button type="button" className="btn small" onClick={() => setBulkOpen(true)}>Bulk upload</button>
+                  {framework.isPlatform ? <button type="button" className="btn small" onClick={() => ask('RESET')}>Reset to template</button> : null}
+                  {!framework.isPlatform && framework.isActive ? <button type="button" className="btn small" onClick={() => ask('ARCHIVE')}>Archive</button> : null}
+                  {!framework.isPlatform && !framework.isActive ? <button type="button" className="btn small" onClick={() => ask('RESTORE')}>Restore</button> : null}
+                  {!framework.isPlatform && framework.inspectionCount === 0 ? <button type="button" className="btn small danger" onClick={() => ask('DELETE')}>Delete</button> : null}
+                </div>
+              ) : null}
+            </section>
+
+            {framework.isSample ? (
+              <div className="alert b">
+                <span><strong>Sample content.</strong> The wording in this framework is demo content, not the official text. Check it before anyone relies on it.</span>
+                {canConfigure ? <button type="button" className="btn small" onClick={() => services.cqc.updateFramework(framework.id, { isSample: false }).then(setFrameworks).catch((error) => toast(messageOf(error), 'error'))}>I have checked the wording</button> : null}
+              </div>
+            ) : null}
+
             <section className="card flush" aria-labelledby="summary-title">
-              <div style={{ padding: '1rem 1.1rem 0' }}><h2 id="summary-title" style={{ margin: 0, fontSize: '1.05rem' }}>Published items by domain</h2></div>
+              <div style={{ padding: '1rem 1.1rem 0' }}><h2 id="summary-title" style={{ margin: 0, fontSize: '1.05rem' }}>Published items by key question</h2></div>
               <DataTable
                 loading={loading}
-                rows={[...summary.map((row) => ({ key: row.domain, label: CQC_DOMAIN_LABELS[row.domain], statements: row.statements, kloes: row.kloes })), { key: 'total', label: 'Total', statements: totals.statements, kloes: totals.kloes }]}
+                rows={[...domainRows, { key: 'total', label: 'Total', count: domainRows.reduce((sum, row) => sum + row.count, 0) }]}
                 rowKey={(row) => row.key}
                 emptyTitle="Nothing published yet"
                 columns={[
-                  { key: 'domain', header: 'Domain', render: (row) => (row.key === 'total' ? <strong>{row.label}</strong> : row.label) },
-                  { key: 's', header: 'Quality Statements', render: (row) => (row.key === 'total' ? <strong>{row.statements}</strong> : row.statements) },
-                  { key: 'k', header: 'KLOEs', render: (row) => (row.key === 'total' ? <strong>{row.kloes}</strong> : row.kloes) },
+                  { key: 'domain', header: 'Key question', render: (row) => (row.key === 'total' ? <strong>{row.label}</strong> : row.label) },
+                  { key: 'count', header: 'Items', render: (row) => (row.key === 'total' ? <strong>{row.count}</strong> : row.count) },
                 ]}
               />
+              <p className="cell-sub" style={{ padding: '0 1.1rem 1rem', margin: 0 }}>An item that counts towards more than one key question is counted under each.</p>
             </section>
 
-            <section className="card flush" aria-labelledby="qs-title">
-              <div className="row between" style={{ padding: '1rem 1.1rem .4rem' }}>
-                <h2 id="qs-title" style={{ margin: 0, fontSize: '1.05rem' }}>Quality statements</h2>
-                {canConfigure ? <button type="button" className="btn small primary" onClick={() => setDialog({ kind: 'STATEMENT', existing: null })}>＋ Add quality statement</button> : null}
+            <section className="card flush" aria-labelledby="items-title">
+              <div className="row between" style={{ padding: '1rem 1.1rem .4rem', flexWrap: 'wrap', gap: '.6rem' }}>
+                <h2 id="items-title" style={{ margin: 0, fontSize: '1.05rem' }}>{itemLabel} items</h2>
+                {canConfigure ? <button type="button" className="btn small primary" onClick={() => setItemDialog({ existing: null })}>＋ Add {itemLabel.toLowerCase()}</button> : null}
               </div>
-              <DataTable loading={loading} rows={statements} rowKey={(row) => row.id} emptyTitle="No quality statements yet" emptyHint={canConfigure ? 'Use the button above to add one.' : undefined}
-                columns={[...common, { key: 'title', header: 'Statement', render: (row) => <><div>{(row as QualityStatementView).title}</div>{row.regulations.length ? <div className="cell-sub">{row.regulations.map((regulation) => regulation.reference).join(', ')}</div> : null}</> }, ...tail('STATEMENT')]} />
-            </section>
-
-            <section className="card flush" aria-labelledby="kloe-title">
-              <div className="row between" style={{ padding: '1rem 1.1rem .4rem' }}>
-                <h2 id="kloe-title" style={{ margin: 0, fontSize: '1.05rem' }}>Key lines of enquiry (KLOEs)</h2>
-                {canConfigure ? <button type="button" className="btn small primary" onClick={() => setDialog({ kind: 'KLOE', existing: null })}>＋ Add KLOE</button> : null}
+              <div style={{ padding: '0 1.1rem' }}>
+                <div className="seg" role="group" aria-label="Show items">
+                  {FRAMEWORK_ITEM_STATUS_FILTERS.map((entry) => <button key={entry.value} type="button" className={statusFilter === entry.value ? 'on' : ''} aria-pressed={statusFilter === entry.value} onClick={() => setStatusFilter(entry.value)}>{entry.label}</button>)}
+                </div>
+                {canConfigure && statusFilter === 'ALL' && items.length > 1 ? <p className="cell-sub" style={{ marginTop: 0 }}>{FRAMEWORK_PAGE_COPY.reorderHint}</p> : null}
               </div>
-              <DataTable loading={loading} rows={kloes} rowKey={(row) => row.id} emptyTitle="No KLOEs yet" emptyHint={canConfigure ? 'Use the button above to add one.' : undefined}
-                columns={[...common, { key: 'question', header: 'Question', render: (row) => <><div>{(row as KloeView).question}</div>{row.regulations.length ? <div className="cell-sub">{row.regulations.map((regulation) => regulation.reference).join(', ')}</div> : null}</> }, ...tail('KLOE')]} />
+              <FrameworkItemList items={visibleItems} itemLabel={itemLabel} canConfigure={canConfigure} canReorder={statusFilter === 'ALL'} onReorder={reorder} onEdit={(item) => setItemDialog({ existing: item })} onStatus={changeStatus} />
             </section>
           </>
-        ) : !loading ? <div className="card empty"><strong>No framework yet</strong><p>{canConfigure ? 'Use “Add framework” above to start entering quality statements and KLOEs.' : 'An administrator can add one.'}</p></div> : null}
+        ) : !loading ? <div className="card empty"><strong>No framework yet</strong><p>{canConfigure ? 'Add your own framework, or add one provided by GrowthPlug Care above.' : 'An administrator can add one.'}</p></div> : null}
       </div>
 
-      <FrameworkItemDialog open={!!dialog} kind={dialog?.kind ?? 'STATEMENT'} frameworkId={frameworkId} existing={dialog?.existing ?? null} regulations={regulations} onClose={() => setDialog(null)} onSaved={saved} />
-      <ModalDialog open={newFrameworkOpen} title="Add a framework" onClose={() => !busy && setNewFrameworkOpen(false)} footer={<><button type="button" className="btn" onClick={() => setNewFrameworkOpen(false)} disabled={busy}>Cancel</button><button type="button" className="btn primary" onClick={addFramework} disabled={busy}>{busy ? 'Saving…' : 'Add framework'}</button></>}>
-        <TextField label="Name" value={newFramework.name} onChange={(value) => setNewFramework({ ...newFramework, name: value })} error={errors['name']} placeholder="e.g. CQC single assessment framework" required />
-        <TextAreaField label="Description" value={newFramework.description} onChange={(value) => setNewFramework({ ...newFramework, description: value })} rows={3} />
-      </ModalDialog>
+      {framework ? <FrameworkItemDialog open={!!itemDialog} framework={framework} existing={itemDialog?.existing ?? null} regulations={regulations} onClose={() => setItemDialog(null)} onSaved={saved} /> : null}
+      {framework ? <FrameworkBulkUploadDialog open={bulkOpen} framework={framework} onClose={() => setBulkOpen(false)} onDone={() => { loadItems(framework).catch(() => undefined); refreshCounts(); }} /> : null}
+      <FrameworkDetailsDialog open={!!detailsDialog} framework={detailsDialog?.framework ?? null} onClose={() => setDetailsDialog(null)} onSaved={(rows, selectId) => { setFrameworks(rows); if (selectId) setFrameworkId(selectId); }} />
+      <ConfirmDialog open={!!confirmation} title={confirmation?.title ?? ''} message={confirmation?.message ?? ''} confirmLabel={confirmation?.confirmLabel} danger={confirmation?.danger} busy={busy} onConfirm={confirm} onCancel={() => setConfirmation(null)} />
     </>
   );
 }

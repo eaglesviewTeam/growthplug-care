@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import type { RequestUser } from '@growthplug-care/shared-types';
+import type { RequestUser, RiskLevel } from '@growthplug-care/shared-types';
+import { ACTION_TITLE_LENGTH, INSPECTION_RATING_PRIORITY } from './constants/action.constants';
+import type { ComplaintInvestigationInput, InspectionItemActionInput } from './interfaces/action-source.interface';
 import { ActionSourcesService } from './action-sources.service';
 import { ActionsService } from './actions.service';
 
@@ -66,6 +68,55 @@ export class ActionRaisingService {
       dueDate: this.sources.dueDateFor(source.priority),
     });
     await this.prisma.complianceReview.update({ where: { id: review.id }, data: { correctiveActionRef: row.reference } });
+    return row.reference;
+  }
+
+  /**
+   * An improvement action for one inspection item: raised automatically when an inspection is approved with an item at
+   * Requires improvement or Inadequate, and on request for a Good item, to help move it to Outstanding. One per item.
+   */
+  async raiseForInspectionItem(user: RequestUser, input: InspectionItemActionInput): Promise<{ id: string; reference: string; status: string } | null> {
+    const existing = await this.prisma.correctiveAction.findFirst({ where: { organisationId: user.organisationId, sourceType: 'CQC_ASSESSMENT', sourceId: input.itemId, deletedAt: null }, select: { id: true, reference: true, status: true } });
+    if (existing) return null;
+    const home = await this.prisma.careHome.findFirst({ where: { id: input.careHomeId, organisationId: user.organisationId }, select: { homeManagerId: true } });
+    const priority: RiskLevel = INSPECTION_RATING_PRIORITY[input.rating] ?? 'MEDIUM';
+    const ratingLabel = input.rating.replace(/_/g, ' ').toLowerCase();
+    const row = await this.actions.insert(user, {
+      careHomeId: input.careHomeId,
+      title: input.title?.trim() || (input.rating === 'GOOD' ? `Move ${input.itemReference} from Good to Outstanding` : `Improve ${input.itemReference}: ${input.itemTitle}`.slice(0, ACTION_TITLE_LENGTH)),
+      description: `${input.inspectionName} rated ${input.itemReference} ${input.itemTitle} as ${ratingLabel}${input.score !== null ? ` (${input.score}% of points)` : ''}.`,
+      sourceType: 'CQC_ASSESSMENT',
+      sourceId: input.itemId,
+      sourceReference: input.inspectionReference,
+      sourceTitle: `${input.itemReference} ${input.itemTitle}`.slice(0, ACTION_TITLE_LENGTH),
+      priority: priority as never,
+      riskLevel: priority as never,
+      managerId: home?.homeManagerId ?? null,
+      dueDate: this.sources.dueDateFor(priority),
+    });
+    return { id: row.id, reference: row.reference, status: row.status };
+  }
+
+  /** Recording a complaint is not investigating it: when an investigation is needed, an action is raised to do it. One per complaint. */
+  async raiseForComplaintInvestigation(user: RequestUser, input: ComplaintInvestigationInput): Promise<string | null> {
+    const existing = await this.prisma.correctiveAction.count({ where: { organisationId: user.organisationId, sourceType: 'COMPLAINT', sourceId: input.complaintId, deletedAt: null } });
+    if (existing) return null;
+    const home = await this.prisma.careHome.findFirst({ where: { id: input.careHomeId, organisationId: user.organisationId }, select: { homeManagerId: true } });
+    const priority: RiskLevel = input.severity ?? 'MEDIUM';
+    const row = await this.actions.insert(user, {
+      careHomeId: input.careHomeId,
+      title: `Investigate complaint ${input.reference}`,
+      description: `The ${input.category.toLowerCase()} complaint ${input.reference} was marked as needing an investigation.`,
+      sourceType: 'COMPLAINT',
+      sourceId: input.complaintId,
+      sourceReference: input.reference,
+      sourceTitle: `${input.category} complaint`,
+      priority: priority as never,
+      riskLevel: priority as never,
+      ownerId: input.ownerId ?? undefined,
+      managerId: home?.homeManagerId ?? null,
+      dueDate: this.sources.dueDateFor(priority),
+    });
     return row.reference;
   }
 }

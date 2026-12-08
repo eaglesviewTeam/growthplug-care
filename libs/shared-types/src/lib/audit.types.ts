@@ -1,3 +1,4 @@
+import type { AuditTemplateType, AuditType } from './compliance-feedback.types';
 import type { CorrectiveActionStatsSummary, LinkedActionView } from './corrective-action.types';
 import type { ComplianceFrequency, RiskLevel } from './enums.types';
 
@@ -86,6 +87,7 @@ export interface AuditTemplateSummary {
   version: number;
   status: AuditTemplateStatus;
   passMark: number;
+  auditType: AuditTemplateType;
   questionCount: number;
   auditCount: number;
   publishedAt: string | null;
@@ -119,6 +121,15 @@ export interface AuditSummary {
   criticalFailures: number;
   isOverdue: boolean;
   findingCount: number;
+  auditType: AuditType;
+  externalBody: string | null;
+}
+
+/** The people holding a role in one home, used to pick auditors by role. */
+export interface AuditRoleHolders {
+  careHomeId: string;
+  careHomeName: string;
+  people: Array<{ id: string; name: string }>;
 }
 
 export interface AuditAnswerView {

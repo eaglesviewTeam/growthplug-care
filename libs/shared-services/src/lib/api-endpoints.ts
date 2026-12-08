@@ -82,6 +82,7 @@ export const API_ENDPOINTS = {
     category: (id: string) => `/compliance/categories/${id}`,
     register: '/compliance/register',
     score: '/compliance/score',
+    overviewSummary: '/compliance/overview-summary',
     requirements: '/compliance/requirements',
     requirement: (id: string) => `/compliance/requirements/${id}`,
     requirementAssignments: (id: string) => `/compliance/requirements/${id}/assignments`,
@@ -105,6 +106,7 @@ export const API_ENDPOINTS = {
     template: (id: string) => `/audits/templates/${id}`,
     publishTemplate: (id: string) => `/audits/templates/${id}/publish`,
     templateVersion: (id: string) => `/audits/templates/${id}/new-version`,
+    roleHolders: '/audits/role-holders',
     report: (id: string) => `/audits/${id}/report`,
   },
   actions: {
