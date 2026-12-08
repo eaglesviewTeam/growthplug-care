@@ -44,3 +44,12 @@ export interface RequirementEditState extends CqcMappingState {
   evidenceRequired: string;
   notes: string;
 }
+
+/** One tile of the Compliance overview: a headline number with a few supporting counts. */
+export interface OverviewTileProps {
+  title: string;
+  value: number;
+  caption: string;
+  href: string;
+  stats: Array<{ label: string; value: string | number }>;
+}

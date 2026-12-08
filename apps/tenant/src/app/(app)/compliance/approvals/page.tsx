@@ -22,7 +22,7 @@ export default function ApprovalsPage() {
 
   return (
     <>
-      <PageHeader title="Approvals" subtitle="Everything waiting for a second person: compliance reviews, CQC assessments, evidence and improvement actions. You cannot decide something you submitted or led yourself." actions={<Link href="/compliance/" className="btn">Back to the register</Link>} />
+      <PageHeader title="Approvals" subtitle="Everything waiting for a second person: compliance reviews, inspections, evidence and improvement actions. You cannot decide something you submitted or led yourself." actions={<Link href="/actions/" className="btn">Back to the Action Center</Link>} />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search…" filters={[{ key: 'approvalStatus', label: 'decisions', options: APPROVAL_STATUS_OPTIONS }]} />
         <DataTable

@@ -10,10 +10,11 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { COMPLIANCE_FREQUENCIES, RISK_LEVELS } from '@growthplug-care/shared-types';
+import { AUDIT_TYPES, COMPLIANCE_FREQUENCIES, RISK_LEVELS } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 export class ScheduleAuditDto {
@@ -21,8 +22,14 @@ export class ScheduleAuditDto {
   @IsString() @IsOptional() @MaxLength(160) title?: string;
   /** One audit is created per home, so a group-level programme is a single request. */
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @IsUUID(undefined, { each: true }) careHomeIds: string[];
-  @IsUUID() auditorId: string;
+  /** Needed unless auditorRoleId is given. */
+  @ValidateIf((dto: ScheduleAuditDto) => !dto.auditorRoleId) @IsUUID() auditorId?: string;
+  /** Picks each home's auditor from the people holding this role there, such as its regional manager. */
+  @IsUUID() @IsOptional() auditorRoleId?: string;
   @IsUUID() @IsOptional() leadId?: string;
+  @IsIn(AUDIT_TYPES as unknown as string[]) @IsOptional() auditType?: string;
+  @IsString() @IsOptional() @MaxLength(160) externalBody?: string;
+  @IsString() @IsOptional() @MaxLength(200) externalContact?: string;
   @IsDateString() scheduledDate: string;
   @IsDateString() dueDate: string;
   @IsIn(COMPLIANCE_FREQUENCIES as unknown as string[]) @IsOptional() frequency?: string;
@@ -65,4 +72,11 @@ export class ListAuditsDto extends PaginationOptionsDto {
   @IsUUID() @IsOptional() readonly templateId?: string;
   @IsBooleanString() @IsOptional() readonly mine?: string;
   @IsBooleanString() @IsOptional() readonly overdue?: string;
+  @IsIn(AUDIT_TYPES as unknown as string[]) @IsOptional() readonly auditType?: string;
+}
+
+export class AuditRoleHoldersQueryDto {
+  @IsUUID() roleId: string;
+  /** Comma-separated care home ids. */
+  @IsString() @MaxLength(4000) careHomeIds: string;
 }

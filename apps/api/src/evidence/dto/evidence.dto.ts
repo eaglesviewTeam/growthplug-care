@@ -8,6 +8,8 @@ export class UploadEvidenceDto {
   @IsString() @IsOptional() @MaxLength(80) category?: string;
   @IsString() @IsOptional() @MaxLength(500) description?: string;
   @IsUUID() @IsOptional() careHomeId?: string;
+  /** Comma-separated care home ids, to file the same evidence against several homes at once. */
+  @IsString() @IsOptional() @MaxLength(4000) careHomeIds?: string;
   @IsIn(EVIDENCE_LINK_TYPES as unknown as string[]) @IsOptional() linkedEntityType?: string;
   @IsUUID() @IsOptional() linkedEntityId?: string;
   @IsDateString() @IsOptional() evidenceDate?: string;

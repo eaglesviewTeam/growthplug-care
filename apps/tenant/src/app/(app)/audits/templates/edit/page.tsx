@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import type { AuditTemplateView } from '@growthplug-care/shared-types';
-import { PageHeader, StatusFrom, TEMPLATE_STATUS_TONES, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
+import { PageHeader, SelectField, StatusFrom, TEMPLATE_STATUS_TONES, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { QuestionEditor } from '../../../../../components/audits/QuestionEditor';
-import { ANSWER_TYPE_LABELS } from '../../../../../constants/audits';
+import { ANSWER_TYPE_LABELS, AUDIT_TEMPLATE_TYPE_OPTIONS } from '../../../../../constants/audits';
 import type { TemplateDraft } from '../../../../../interfaces/audit.interface';
 import { blankQuestion, blankTemplate, draftProblem, newKey, targetsBefore, toDraft, toPayload } from '../../../../../lib/audit-draft';
 import { services } from '../../../../../lib/api';
@@ -91,6 +91,7 @@ function BuilderView() {
             <TextField label="Template name" value={draft.name} onChange={(name) => setDraft({ ...draft, name })} required />
             <TextField label="Category" value={draft.category} onChange={(category) => setDraft({ ...draft, category })} placeholder="e.g. Health and safety" />
             <TextField label="Pass mark (%)" type="number" value={String(draft.passMark)} onChange={(value) => setDraft({ ...draft, passMark: Math.max(0, Math.min(100, Number(value) || 0)) })} hint="An audit passes at or above this score, and only if no critical question is failed." />
+            <SelectField label="Used for" value={draft.auditType} onChange={(auditType) => setDraft({ ...draft, auditType: auditType as TemplateDraft['auditType'] })} options={AUDIT_TEMPLATE_TYPE_OPTIONS} />
           </div>
           <TextAreaField label="Description" value={draft.description} onChange={(description) => setDraft({ ...draft, description })} rows={2} />
         </div>

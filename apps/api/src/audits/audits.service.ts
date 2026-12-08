@@ -3,6 +3,7 @@ import { PrismaService } from '@growthplug-care/db';
 import { nextReviewDate, startOfUtcDay } from '@growthplug-care/shared-utils';
 import { hasPermission, visibleQuestionIds, type AuditDetail, type AuditFindingView, type AuditSummary, type LinkedActionView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
+import { AuditRoleHoldersService } from './audit-role-holders.service';
 import { ActionRaisingService } from '../actions/action-raising.service';
 import { ActivityService } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
@@ -39,6 +40,7 @@ export class AuditsService {
     private readonly notifications: NotificationsService,
     private readonly activity: ActivityService,
     private readonly actionRaising: ActionRaisingService,
+    private readonly roleHolders: AuditRoleHoldersService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -50,6 +52,7 @@ export class AuditsService {
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
       ...(query.auditorId ? { auditorId: query.auditorId } : {}),
       ...(query.templateId ? { templateId: query.templateId } : {}),
+      ...(query.auditType ? { auditType: query.auditType } : {}),
       ...(query.mine === 'true' ? { auditorId: user.id } : {}),
       ...(query.overdue === 'true' ? { status: { in: ['SCHEDULED', 'IN_PROGRESS', 'RETURNED'] as never[] }, dueDate: { lt: today } } : {}),
       ...searchFilter(query.search, ['title', 'reference']),
@@ -118,15 +121,18 @@ export class AuditsService {
     if (!template || template.status !== 'PUBLISHED') throw new BadRequestException('Choose a published template.');
     const homes = await this.prisma.careHome.findMany({ where: scopeToOrganisation(user.organisationId, { id: { in: dto.careHomeIds } }), select: { id: true } });
     if (homes.length !== new Set(dto.careHomeIds).size) throw new BadRequestException('One of the selected care homes does not exist.');
+    if (template.auditType !== 'ANY' && dto.auditType && template.auditType !== dto.auditType) throw new BadRequestException('That template is for a different type of audit.');
+    if (dto.auditType === 'EXTERNAL' && !dto.externalBody?.trim()) throw new BadRequestException('Name the organisation carrying out the external audit.');
+    const auditors = await this.auditorsFor(user, dto, homes.map((home) => home.id));
     for (const home of homes) {
       this.access.assertHome(user, 'audit:create', home.id);
-      await this.assertAuditorCan(user.organisationId, dto.auditorId, home.id);
+      if (!dto.auditorRoleId) await this.assertAuditorCan(user.organisationId, auditors.get(home.id) as string, home.id);
     }
     if (dto.leadId) await this.assertPerson(user.organisationId, dto.leadId);
 
     const created: string[] = [];
     for (const home of homes) {
-      const audit = await this.createAudit(user, { ...dto, templateName: template.name, careHomeId: home.id, scheduledDate, dueDate });
+      const audit = await this.createAudit(user, { ...dto, auditorId: auditors.get(home.id) as string, templateName: template.name, careHomeId: home.id, scheduledDate, dueDate });
       created.push(audit.id);
     }
     await this.auditLog.record(user, { action: 'audit.scheduled', entityType: 'Audit', metadata: { count: created.length, template: template.code } });
@@ -337,6 +343,9 @@ export class AuditsService {
         priority: (input.priority ?? 'MEDIUM') as never,
         scope: input.scope,
         instructions: input.instructions,
+        auditType: input.auditType ?? 'INTERNAL',
+        externalBody: input.externalBody?.trim() || null,
+        externalContact: input.externalContact?.trim() || null,
         createdBy: CreatorHelper.resolve(user),
       },
     });
@@ -352,7 +361,7 @@ export class AuditsService {
     const dueDate = new Date(scheduledDate.getTime() + (audit.dueDate.getTime() - audit.scheduledDate.getTime()));
     await this.createAudit(user, {
       templateId: audit.templateId, templateName: template.name, title: audit.title, careHomeIds: [audit.careHomeId], careHomeId: audit.careHomeId,
-      auditorId: audit.auditorId, leadId: audit.leadId ?? undefined, scheduledDate, dueDate, frequency: audit.frequency, priority: audit.priority, scope: audit.scope ?? undefined, instructions: audit.instructions ?? undefined,
+      auditorId: audit.auditorId, leadId: audit.leadId ?? undefined, scheduledDate, dueDate, auditType: audit.auditType, externalBody: audit.externalBody ?? undefined, externalContact: audit.externalContact ?? undefined, frequency: audit.frequency, priority: audit.priority, scope: audit.scope ?? undefined, instructions: audit.instructions ?? undefined,
     } as never);
   }
 
@@ -394,6 +403,15 @@ export class AuditsService {
   private async questionsOf(templateId: string) {
     const rows = await this.prisma.auditQuestion.findMany({ where: { templateId } });
     return new Map(rows.map((row) => [row.id, { ...row, options: row.options as never }]));
+  }
+
+  /** One auditor per home: the person chosen, or the most local holder of the chosen role in each home. */
+  private async auditorsFor(user: RequestUser, dto: ScheduleAuditDto, careHomeIds: string[]): Promise<Map<string, string>> {
+    if (!dto.auditorRoleId) return new Map(careHomeIds.map((id) => [id, dto.auditorId as string]));
+    const holders = await this.roleHolders.holders(user, dto.auditorRoleId, careHomeIds);
+    const missing = holders.find((entry) => !entry.people.length);
+    if (missing) throw new BadRequestException(`No one with that role can carry out audits at ${missing.careHomeName}.`);
+    return new Map(holders.map((entry) => [entry.careHomeId, entry.people[0].id]));
   }
 
   private async assertAuditorCan(organisationId: string, auditorId: string, careHomeId: string) {

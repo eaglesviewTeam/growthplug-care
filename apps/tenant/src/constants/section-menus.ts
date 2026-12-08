@@ -1,49 +1,62 @@
-import {
-  Activity,
-  AlertTriangle,
-  CircleCheck,
-  Home,
-  Settings,
-  ShieldCheck,
-  ClipboardCheck,
-  ClipboardList,
-  FileText,
-  FolderOpen,
-  LayoutGrid,
-  Library,
-  ListChecks,
-  MessageSquare,
-  Scale,
-  ShieldAlert,
-  SlidersHorizontal,
-  Target,
-} from 'lucide-react';
+import { ClipboardCheck, FileText, LayoutGrid, MessageSquare, Search, Zap } from 'lucide-react';
 import type { SectionMenuEntry } from '../interfaces/navigation.interface';
 
 /**
- * The Compliance menu in the sidebar, in three groups: general compliance, CQC compliance, and administration. The
- * Approvals queue is shared by the Register and CQC, so there is no second approval system.
+ * The Compliance menu: six lines, each opening its own pages as tabs across the top. Every action, whatever raised it,
+ * is worked in the Action Center, and all evidence and lessons are kept under Documentation.
  */
 export const COMPLIANCE_MENU: SectionMenuEntry[] = [
-  { group: 'General Compliance', groupIcon: Home, label: 'Compliance Overview', icon: LayoutGrid, href: '/compliance/overview', gate: '/compliance' },
-  { group: 'General Compliance', groupIcon: Home, label: 'Compliance Register', icon: ClipboardList, href: '/compliance', exact: true, alsoActiveFor: ['/compliance/detail', '/compliance/new', '/compliance/edit'], gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'CQC Overview', icon: LayoutGrid, href: '/compliance/cqc', exact: true, gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'Assessments', icon: ClipboardCheck, href: '/compliance/cqc/assessments', gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'Quality Statements & KLOEs', icon: Library, href: '/compliance/cqc/framework', gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'Regulatory Requirements', icon: Scale, href: '/compliance/cqc/regulations', gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'Evidence Management', icon: FolderOpen, href: '/compliance/cqc/evidence', gate: '/compliance' },
-  { group: 'CQC Compliance', groupIcon: ShieldCheck, label: 'Improvement Actions', icon: ListChecks, href: '/compliance/cqc/actions', gate: '/compliance' },
-  { group: 'Administration', groupIcon: Settings, label: 'Rating Engine Configuration', icon: SlidersHorizontal, href: '/compliance/cqc/engine', gate: '/compliance', anyOf: ['compliance:configure'] },
-  { group: 'Administration', groupIcon: Settings, label: 'Approvals', icon: CircleCheck, href: '/compliance/approvals', gate: '/compliance', anyOf: ['compliance:approve'] },
-];
-
-/** The other governance areas, one line each. */
-export const GOVERNANCE_MENU: SectionMenuEntry[] = [
-  { label: 'Audits & inspections', icon: ClipboardCheck, href: '/audits' },
-  { label: 'Incidents & events', icon: AlertTriangle, href: '/incidents' },
-  { label: 'Safeguarding', icon: ShieldAlert, href: '/safeguarding' },
-  { label: 'Corrective actions', icon: Target, href: '/actions' },
-  { label: 'Risk management', icon: Activity, href: '/risks' },
-  { label: 'Complaints & feedback', icon: MessageSquare, href: '/complaints' },
-  { label: 'Policies & documents', icon: FileText, href: '/documents' },
+  {
+    label: 'Overview', icon: LayoutGrid, href: '/compliance/overview', alsoActiveFor: ['/compliance/register', '/compliance/detail', '/compliance/new', '/compliance/edit', '/risks'], gate: '/compliance',
+    children: [
+      { label: 'Overview', href: '/compliance/overview' },
+      { label: 'Compliance register', href: '/compliance/register', alsoActiveFor: ['/compliance/detail', '/compliance/new', '/compliance/edit'], anyOf: ['compliance:view', 'compliance:submit'] },
+      { label: 'Risk register', href: '/risks', anyOf: ['risk:view'] },
+    ],
+  },
+  {
+    label: 'Audits', icon: ClipboardCheck, href: '/audits', gate: '/audits',
+    children: [
+      { label: 'Audit register', href: '/audits', exact: true, alsoActiveFor: ['/audits/detail'] },
+      { label: 'Internal audits', href: '/audits/internal' },
+      { label: 'External audits', href: '/audits/external' },
+      { label: 'Templates', href: '/audits/templates' },
+    ],
+  },
+  {
+    label: 'Inspections', icon: Search, href: '/compliance/cqc', gate: '/compliance',
+    children: [
+      { label: 'CQC overview', href: '/compliance/cqc', exact: true },
+      { label: 'Inspections', href: '/compliance/cqc/assessments' },
+      { label: 'Frameworks', href: '/compliance/cqc/framework', alsoActiveFor: ['/compliance/cqc/regulations', '/compliance/cqc/engine'] },
+    ],
+  },
+  {
+    label: 'Feedback', icon: MessageSquare, href: '/compliance/feedback', alsoActiveFor: ['/complaints', '/incidents', '/safeguarding'], gate: '/complaints',
+    children: [
+      { label: 'Compliments', href: '/compliance/feedback', anyOf: ['complaint:view'] },
+      { label: 'Complaints', href: '/complaints', anyOf: ['complaint:view', 'complaint:create'] },
+      { label: 'Incidents', href: '/incidents', anyOf: ['incident:view', 'incident:create'] },
+      { label: 'Safeguarding', href: '/safeguarding', anyOf: ['safeguarding:view', 'safeguarding:create'] },
+    ],
+  },
+  {
+    label: 'Action Center', icon: Zap, href: '/actions', alsoActiveFor: ['/my-tasks', '/compliance/approvals'], gate: '/actions',
+    children: [
+      { label: 'All actions', href: '/actions', exact: true, alsoActiveFor: ['/actions/detail'] },
+      { label: 'Inspection actions', href: '/actions/inspection' },
+      { label: 'Audit actions', href: '/actions/audit' },
+      { label: 'Feedback actions', href: '/actions/feedback' },
+      { label: 'Tasks', href: '/my-tasks', anyOf: ['task:view'] },
+      { label: 'Approvals', href: '/compliance/approvals', anyOf: ['compliance:approve', 'audit:approve', 'correctiveAction:verify'] },
+    ],
+  },
+  {
+    label: 'Documentation', icon: FileText, href: '/documents', alsoActiveFor: ['/compliance/cqc/evidence', '/compliance/lessons'], gate: '/documents',
+    children: [
+      { label: 'Policies and documents', href: '/documents' },
+      { label: 'Evidence management', href: '/compliance/cqc/evidence', anyOf: ['evidence:view'] },
+      { label: 'Lessons learned', href: '/compliance/lessons', anyOf: ['correctiveAction:view'] },
+    ],
+  },
 ];

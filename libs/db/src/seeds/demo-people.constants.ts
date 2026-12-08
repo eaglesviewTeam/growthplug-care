@@ -25,6 +25,12 @@ export const DEMO_ASSIGNMENTS: Record<string, string[]> = {
   amara: ['Ellis', 'Adeyemi'],
   lena: ['Kowalski', 'Doyle'],
   samuel: ['Banerjee'],
+  // Managers and the deputy see their own home's residents under My residents; the director sees one from each home.
+  oakfield: ['Ellis', 'Adeyemi', 'Reid', 'Clarke'],
+  deputy: ['Ellis', 'Adeyemi', 'Clarke'],
+  willow: ['Kowalski', 'Doyle'],
+  elm: ['Banerjee'],
+  sarah: ['Ellis', 'Kowalski', 'Banerjee'],
 };
 
 export const DEMO_NEW_PLANS = [
@@ -125,6 +131,7 @@ export const DEMO_HOME_SHIFTS: DemoHomeShift[] = [
   ...week('OAK', 'amara', 'NIGHT', [0, 1, 3, 4]),
   ...week('WIL', 'lena', 'EARLY', [0, 1, 2, 4, 5]),
   ...week('ELM', 'samuel', 'LONG_DAY', [0, 2, 3, 5]),
+  ...week('OAK', 'deputy', 'EARLY', [1, 2, 3]),
   { home: 'WIL', person: null, day: 1, template: 'NIGHT' },
   { home: 'ELM', person: null, day: 1, template: 'LATE' },
 ];

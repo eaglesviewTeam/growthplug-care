@@ -1,3 +1,5 @@
+import type { RiskLevel } from './enums.types';
+import type { DutyOfCandourAnswer, NotifiableAnswer, ResolvedAnswer } from './compliance-feedback.types';
 import type { LinkedActionView } from './corrective-action.types';
 
 export const COMPLAINT_STATUSES = ['RECEIVED', 'ACKNOWLEDGED', 'ASSIGNED', 'INVESTIGATION', 'RESPONSE', 'RESOLVED', 'CLOSED'] as const;
@@ -65,6 +67,8 @@ export interface ComplaintSummary {
   daysRemaining: number | null;
   isOverdue: boolean;
   reopenCount: number;
+  severity: RiskLevel | null;
+  investigationRequired: boolean | null;
 }
 
 export interface ComplaintCommunicationView {
@@ -88,6 +92,19 @@ export interface ComplaintDetail extends ComplaintSummary {
   closedAt: string | null;
   satisfactionRating: number | null;
   satisfactionComments: string | null;
+  providerType: string | null;
+  channel: string | null;
+  receivedById: string | null;
+  receivedByName: string | null;
+  residentId: string | null;
+  relatedIncidentId: string | null;
+  relatedIncidentReference: string | null;
+  dutyOfCandour: DutyOfCandourAnswer | null;
+  notifiable: NotifiableAnswer | null;
+  actionsAlreadyTaken: string | null;
+  acknowledgementMethod: string | null;
+  resolvedState: ResolvedAnswer | null;
+  lessonsLearned: string | null;
   communications: ComplaintCommunicationView[];
   actions: LinkedActionView[];
   /** What the viewer may do now, decided by the server. */

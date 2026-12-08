@@ -18,7 +18,7 @@ const count = (value: number | null) => (value === null ? 'Not available' : Stri
 const homeLink = (path: string) => (row: GroupComparisonRow, isRegion: boolean) => (isRegion ? `${path}` : `${path}${path.includes('?') ? '&' : '?'}careHomeId=${row.id}`);
 
 export const COMPARISON_COLUMNS: ComparisonColumn[] = [
-  { key: 'complianceScore', header: 'Compliance', section: 'compliance', higherIsWorse: false, format: (row) => percent(row.complianceScore), href: homeLink('/compliance/') },
+  { key: 'complianceScore', header: 'Compliance', section: 'compliance', higherIsWorse: false, format: (row) => percent(row.complianceScore), href: homeLink('/compliance/register/') },
   { key: 'overdueActions', header: 'Overdue actions', section: 'actions', higherIsWorse: true, format: (row) => count(row.overdueActions), href: homeLink('/actions/?overdue=true') },
   { key: 'openIncidents', header: 'Open incidents', section: 'incidents', higherIsWorse: true, format: (row) => count(row.openIncidents), href: homeLink('/incidents/') },
   { key: 'highAndCriticalRisks', header: 'High and critical risks', section: 'risks', higherIsWorse: true, format: (row) => count(row.highAndCriticalRisks), href: homeLink('/risks/') },

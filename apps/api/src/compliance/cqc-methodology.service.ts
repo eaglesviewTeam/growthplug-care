@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import { DEFAULT_CQC_RATING_RULES, type CqcMethodologyView, type CqcRatingRules, type RequestUser } from '@growthplug-care/shared-types';
+import { DEFAULT_CQC_RATING_RULES, normaliseRatingRules, type CqcMethodologyView, type CqcRatingRules, type RequestUser } from '@growthplug-care/shared-types';
 import { AuditService } from '../audit/audit.service';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { CreateMethodologyDto, UpdateMethodologyDto } from './dto/cqc-assessment.dto';
 
 const toView = (row: { id: string; name: string; version: number; status: string; rules: unknown; notes: string | null; activatedAt: Date | null; createdAt: Date }): CqcMethodologyView => ({
-  id: row.id, name: row.name, version: row.version, status: row.status as CqcMethodologyView['status'], rules: row.rules as CqcRatingRules,
+  id: row.id, name: row.name, version: row.version, status: row.status as CqcMethodologyView['status'], rules: normaliseRatingRules(row.rules),
   notes: row.notes, activatedAt: row.activatedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(),
 });
 
@@ -26,7 +26,7 @@ export class CqcMethodologyService {
   /** The version in force. With none activated, the built-in defaults. */
   async active(organisationId: string): Promise<{ version: number; name: string; rules: CqcRatingRules }> {
     const row = await this.prisma.cqcRatingMethodology.findFirst({ where: { organisationId, status: 'ACTIVE' }, orderBy: { version: 'desc' } });
-    return row ? { version: row.version, name: row.name, rules: row.rules as unknown as CqcRatingRules } : { version: 0, name: 'Built-in defaults', rules: DEFAULT_CQC_RATING_RULES };
+    return row ? { version: row.version, name: row.name, rules: normaliseRatingRules(row.rules) } : { version: 0, name: 'Built-in defaults', rules: DEFAULT_CQC_RATING_RULES };
   }
 
   async list(organisationId: string): Promise<{ active: { version: number; name: string; rules: CqcRatingRules }; versions: CqcMethodologyView[] }> {
@@ -77,6 +77,10 @@ export class CqcMethodologyService {
     const { outstandingMinScore, goodMinScore, requiresImprovementMinScore } = rules.criteria;
     if (!(outstandingMinScore > goodMinScore && goodMinScore > requiresImprovementMinScore)) {
       throw new BadRequestException('The scores for Outstanding, Good and Requires improvement must go from highest to lowest.');
+    }
+    const { outstandingAbovePercent, goodFromPercent, requiresImprovementFromPercent } = rules.scoring;
+    if (!(outstandingAbovePercent >= goodFromPercent && goodFromPercent > requiresImprovementFromPercent)) {
+      throw new BadRequestException('The percentages for Outstanding, Good and Requires improvement must go from highest to lowest.');
     }
   }
 }

@@ -25,6 +25,7 @@ export class AuditTemplatesService {
       ...scopeToOrganisation(user.organisationId),
       ...enumFilter(query.status, TEMPLATE_STATUS_VALUES, 'status'),
       ...(query.category ? { category: query.category } : {}),
+      ...(query.auditType ? { auditType: { in: ['ANY', query.auditType] } } : {}),
       ...searchFilter(query.search, ['name', 'code', 'category']),
     };
     const [rows, total] = await Promise.all([
@@ -92,7 +93,7 @@ export class AuditTemplatesService {
     if (latest.status === 'DRAFT') throw new ConflictException('A newer draft already exists.');
     const positions = new Map(source.sections.flatMap((section) => section.questions).map((question, index) => [question.id, index + 1]));
     const dto: SaveTemplateDto = {
-      name: source.name, description: source.description ?? undefined, category: source.category ?? undefined, serviceType: source.serviceType ?? undefined, passMark: source.passMark,
+      name: source.name, description: source.description ?? undefined, category: source.category ?? undefined, serviceType: source.serviceType ?? undefined, passMark: source.passMark, auditType: source.auditType,
       sections: source.sections.map((section) => ({
         title: section.title,
         questions: section.questions.map((question) => ({
@@ -135,6 +136,7 @@ export class AuditTemplatesService {
       category: dto.category,
       serviceType: dto.serviceType,
       passMark: dto.passMark,
+      auditType: dto.auditType,
       effectiveDate: dto.effectiveDate ? new Date(dto.effectiveDate) : undefined,
       reviewDate: dto.reviewDate ? new Date(dto.reviewDate) : undefined,
     };

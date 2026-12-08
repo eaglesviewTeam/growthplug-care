@@ -18,8 +18,8 @@ export function buildStatGroups(data: DashboardOverview): StatGroup[] {
 
   const quality: Stat[] = [];
   if (compliance) {
-    quality.push({ label: 'Not assessed yet', value: compliance.breakdown.NOT_ASSESSED, tone: 'b', detail: 'No review on record', href: '/compliance/?status=NOT_ASSESSED', icon: icon(FileText) });
-    quality.push({ label: 'Waiting for approval', value: compliance.awaitingApproval, tone: compliance.awaitingApproval ? 'b' : undefined, detail: 'Submitted reviews', href: '/compliance/?awaitingApproval=true', icon: icon(Clock) });
+    quality.push({ label: 'Not assessed yet', value: compliance.breakdown.NOT_ASSESSED, tone: 'b', detail: 'No review on record', href: '/compliance/register/?status=NOT_ASSESSED', icon: icon(FileText) });
+    quality.push({ label: 'Waiting for approval', value: compliance.awaitingApproval, tone: compliance.awaitingApproval ? 'b' : undefined, detail: 'Submitted reviews', href: '/compliance/register/?awaitingApproval=true', icon: icon(Clock) });
   }
   if (policies) quality.push({ label: 'Policies acknowledged', value: policies.completionPercent + '%', tone: policies.overdue ? 'r' : policies.outstanding ? 'a' : 'g', detail: policies.total ? policies.outstanding + ' outstanding · ' + policies.overdue + ' overdue' : 'Nothing to acknowledge yet', href: '/documents/acknowledgements/', icon: icon(CircleCheck) });
   if (workforce) quality.push({ label: 'Training in date', value: workforce.compliancePercent + '%', tone: workforce.expired || workforce.missing ? 'r' : workforce.expiring ? 'a' : 'g', detail: workforce.requiredCount ? workforce.expired + ' expired · ' + workforce.expiring + ' expiring · ' + workforce.missing + ' missing' : 'No training is required yet', href: '/workforce/outstanding/', icon: icon(GraduationCap) });
@@ -54,7 +54,7 @@ export function buildStatGroups(data: DashboardOverview): StatGroup[] {
   admin.push({ label: 'My tasks', value: tasks.open, tone: tasks.overdue ? 'r' : undefined, detail: tasks.overdue ? tasks.overdue + ' overdue · ' + tasks.dueToday + ' due today' : tasks.dueToday + ' due today', href: '/my-tasks/', icon: icon(ListChecks) });
 
   return [
-    { title: 'Compliance & Quality', icon: icon(CircleCheck), viewAll: '/compliance/', stats: quality },
+    { title: 'Compliance & Quality', icon: icon(CircleCheck), viewAll: '/compliance/register/', stats: quality },
     { title: 'Safety & Risk', icon: icon(ShieldAlert), viewAll: '/risks/', stats: safety },
     { title: 'Operations & Workforce', icon: icon(ClipboardCheck), viewAll: '/actions/', stats: work },
     { title: 'Administration & Management', icon: icon(FileText), viewAll: '/business/', stats: admin },

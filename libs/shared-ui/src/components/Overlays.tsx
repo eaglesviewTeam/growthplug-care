@@ -3,13 +3,18 @@
 import { useEffect, useRef } from 'react';
 import type { ConfirmDialogProps, ModalDialogProps, SideSliderProps } from '../interfaces/ui.interface';
 
-/** Closes on Escape and returns focus to where it came from. */
+/**
+ * Closes on Escape and returns focus to where it came from. `onClose` is read through a ref: callers pass a new arrow
+ * on every render, and re-running the effect on each keystroke used to send focus back to the opening button.
+ */
 function useDismiss(open: boolean, onClose: () => void) {
   const previous = useRef<Element | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     previous.current = document.activeElement;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', onKey);
     const lock = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -18,7 +23,7 @@ function useDismiss(open: boolean, onClose: () => void) {
       document.body.style.overflow = lock;
       (previous.current as HTMLElement | null)?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 }
 
 export function SideSlider({ title, open, onClose, children, footer }: SideSliderProps) {

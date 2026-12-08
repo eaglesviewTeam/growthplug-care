@@ -1,5 +1,6 @@
 import type { CqcDomain, CqcRating } from './enums.types';
 import type { FrameworkItemStatus } from './cqc-assessment.types';
+import type { FrameworkQuestion } from './cqc-scoring.types';
 
 /** Where a submission waiting for approval came from. All of them share the one approvals queue. */
 export const APPROVAL_SOURCES = ['COMPLIANCE_REGISTER', 'CQC_ASSESSMENT', 'EVIDENCE_REVIEW', 'IMPROVEMENT_ACTION'] as const;
@@ -18,6 +19,33 @@ export interface AssessmentFrameworkView {
   kloeCount: number;
   /** True while the wording is demo content nobody has reviewed. */
   isSample: boolean;
+  /** STATEMENT or KLOE: which list holds this framework's items. */
+  itemKind: 'STATEMENT' | 'KLOE';
+  /** What the organisation calls one item, such as "Quality statement". */
+  itemLabel: string;
+  /** Provided by GrowthPlug Care: never deleted or archived, and can be reset to the platform template. */
+  isPlatform: boolean;
+  /** How many inspections have used it. A framework that has been used is archived rather than deleted. */
+  inspectionCount: number;
+}
+
+/** One row of a bulk upload of framework items. */
+export interface FrameworkBulkRow {
+  reference: string;
+  heading: string;
+  domains: string[];
+  description?: string;
+  questions?: string[];
+  expectedOutcomes?: string[];
+  evidenceRequirements?: string[];
+  breachIndicators?: string[];
+}
+
+/** What a bulk upload did, with a plain reason for every row it could not use. */
+export interface FrameworkBulkResult {
+  created: number;
+  updated: number;
+  skipped: Array<{ row: number; reason: string }>;
 }
 
 export interface QualityStatementView {
@@ -29,10 +57,14 @@ export interface QualityStatementView {
   title: string;
   description: string | null;
   sortOrder: number;
+  /** Every domain the item counts towards; `domain` is the first. */
+  domains: CqcDomain[];
+  /** What a breach can look like, as tags. */
+  breachIndicators: string[];
   isActive: boolean;
   requirementCount: number;
-  /** The questions an assessor answers, expected outcomes and evidence for this statement. */
-  assessmentQuestions: string[];
+  /** The questions an assessor answers, with their points; expected outcomes and evidence are one per line. */
+  assessmentQuestions: FrameworkQuestion[];
   expectedOutcomes: string | null;
   evidenceRequirements: string | null;
   version: number;
@@ -49,9 +81,13 @@ export interface KloeView {
   question: string;
   description: string | null;
   sortOrder: number;
+  /** Every domain the item counts towards; `domain` is the first. */
+  domains: CqcDomain[];
+  /** What a breach can look like, as tags. */
+  breachIndicators: string[];
   isActive: boolean;
   requirementCount: number;
-  assessmentQuestions: string[];
+  assessmentQuestions: FrameworkQuestion[];
   expectedOutcomes: string | null;
   evidenceRequirements: string | null;
   version: number;
@@ -92,7 +128,7 @@ export interface FrameworkItemVersionView {
   reference: string;
   heading: string;
   description: string | null;
-  assessmentQuestions: string[];
+  assessmentQuestions: FrameworkQuestion[];
   expectedOutcomes: string | null;
   evidenceRequirements: string | null;
 }

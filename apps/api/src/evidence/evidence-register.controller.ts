@@ -16,6 +16,12 @@ export class EvidenceRegisterController {
     return this.register.register(user, query);
   }
 
+  @Get('register/stats')
+  @RequirePermission('evidence', 'view')
+  stats(@CurrentUser() user: RequestUser, @Query() query: EvidenceRegisterQueryDto) {
+    return this.register.stats(user, query);
+  }
+
   @Get('records')
   @RequirePermission('evidence', 'view')
   records(@CurrentUser() user: RequestUser) {

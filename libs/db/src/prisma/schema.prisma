@@ -1406,6 +1406,8 @@ model AuditTemplate {
   version        Int                 @default(1)
   status         AuditTemplateStatus @default(DRAFT)
   passMark       Int                 @default(80) @map("pass_mark")
+  /// INTERNAL, EXTERNAL or ANY: which kind of audit the template is meant for.
+  auditType      String              @default("ANY") @map("audit_type")
   serviceType    String?             @map("service_type")
   effectiveDate  DateTime?           @map("effective_date")
   reviewDate     DateTime?           @map("review_date")
@@ -1491,6 +1493,10 @@ model Audit {
   score            Int?
   result           AuditResult?
   criticalFailures Int                 @default(0) @map("critical_failures")
+  /// INTERNAL, done by the organisation, or EXTERNAL, done by an outside body.
+  auditType        String              @default("INTERNAL") @map("audit_type")
+  externalBody     String?             @map("external_body")
+  externalContact  String?             @map("external_contact")
   approvedById     String?             @map("approved_by_id")
   approvedAt       DateTime?           @map("approved_at")
   decisionComments String?             @map("decision_comments")
@@ -1850,6 +1856,24 @@ model Complaint {
   satisfactionRating     Int?              @map("satisfaction_rating")
   satisfactionComments   String?           @map("satisfaction_comments")
   reopenCount            Int               @default(0) @map("reopen_count")
+  /// Who gave the feedback: resident, family member, visitor, professional, staff or other.
+  providerType           String?           @map("provider_type")
+  /// How it arrived: in person, phone, email, letter, online, survey or other.
+  channel                String?
+  receivedById           String?           @map("received_by_id")
+  residentId             String?           @map("resident_id")
+  severity               RiskLevel?
+  relatedIncidentId      String?           @map("related_incident_id")
+  investigationRequired  Boolean?          @map("investigation_required")
+  /// YES, NO or UNDER_ASSESSMENT.
+  dutyOfCandour          String?           @map("duty_of_candour")
+  /// YES, NO, NOT_APPLICABLE or UNDER_ASSESSMENT.
+  notifiable             String?
+  actionsAlreadyTaken    String?           @map("actions_already_taken")
+  acknowledgementMethod  String?           @map("acknowledgement_method")
+  /// YES, NO or PARTIALLY.
+  resolvedState          String?           @map("resolved_state")
+  lessonsLearned         String?           @map("lessons_learned")
   createdAt              DateTime          @default(now()) @map("created_at")
   updatedAt              DateTime          @updatedAt @map("updated_at")
   deletedAt              DateTime?         @map("deleted_at")
@@ -3427,6 +3451,14 @@ model AssessmentFramework {
   updatedAt      DateTime @updatedAt @map("updated_at")
   createdBy      Json?    @map("created_by")
   updatedBy      Json?    @map("updated_by")
+  /// STATEMENT or KLOE: which list this framework's items are kept in. Each framework holds one kind.
+  itemKind       String   @default("STATEMENT") @map("item_kind")
+  /// What the organisation calls one item of this framework, such as "Quality statement" or "KLOE".
+  itemLabel      String   @default("Statement") @map("item_label")
+  /// Provided by GrowthPlug Care: it can be adjusted and reset to the platform template, but never deleted or archived.
+  isPlatform     Boolean  @default(false) @map("is_platform")
+  /// The platform template it was made from, used by "reset to platform template".
+  platformKey    String?  @map("platform_key")
 
   organisation      Organisation       @relation(fields: [organisationId], references: [id])
   qualityStatements QualityStatement[]
@@ -3466,6 +3498,11 @@ model QualityStatement {
 
   regulations Regulation[] @relation("StatementRegulations")
 
+  /// Every domain the item counts towards; `domain` is the first of them.
+  domains          CqcDomain[] @default([])
+  /// What a breach can look like, as short tags such as "Rushed" or "Generic care plans".
+  breachIndicators String[]    @default([]) @map("breach_indicators")
+
   @@unique([frameworkId, reference])
   @@index([organisationId, domain])
   @@map("quality_statements")
@@ -3500,6 +3537,11 @@ model Kloe {
   status               FrameworkItemStatus @default(PUBLISHED)
 
   regulations Regulation[] @relation("KloeRegulations")
+
+  /// Every domain the item counts towards; `domain` is the first of them.
+  domains          CqcDomain[] @default([])
+  /// What a breach can look like, as short tags such as "Rushed" or "Generic care plans".
+  breachIndicators String[]    @default([]) @map("breach_indicators")
 
   @@unique([frameworkId, reference])
   @@index([organisationId, domain])
@@ -3557,6 +3599,7 @@ enum CqcAssessmentStatus {
   DRAFT
   IN_PROGRESS
   PENDING_REVIEW
+  PENDING_APPROVAL
   APPROVED
   RETURNED
 
@@ -3567,6 +3610,7 @@ enum CqcAssessmentType {
   INITIAL
   PERIODIC
   FOLLOW_UP
+  ONE_OFF_TRIAL
 
   @@map("cqc_assessment_type")
 }
@@ -3576,6 +3620,16 @@ enum CqcFrameworkKind {
   KLOES
 
   @@map("cqc_framework_kind")
+}
+
+/// Who carries out an inspection: the home itself, another home, the organisation's leaders, or an outside body.
+enum InspectionCategory {
+  INTERNAL
+  CROSS_HOME
+  ORGANISATION
+  EXTERNAL
+
+  @@map("inspection_category")
 }
 
 enum MethodologyStatus {
@@ -3671,6 +3725,27 @@ model CqcAssessment {
   createdBy        Json?               @map("created_by")
   updatedBy        Json?               @map("updated_by")
 
+  category              InspectionCategory @default(INTERNAL)
+  /// Every framework the inspection draws on; `frameworkId` is the first.
+  frameworkIds          String[]           @default([]) @map("framework_ids")
+  /// The framework items chosen under "Assess against". Empty means every published item.
+  selectedItemIds       String[]           @default([]) @map("selected_item_ids")
+  memberIds             String[]           @default([]) @map("member_ids")
+  reviewerId            String?            @map("reviewer_id")
+  approverId            String?            @map("approver_id")
+  reviewedById          String?            @map("reviewed_by_id")
+  reviewedAt            DateTime?          @map("reviewed_at")
+  reviewComments        String?            @map("review_comments")
+  /// For a follow-up: the improvement action that prompted it.
+  relatedActionId       String?            @map("related_action_id")
+  /// An earlier inspection this one continues or responds to.
+  connectedAssessmentId String?            @map("connected_assessment_id")
+  /// Periodic inspections made together share a series and keep the repeat rule they were made with.
+  seriesId              String?            @map("series_id")
+  recurrence            Json?
+  /// For an external inspection: who carried it out.
+  externalBody          String?            @map("external_body")
+
   items CqcAssessmentItem[]
 
   @@unique([organisationId, reference])
@@ -3697,6 +3772,20 @@ model CqcAssessmentItem {
   comments             String?
   respondedById        String?         @map("responded_by_id")
   respondedAt          DateTime?       @map("responded_at")
+
+  domains              CqcDomain[]     @default([])
+  /// One answer per question: YES, NO or NOT_APPLICABLE, a comment and the evidence attached.
+  answers              Json            @default("[]")
+  /// Points earned as a percentage of the points available, leaving out questions that do not apply.
+  score                Float?
+  /// The rating the points gave. `rating` holds the rating in force, which is this unless someone overrode it.
+  calculatedRating     CqcRatingLevel? @map("calculated_rating")
+  ratingOverridden     Boolean         @default(false) @map("rating_overridden")
+  overrideReason       String?         @map("override_reason")
+  evidenceRequirements String?         @map("evidence_requirements")
+  breachIndicators     String[]        @default([]) @map("breach_indicators")
+  /// The improvement action raised for this item, if any.
+  actionId             String?         @map("action_id")
 
   assessment CqcAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
 
@@ -4293,4 +4382,104 @@ model OvertimeCategory {
   @@unique([careHomeId, name])
   @@index([organisationId])
   @@map("overtime_categories")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Compliance restructure: official inspection outcomes, compliments and lessons learned
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The published result of an official inspection, such as a CQC visit, kept beside the home's own mock inspections.
+model InspectionOutcome {
+  id               String         @id @default(uuid())
+  organisationId   String         @map("organisation_id")
+  careHomeId       String         @map("care_home_id")
+  reference        String
+  inspectorBody    String         @default("CQC") @map("inspector_body")
+  inspectedAt      DateTime       @map("inspected_at")
+  publishedAt      DateTime?      @map("published_at")
+  overallRating    CqcRatingLevel @map("overall_rating")
+  /// Rating for each key question, where the report gives one.
+  domainRatings    Json           @default("{}") @map("domain_ratings")
+  summary          String?
+  reportUrl        String?        @map("report_url")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  deletedAt        DateTime?      @map("deleted_at")
+  createdBy        Json?          @map("created_by")
+  updatedBy        Json?          @map("updated_by")
+  deletedBy        Json?          @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, inspectedAt])
+  @@map("inspection_outcomes")
+}
+
+/// Positive feedback about a home or its staff.
+model Compliment {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  careHomeId            String    @map("care_home_id")
+  reference             String
+  providerType          String    @map("provider_type")
+  providerName          String?   @map("provider_name")
+  providerContact       String?   @map("provider_contact")
+  receivedAt            DateTime  @map("received_at")
+  residentId            String?   @map("resident_id")
+  receivedById          String    @map("received_by_id")
+  channel               String
+  nature                String
+  details               String
+  actionsTaken          String?   @map("actions_taken")
+  /// Staff the compliment is about.
+  staffIds              String[]  @default([]) @map("staff_ids")
+  shareWithTeam         Boolean?  @map("share_with_team")
+  staffRecognition      Boolean?  @map("staff_recognition")
+  acknowledged          Boolean   @default(false)
+  acknowledgedAt        DateTime? @map("acknowledged_at")
+  acknowledgementMethod String?   @map("acknowledgement_method")
+  sharedAt              DateTime? @map("shared_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+  createdBy             Json?     @map("created_by")
+  updatedBy             Json?     @map("updated_by")
+  deletedBy             Json?     @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, receivedAt])
+  @@map("compliments")
+}
+
+/// What a team learned from a finished action, so other homes can use it.
+model LessonLearned {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  careHomeId         String?   @map("care_home_id")
+  reference          String
+  title              String
+  whatHappened       String    @map("what_happened")
+  whatWeLearned      String    @map("what_we_learned")
+  whatWeWillChange   String?   @map("what_we_will_change")
+  /// INSPECTION, AUDIT, FEEDBACK or OTHER.
+  sourceGroup        String    @default("OTHER") @map("source_group")
+  correctiveActionId String?   @map("corrective_action_id")
+  sourceReference    String?   @map("source_reference")
+  sourceTitle        String?   @map("source_title")
+  /// HOME (this home only) or ALL_HOMES.
+  shareScope         String    @default("HOME") @map("share_scope")
+  /// DRAFT or SHARED.
+  status             String    @default("DRAFT")
+  ownerId            String    @map("owner_id")
+  sharedAt           DateTime? @map("shared_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+  createdBy          Json?     @map("created_by")
+  updatedBy          Json?     @map("updated_by")
+  deletedBy          Json?     @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([correctiveActionId])
+  @@map("lessons_learned")
 }

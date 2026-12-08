@@ -12,6 +12,7 @@ import styles from '../../../components/overview/Overview.module.css';
 import { buildStatGroups } from '../../../components/overview/overviewStats';
 import { StatusBreakdown, UpcomingReviews } from '../../../components/overview/OverviewParts';
 import { services } from '../../../lib/api';
+import { greeting } from '../../../lib/greeting';
 import { messageOf } from '../../../lib/validation';
 import { useAuthStore } from '../../../store/auth.store';
 import { useCareHomeStore } from '../../../store/care-home.store';
@@ -23,10 +24,6 @@ const GROUP_TONES: Record<string, 'quality' | 'safety' | 'operations' | 'admin'>
   'Administration & Management': 'admin',
 };
 
-function greeting(): string {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
 
 export default function OverviewPage() {
   const profile = useAuthStore((state) => state.profile);

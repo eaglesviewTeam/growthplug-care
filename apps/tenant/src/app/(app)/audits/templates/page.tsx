@@ -9,6 +9,7 @@ import { TEMPLATE_STATUS_OPTIONS } from '../../../../constants/list-filters';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
+import { AUDIT_TEMPLATE_TYPE_LABELS } from '../../../../constants/audits';
 
 export default function TemplatesPage() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function TemplatesPage() {
             { key: 'name', header: 'Template', render: (row) => <><div className="cell-title">{row.name}</div><div className="cell-sub">{row.code} · version {row.version}{row.category ? ` · ${row.category}` : ''}</div></> },
             { key: 'questions', header: 'Questions', render: (row) => row.questionCount },
             { key: 'mark', header: 'Pass mark', render: (row) => `${row.passMark}%` },
+            { key: 'type', header: 'Used for', render: (row) => AUDIT_TEMPLATE_TYPE_LABELS[row.auditType] ?? '—' },
             { key: 'used', header: 'Audits', render: (row) => row.auditCount },
             { key: 'status', header: 'Status', render: (row) => <StatusFrom map={TEMPLATE_STATUS_TONES} value={row.status} /> },
             { key: 'updated', header: 'Updated', render: (row) => formatDate(row.updatedAt) },

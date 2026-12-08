@@ -1,6 +1,6 @@
 import { ArrayMaxSize, ArrayUnique, IsArray, IsDateString, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { EVIDENCE_SUPPORT_TYPES } from '@growthplug-care/shared-types';
+import { EVIDENCE_GROUPS, EVIDENCE_SUPPORT_TYPES } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 import { CQC_DOMAIN_VALUES } from '../../compliance/constants/enums.constant';
 
@@ -37,4 +37,7 @@ export class EvidenceRegisterQueryDto extends PaginationOptionsDto {
   @IsIn(CQC_DOMAIN_VALUES) @IsOptional() readonly domain?: string;
   @IsIn(EVIDENCE_SUPPORT_TYPES as unknown as string[]) @IsOptional() readonly supportsType?: string;
   @IsUUID() @IsOptional() readonly supportsId?: string;
+  @IsIn(EVIDENCE_GROUPS as unknown as string[]) @IsOptional() readonly group?: string;
+  /** Shows one piece of evidence, as when a link elsewhere points to it. */
+  @IsUUID() @IsOptional() readonly evidenceId?: string;
 }

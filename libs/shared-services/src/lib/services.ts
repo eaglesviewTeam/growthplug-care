@@ -6,6 +6,7 @@ import type {
   CorrectiveActionDetail,
   CorrectiveActionSummary,
   AuditTemplateSummary,
+  AuditRoleHolders,
   AuditTemplateView,
   AuthenticatedProfile,
   CareHomeView,
@@ -14,6 +15,7 @@ import type {
   ComplianceRegisterRow,
   ComplianceRequirementView,
   ComplianceReviewView,
+  ComplianceOverviewSummary,
   ComplianceScore,
   DashboardFilters,
   DashboardOverview,
@@ -37,7 +39,7 @@ import type {
 import { createIncidentServices } from './services.incident';
 import { createSafeguardingServices } from './services.safeguarding';
 import { createRiskServices } from './services.risk';
-import { createCqcServices } from './services.cqc';
+import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
 import { createWorkforceServices } from './services.workforce';
@@ -170,6 +172,7 @@ export function createServices(api: ApiClient) {
       updateCategory: (id: string, data: Payload) => api.patch<ComplianceCategoryView>(E.compliance.category(id), data),
       register: (query?: ListQuery) => api.get<Paginated<ComplianceRegisterRow>>(E.compliance.register, query),
       score: (query?: DashboardFilters & { categoryId?: string }) => api.get<ComplianceScore>(E.compliance.score, query),
+      overviewSummary: (query?: { careHomeId?: string }) => api.get<ComplianceOverviewSummary>(E.compliance.overviewSummary, query),
       createRequirement: (data: Payload) => api.post<ComplianceRequirementView>(E.compliance.requirements, data),
       requirement: (id: string) => api.get<ComplianceRequirementView>(E.compliance.requirement(id)),
       updateRequirement: (id: string, data: Payload) => api.patch<ComplianceRequirementView>(E.compliance.requirement(id), data),
@@ -218,12 +221,15 @@ export function createServices(api: ApiClient) {
       publishTemplate: (id: string) => api.post<AuditTemplateView>(E.audits.publishTemplate(id)),
       newTemplateVersion: (id: string) => api.post<AuditTemplateView>(E.audits.templateVersion(id)),
       archiveTemplate: (id: string) => api.delete(E.audits.template(id)),
+      roleHolders: (roleId: string, careHomeIds: string[]) => api.get<AuditRoleHolders[]>(E.audits.roleHolders, { roleId, careHomeIds: careHomeIds.join(',') }),
       report: (id: string) => api.download(E.audits.report(id)),
     },
     incidents: createIncidentServices(api),
     safeguarding: createSafeguardingServices(api),
     risks: createRiskServices(api),
     cqc: createCqcServices(api),
+    compliments: createComplimentServices(api),
+    lessons: createLessonServices(api),
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
     workforce: createWorkforceServices(api),

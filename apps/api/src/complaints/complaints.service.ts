@@ -12,6 +12,7 @@ import {
   type RequestUser,
 } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
+import { ActionRaisingService } from '../actions/action-raising.service';
 import { ActivityService } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
@@ -23,6 +24,7 @@ import { COMPLAINT_ENTITY, COMPLAINT_REFERENCE_PREFIX, OPEN_COMPLAINT_STATUSES }
 import { CreateComplaintDto, ListComplaintsDto, UpdateComplaintDto } from './dto/complaint.dto';
 import { deadlineWhere, deadlinesFor } from './helpers/complaint-deadline.helper';
 import { NEXT_STEP, canReopen } from './helpers/complaint-workflow.helper';
+import { feedbackFields } from './helpers/complaint-feedback.helper';
 import { SUMMARY_INCLUDE, toCommunication, toSummary } from './helpers/complaint.mapper';
 import { COMPLAINT_STATUSES } from '@growthplug-care/shared-types';
 
@@ -38,6 +40,7 @@ export class ComplaintsService {
     private readonly references: ReferenceService,
     private readonly notifications: NotificationsService,
     private readonly activity: ActivityService,
+    private readonly raising: ActionRaisingService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -50,6 +53,7 @@ export class ComplaintsService {
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
       ...(query.category ? { category: query.category } : {}),
       ...(query.handlerId ? { handlerId: query.handlerId } : {}),
+      ...(query.severity ? { severity: query.severity as never } : {}),
       ...(query.mine === 'true' ? { handlerId: user.id } : {}),
       ...(query.unacknowledged === 'true' ? { status: { in: OPEN }, acknowledgedAt: null } : {}),
       ...(query.reopened === 'true' ? { status: { in: OPEN }, reopenCount: { gt: 0 } } : {}),
@@ -75,6 +79,10 @@ export class ComplaintsService {
     const actions: LinkedActionView[] = linked.map((action) => ({ id: action.id, reference: action.reference, status: action.status }));
     const status = row.status as ComplaintStatus;
     const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(user.access, key, row.careHomeId);
+    const [receivedBy, incident] = await Promise.all([
+      row.receivedById ? this.prisma.user.findFirst({ where: { id: row.receivedById }, select: { displayName: true } }) : null,
+      row.relatedIncidentId ? this.prisma.incident.findFirst({ where: { id: row.relatedIncidentId, organisationId: user.organisationId }, select: { reference: true } }) : null,
+    ]);
     return {
       ...toSummary(row),
       complainantEmail: row.complainantEmail,
@@ -88,6 +96,19 @@ export class ComplaintsService {
       closedAt: row.closedAt?.toISOString() ?? null,
       satisfactionRating: row.satisfactionRating,
       satisfactionComments: row.satisfactionComments,
+      providerType: row.providerType,
+      channel: row.channel,
+      receivedById: row.receivedById,
+      receivedByName: receivedBy?.displayName ?? null,
+      residentId: row.residentId,
+      relatedIncidentId: row.relatedIncidentId,
+      relatedIncidentReference: incident?.reference ?? null,
+      dutyOfCandour: row.dutyOfCandour as ComplaintDetail['dutyOfCandour'],
+      notifiable: row.notifiable as ComplaintDetail['notifiable'],
+      actionsAlreadyTaken: row.actionsAlreadyTaken,
+      acknowledgementMethod: row.acknowledgementMethod,
+      resolvedState: row.resolvedState as ComplaintDetail['resolvedState'],
+      lessonsLearned: row.lessonsLearned,
       communications: row.communications.map(toCommunication),
       actions,
       permissions: {
@@ -123,6 +144,7 @@ export class ComplaintsService {
     if (!home) throw new BadRequestException('That care home does not exist.');
     const receivedAt = dto.receivedAt ? new Date(dto.receivedAt) : new Date();
     if (receivedAt.getTime() > Date.now() + 86_400_000) throw new BadRequestException('The date received cannot be in the future.');
+    await this.assertFeedbackLinks(user, home.id, dto);
     const reference = await this.references.next(user.organisationId, COMPLAINT_REFERENCE_PREFIX);
     const acknowledgedNow = dto.acknowledgedOnReceipt === true;
     const row = await this.prisma.complaint.create({
@@ -139,6 +161,8 @@ export class ComplaintsService {
         residentName: dto.residentName?.trim() || null,
         description: dto.description.trim(),
         desiredOutcome: dto.desiredOutcome?.trim() || null,
+        ...feedbackFields(dto),
+        receivedById: dto.receivedById ?? user.id,
         ...deadlinesFor(receivedAt),
         status: acknowledgedNow ? 'ACKNOWLEDGED' : 'RECEIVED',
         acknowledgedAt: acknowledgedNow ? new Date() : null,
@@ -165,6 +189,7 @@ export class ComplaintsService {
       link: `/complaints/detail/?id=${row.id}`,
     });
     await this.activity.add(user, user.organisationId, COMPLAINT_ENTITY, row.id, 'Complaint logged', 'STATUS_CHANGE');
+    if (row.investigationRequired) await this.raiseInvestigation(user, row);
     await this.auditLog.record(user, { action: 'complaint.created', entityType: COMPLAINT_ENTITY, entityId: row.id, careHomeId: home.id });
     return { id: row.id, reference };
   }
@@ -173,7 +198,8 @@ export class ComplaintsService {
     const row = await this.requireRow(user, id);
     this.access.assertHome(user, 'complaint:edit', row.careHomeId);
     if (row.status === 'CLOSED') throw new ConflictException('This complaint is closed. Reopen it to make changes.');
-    await this.prisma.complaint.update({
+    await this.assertFeedbackLinks(user, row.careHomeId, dto);
+    const updated = await this.prisma.complaint.update({
       where: { id },
       data: {
         category: dto.category,
@@ -185,9 +211,11 @@ export class ComplaintsService {
         description: dto.description?.trim(),
         desiredOutcome: dto.desiredOutcome?.trim(),
         investigationDetails: dto.investigationDetails?.trim(),
+        ...feedbackFields(dto),
         updatedBy: CreatorHelper.resolve(user),
       },
     });
+    if (updated.investigationRequired && !row.investigationRequired) await this.raiseInvestigation(user, updated);
     await this.auditLog.record(user, { action: 'complaint.updated', entityType: COMPLAINT_ENTITY, entityId: id, careHomeId: row.careHomeId });
     return this.get(user, id);
   }
@@ -213,6 +241,24 @@ export class ComplaintsService {
   /** Complaints in the homes the user may view. */
   visibleTo(user: RequestUser) {
     return { ...scopeToOrganisation(user.organisationId), ...this.access.homeFilter(user, 'complaint:view') };
+  }
+
+  /** People, residents and incidents named on the form must be in this organisation, and the incident in the same home. */
+  private async assertFeedbackLinks(user: RequestUser, careHomeId: string, dto: CreateComplaintDto | UpdateComplaintDto): Promise<void> {
+    const org = user.organisationId;
+    const [person, resident, incident] = await Promise.all([
+      dto.receivedById ? this.prisma.user.count({ where: { id: dto.receivedById, organisationId: org } }) : 1,
+      dto.residentId ? this.prisma.resident.count({ where: { id: dto.residentId, organisationId: org, careHomeId } }) : 1,
+      dto.relatedIncidentId ? this.prisma.incident.count({ where: { id: dto.relatedIncidentId, organisationId: org, careHomeId } }) : 1,
+    ]);
+    if (!person) throw new BadRequestException('The staff member who received it was not found.');
+    if (!resident) throw new BadRequestException('That resident is not in this care home.');
+    if (!incident) throw new BadRequestException('That incident is not in this care home.');
+  }
+
+  private async raiseInvestigation(user: RequestUser, row: { id: string; careHomeId: string; reference: string; category: string; severity: string | null; handlerId: string | null }): Promise<void> {
+    const reference = await this.raising.raiseForComplaintInvestigation(user, { complaintId: row.id, careHomeId: row.careHomeId, reference: row.reference, category: row.category, severity: row.severity as never, ownerId: row.handlerId });
+    if (reference) await this.activity.add(user, user.organisationId, COMPLAINT_ENTITY, row.id, `Investigation action ${reference} raised`, 'STATUS_CHANGE');
   }
 
   /** The step this person could record next, taking each step's own permission into account. */

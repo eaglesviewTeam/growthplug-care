@@ -1,35 +1,64 @@
-import { Body, Controller, Get, Header, Param, Patch, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentOrganisation, CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { MAX_UPLOAD_BYTES } from '../evidence/constants/evidence.constants';
+import type { UploadedFileInput } from '../evidence/evidence.service';
+import { ComplianceRegisterService } from './compliance-register.service';
 import { CqcAssessmentsService } from './cqc-assessments.service';
 import { CqcCatalogueService } from './cqc-catalogue.service';
+import { CqcFrameworksService } from './cqc-frameworks.service';
+import { CqcInspectionWorkflowService } from './cqc-inspection-workflow.service';
 import { CqcMethodologyService } from './cqc-methodology.service';
 import { CqcOverviewService } from './cqc-overview.service';
-import { ComplianceRegisterService } from './compliance-register.service';
-import { AssessmentQueryDto, CreateMethodologyDto, DecideAssessmentDto, RespondDto, StartAssessmentDto, UpdateMethodologyDto } from './dto/cqc-assessment.dto';
 import {
+  AssessableItemsQueryDto,
+  AssessmentQueryDto,
+  CreateMethodologyDto,
+  DecideAssessmentDto,
+  InspectionOutcomeDto,
+  InspectionOutcomeQueryDto,
+  LinkAnswerEvidenceDto,
+  RaiseItemActionDto,
+  RespondDto,
+  StartAssessmentDto,
+  UpdateMethodologyDto,
+} from './dto/cqc-assessment.dto';
+import {
+  FrameworkBulkDto,
   FrameworkDto,
   FrameworkItemsQueryDto,
   KloeDto,
   PerformanceQueryDto,
   QualityStatementDto,
   RegulationDto,
+  ReorderItemsDto,
   UpdateFrameworkDto,
   UpdateKloeDto,
   UpdateQualityStatementDto,
   UpdateRegulationDto,
 } from './dto/cqc.dto';
+import { InspectionOutcomesService } from './inspection-outcomes.service';
 
-/** CQC area of Compliance: the framework catalogue and the indicative rating. Reading needs compliance:view; changing the catalogue needs compliance:configure. */
+const EVIDENCE_UPLOAD = FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
+
+/**
+ * The Inspections area of Compliance: frameworks, inspections and their workflow, official outcomes and the rating
+ * rules. Reading needs compliance:view; changing a framework or the rules needs compliance:configure.
+ */
 @Controller('compliance/cqc')
 export class CqcController {
   constructor(
     private readonly catalogue: CqcCatalogueService,
+    private readonly frameworksService: CqcFrameworksService,
     private readonly register: ComplianceRegisterService,
     private readonly assessments: CqcAssessmentsService,
+    private readonly workflow: CqcInspectionWorkflowService,
     private readonly methodology: CqcMethodologyService,
     private readonly overviewService: CqcOverviewService,
+    private readonly outcomes: InspectionOutcomesService,
   ) {}
 
   @Get('performance')
@@ -38,36 +67,56 @@ export class CqcController {
     return this.register.cqcPerformance(user, query);
   }
 
+  // ── frameworks ─────────────────────────────────────────────────────────────
   @Get('frameworks')
   @RequirePermission('compliance', 'view')
   frameworks(@CurrentOrganisation() organisationId: string) {
-    return this.catalogue.frameworks(organisationId);
+    return this.frameworksService.list(organisationId);
+  }
+
+  @Get('frameworks/summary')
+  @RequirePermission('compliance', 'view')
+  frameworkSummary(@CurrentOrganisation() organisationId: string, @Query() query: FrameworkItemsQueryDto) {
+    return this.frameworksService.summary(organisationId, query.frameworkId);
   }
 
   @Post('frameworks')
   @RequirePermission('compliance', 'configure', 'organisation')
   createFramework(@CurrentUser() user: RequestUser, @Body() dto: FrameworkDto) {
-    return this.catalogue.createFramework(user, dto);
+    return this.frameworksService.create(user, dto);
+  }
+
+  @Post('frameworks/platform/:key')
+  @RequirePermission('compliance', 'configure', 'organisation')
+  installPlatformFramework(@CurrentUser() user: RequestUser, @Param('key') key: string) {
+    return this.frameworksService.installPlatform(user, key);
   }
 
   @Patch('frameworks/:id')
   @RequirePermission('compliance', 'configure', 'organisation')
   updateFramework(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateFrameworkDto) {
-    return this.catalogue.updateFramework(user, id, dto);
+    return this.frameworksService.update(user, id, dto);
   }
 
-  @Get('quality-statements/:id/versions')
-  @RequirePermission('compliance', 'view')
-  statementVersions(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
-    return this.catalogue.itemVersions(organisationId, 'QualityStatement', id);
+  @Delete('frameworks/:id')
+  @RequirePermission('compliance', 'configure', 'organisation')
+  deleteFramework(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.frameworksService.remove(user, id);
   }
 
-  @Get('kloes/:id/versions')
-  @RequirePermission('compliance', 'view')
-  kloeVersions(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
-    return this.catalogue.itemVersions(organisationId, 'Kloe', id);
+  @Post('frameworks/:id/reset')
+  @RequirePermission('compliance', 'configure', 'organisation')
+  resetFramework(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.frameworksService.resetToPlatform(user, id);
   }
 
+  @Post('frameworks/:id/bulk')
+  @RequirePermission('compliance', 'configure', 'organisation')
+  bulkUpload(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: FrameworkBulkDto) {
+    return this.frameworksService.bulkUpload(user, id, dto);
+  }
+
+  // ── framework items ────────────────────────────────────────────────────────
   @Get('quality-statements')
   @RequirePermission('compliance', 'view')
   qualityStatements(@CurrentOrganisation() organisationId: string, @Query() query: FrameworkItemsQueryDto) {
@@ -78,6 +127,19 @@ export class CqcController {
   @RequirePermission('compliance', 'configure', 'organisation')
   createQualityStatement(@CurrentUser() user: RequestUser, @Body() dto: QualityStatementDto) {
     return this.catalogue.createQualityStatement(user, dto);
+  }
+
+  @Post('quality-statements/reorder')
+  @HttpCode(204)
+  @RequirePermission('compliance', 'configure', 'organisation')
+  async reorderStatements(@CurrentUser() user: RequestUser, @Body() dto: ReorderItemsDto) {
+    await this.catalogue.reorder(user, 'QualityStatement', dto);
+  }
+
+  @Get('quality-statements/:id/versions')
+  @RequirePermission('compliance', 'view')
+  statementVersions(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
+    return this.catalogue.itemVersions(organisationId, 'QualityStatement', id);
   }
 
   @Patch('quality-statements/:id')
@@ -98,12 +160,26 @@ export class CqcController {
     return this.catalogue.createKloe(user, dto);
   }
 
+  @Post('kloes/reorder')
+  @HttpCode(204)
+  @RequirePermission('compliance', 'configure', 'organisation')
+  async reorderKloes(@CurrentUser() user: RequestUser, @Body() dto: ReorderItemsDto) {
+    await this.catalogue.reorder(user, 'Kloe', dto);
+  }
+
+  @Get('kloes/:id/versions')
+  @RequirePermission('compliance', 'view')
+  kloeVersions(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
+    return this.catalogue.itemVersions(organisationId, 'Kloe', id);
+  }
+
   @Patch('kloes/:id')
   @RequirePermission('compliance', 'configure', 'organisation')
   updateKloe(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateKloeDto) {
     return this.catalogue.updateKloe(user, id, dto);
   }
 
+  // ── regulations ────────────────────────────────────────────────────────────
   @Get('regulations')
   @RequirePermission('compliance', 'view')
   regulations(@CurrentOrganisation() organisationId: string) {
@@ -114,6 +190,12 @@ export class CqcController {
   @RequirePermission('compliance', 'configure', 'organisation')
   createRegulation(@CurrentUser() user: RequestUser, @Body() dto: RegulationDto) {
     return this.catalogue.createRegulation(user, dto);
+  }
+
+  @Get('regulations/:id')
+  @RequirePermission('compliance', 'view')
+  regulationDetail(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
+    return this.catalogue.regulationDetail(organisationId, id);
   }
 
   @Patch('regulations/:id')
@@ -137,24 +219,37 @@ export class CqcController {
     return new StreamableFile(await this.overviewService.report(user, query));
   }
 
-  // ── framework library ──────────────────────────────────────────────────────
-  @Get('frameworks/summary')
+  // ── official inspection outcomes ───────────────────────────────────────────
+  @Get('outcomes')
   @RequirePermission('compliance', 'view')
-  frameworkSummary(@CurrentOrganisation() organisationId: string, @Query() query: FrameworkItemsQueryDto) {
-    return this.catalogue.frameworkSummary(organisationId, query.frameworkId);
+  outcomeList(@CurrentUser() user: RequestUser, @Query() query: InspectionOutcomeQueryDto) {
+    return this.outcomes.list(user, query);
   }
 
-  @Get('regulations/:id')
-  @RequirePermission('compliance', 'view')
-  regulationDetail(@CurrentOrganisation() organisationId: string, @Param('id') id: string) {
-    return this.catalogue.regulationDetail(organisationId, id);
+  @Post('outcomes')
+  @RequirePermission('compliance', 'create')
+  recordOutcome(@CurrentUser() user: RequestUser, @Body() dto: InspectionOutcomeDto) {
+    return this.outcomes.create(user, dto);
   }
 
-  // ── assessments ────────────────────────────────────────────────────────────
+  @Delete('outcomes/:id')
+  @HttpCode(204)
+  @RequirePermission('compliance', 'edit')
+  async removeOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    await this.outcomes.remove(user, id);
+  }
+
+  // ── inspections ────────────────────────────────────────────────────────────
   @Get('assessments')
   @RequirePermission('compliance', 'view')
   assessmentList(@CurrentUser() user: RequestUser, @Query() query: AssessmentQueryDto) {
     return this.assessments.list(user, query);
+  }
+
+  @Get('assessments/assessable-items')
+  @RequirePermission('compliance', 'view')
+  assessableItems(@CurrentUser() user: RequestUser, @Query() query: AssessableItemsQueryDto) {
+    return this.assessments.assessableItems(user, query.frameworkIds.split(',').map((id) => id.trim()).filter(Boolean));
   }
 
   @Post('assessments')
@@ -169,28 +264,71 @@ export class CqcController {
     return this.assessments.get(user, id);
   }
 
+  @Post('assessments/:id/start')
+  @RequirePermission('compliance', 'view')
+  startScheduled(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.assessments.startScheduled(user, id);
+  }
+
+  @Post('assessments/:id/duplicate')
+  @RequirePermission('compliance', 'create')
+  duplicate(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.assessments.duplicate(user, id);
+  }
+
   @Patch('assessments/:id/items/:itemId')
   @RequirePermission('compliance', 'view')
   respond(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Body() dto: RespondDto) {
-    return this.assessments.respond(user, id, itemId, dto);
+    return this.workflow.respond(user, id, itemId, dto);
+  }
+
+  @Post('assessments/:id/items/:itemId/questions/:index/evidence')
+  @RequirePermission('evidence', 'create')
+  @UseInterceptors(EVIDENCE_UPLOAD)
+  uploadAnswerEvidence(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @UploadedFile() file: UploadedFileInput, @Body('title') title?: string) {
+    return this.workflow.uploadAnswerEvidence(user, id, itemId, index, file, typeof title === 'string' ? title : undefined);
+  }
+
+  @Post('assessments/:id/items/:itemId/questions/:index/evidence/link')
+  @RequirePermission('compliance', 'view')
+  linkAnswerEvidence(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @Body() dto: LinkAnswerEvidenceDto) {
+    return this.workflow.linkAnswerEvidence(user, id, itemId, index, dto.evidenceId);
+  }
+
+  @Delete('assessments/:id/items/:itemId/questions/:index/evidence/:evidenceId')
+  @RequirePermission('compliance', 'view')
+  removeAnswerEvidence(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @Param('evidenceId') evidenceId: string) {
+    return this.workflow.removeAnswerEvidence(user, id, itemId, index, evidenceId);
+  }
+
+  @Post('assessments/:id/items/:itemId/action')
+  @RequirePermission('correctiveAction', 'create')
+  raiseItemAction(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Body() dto: RaiseItemActionDto) {
+    return this.workflow.raiseItemAction(user, id, itemId, dto);
   }
 
   @Post('assessments/:id/submit')
   @RequirePermission('compliance', 'view')
   submitAssessment(@CurrentUser() user: RequestUser, @Param('id') id: string) {
-    return this.assessments.submit(user, id);
+    return this.workflow.submit(user, id);
+  }
+
+  @Post('assessments/:id/review')
+  @RequirePermission('compliance', 'view')
+  reviewAssessment(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: DecideAssessmentDto) {
+    return this.workflow.review(user, id, dto);
   }
 
   @Post('assessments/:id/approve')
   @RequirePermission('compliance', 'approve')
   approveAssessment(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: DecideAssessmentDto) {
-    return this.assessments.approve(user, id, dto);
+    return this.workflow.approve(user, id, dto);
   }
 
   @Post('assessments/:id/return')
-  @RequirePermission('compliance', 'approve')
+  @RequirePermission('compliance', 'view')
   returnAssessment(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: DecideAssessmentDto) {
-    return this.assessments.returnAssessment(user, id, dto);
+    return this.workflow.returnAssessment(user, id, dto);
   }
 
   // ── rating engine rules ────────────────────────────────────────────────────
