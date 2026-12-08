@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatPounds, type LicenceView } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { LICENCE_STATE_TONES, LICENCE_STATUS_OPTIONS, LICENCE_STATUS_TONES } from '../../constants/business';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -20,10 +20,10 @@ export function LicencesTab() {
     <>
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search licences…" filters={[{ key: 'status', label: 'statuses', options: LICENCE_STATUS_OPTIONS }]}>
-          <select aria-label="Renewal" value={filters['renewing']} onChange={(event) => setFilters({ ...filters, renewing: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="Renewal" value={filters['renewing']} onChange={(event) => setFilters({ ...filters, renewing: event.target.value })} style={{ width: 'auto' }}>
             <option value="">All licences</option>
             <option value="true">Renewing within 60 days</option>
-          </select>
+          </Select>
           {canCreate ? <button type="button" className="btn primary" onClick={() => setOpen('new')}>＋ Add a licence</button> : null}
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

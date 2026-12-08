@@ -18,10 +18,10 @@ const startOfDay = (offsetDays: number) => new Date(new Date().setUTCHours(0, 0,
 export async function seedComplaints(prisma: PrismaClient, { organisationId, homes, users }: SeedComplaintsInput): Promise<void> {
   const year = new Date().getUTCFullYear();
   const plans = [
-    { home: 'OAK', category: 'Communication', daysAgo: 1, name: 'Margaret Ellis', relationship: 'Daughter', resident: 'Joan Ellis', description: 'We were not told when Mum was moved to a different room. We found out when we arrived to visit.', status: 'RECEIVED' as const },
-    { home: 'OAK', category: 'Food and nutrition', daysAgo: 9, name: 'Peter Adeyemi', relationship: 'Son', resident: 'Grace Adeyemi', description: 'Meals have been arriving cold for the past two weeks and my mother has stopped finishing them.', status: 'INVESTIGATION' as const, handler: 'oakfield', acknowledgedDaysAgo: 8 },
-    { home: 'ELM', category: 'Personal belongings', daysAgo: 33, name: 'Susan Clarke', relationship: 'Wife', resident: 'Robert Clarke', description: 'My husband’s watch has gone missing from his room and nobody has followed it up.', status: 'ASSIGNED' as const, handler: 'elm', acknowledgedDaysAgo: 30 },
-    { home: 'OAK', category: 'Staff attitude or conduct', daysAgo: 60, name: 'Tom Reid', relationship: 'Nephew', resident: 'Alice Reid', description: 'A member of night staff spoke sharply to my aunt when she rang her call bell.', status: 'CLOSED' as const, handler: 'oakfield', acknowledgedDaysAgo: 58, outcome: 'PARTIALLY_UPHELD' as const, rating: 4 },
+    { home: 'OAK', category: 'Communication', daysAgo: 1, name: 'Margaret Ellis', relationship: 'Daughter', resident: 'Joan Ellis', description: 'We were not told when Mum was moved to a different room. We found out when we arrived to visit.', status: 'RECEIVED' as const, channel: 'Phone', severity: 'LOW' as const },
+    { home: 'OAK', category: 'Food and nutrition', daysAgo: 9, name: 'Peter Adeyemi', relationship: 'Son', resident: 'Grace Adeyemi', description: 'Meals have been arriving cold for the past two weeks and my mother has stopped finishing them.', status: 'INVESTIGATION' as const, handler: 'oakfield', acknowledgedDaysAgo: 8, channel: 'Email', severity: 'MEDIUM' as const },
+    { home: 'ELM', category: 'Personal belongings', daysAgo: 33, name: 'Susan Clarke', relationship: 'Wife', resident: 'Robert Clarke', description: 'My husband’s watch has gone missing from his room and nobody has followed it up.', status: 'ASSIGNED' as const, handler: 'elm', acknowledgedDaysAgo: 30, channel: 'In person', severity: 'MEDIUM' as const },
+    { home: 'OAK', category: 'Staff attitude or conduct', daysAgo: 60, name: 'Tom Reid', relationship: 'Nephew', resident: 'Alice Reid', description: 'A member of night staff spoke sharply to my aunt when she rang her call bell.', status: 'CLOSED' as const, handler: 'oakfield', acknowledgedDaysAgo: 58, outcome: 'PARTIALLY_UPHELD' as const, rating: 4, channel: 'Letter or card', severity: 'HIGH' as const },
   ];
   let number = 0;
   for (const plan of plans) {
@@ -56,6 +56,17 @@ export async function seedComplaints(prisma: PrismaClient, { organisationId, hom
         closedAt: finished ? startOfDay(-plan.daysAgo + 25) : null,
         satisfactionRating: finished ? plan.rating : null,
         satisfactionComments: finished ? 'Pleased it was taken seriously.' : null,
+        providerType: 'Family member or friend',
+        channel: plan.channel,
+        severity: plan.severity,
+        receivedById: users.get(plan.handler ?? 'oakfield'),
+        acknowledgementMethod: acknowledgedAt ? 'Email' : null,
+        investigationRequired: plan.status !== 'RECEIVED',
+        actionsAlreadyTaken: plan.status === 'RECEIVED' ? null : 'Spoke with the resident and the family the same day.',
+        notifiable: plan.severity === 'HIGH' ? 'UNDER_ASSESSMENT' : 'NOT_APPLICABLE',
+        dutyOfCandour: plan.severity === 'HIGH' ? 'YES' : 'NO',
+        resolvedState: finished ? 'PARTIALLY' : null,
+        lessonsLearned: finished ? 'Night staff now have a short refresher on calm responses to call bells.' : null,
       },
     });
     await prisma.complaintCommunication.create({

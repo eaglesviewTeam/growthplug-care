@@ -2,28 +2,18 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { ComplianceCategoryView } from '@growthplug-care/shared-types';
-import { CheckboxField, StatusBadge, TextField, toast } from '@growthplug-care/shared-ui';
+import { CheckboxField, StatusBadge, toast } from '@growthplug-care/shared-ui';
+import { AddCategoryDialog } from '../../../../components/AddCategoryDialog';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<ComplianceCategoryView[]>([]);
-  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const load = useCallback(() => {
     services.compliance.categories().then(setCategories).catch((error) => toast(messageOf(error), 'error'));
   }, []);
   useEffect(load, [load]);
-
-  async function add() {
-    if (name.trim().length < 2) return toast('Type a name for the category.', 'error');
-    try {
-      await services.compliance.createCategory(name.trim());
-      setName('');
-      load();
-    } catch (error) {
-      toast(messageOf(error), 'error');
-    }
-  }
 
   async function setActive(category: ComplianceCategoryView, isActive: boolean) {
     try {
@@ -36,10 +26,9 @@ export default function CategoriesPage() {
 
   return (
     <div className="card" style={{ maxWidth: 720 }}>
-      <p className="muted" style={{ marginTop: 0 }}>Different providers group their requirements differently. Add your own categories, or switch off the ones you do not use.</p>
-      <div className="row" style={{ alignItems: 'flex-end', marginBottom: '1rem' }}>
-        <div className="grow"><TextField label="New category" value={name} onChange={setName} /></div>
-        <button type="button" className="btn primary" style={{ marginBottom: '.9rem' }} onClick={add}>Add</button>
+      <div className="row between" style={{ alignItems: 'flex-start', marginBottom: '1rem' }}>
+        <p className="muted grow" style={{ margin: 0 }}>Different providers group their requirements differently. Add your own categories, or switch off the ones you do not use.</p>
+        <button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add category</button>
       </div>
       <ul className="timeline">
         {categories.map((category) => (
@@ -50,6 +39,12 @@ export default function CategoriesPage() {
           </li>
         ))}
       </ul>
+      <AddCategoryDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add a compliance category"
+        onSave={async (name) => { await services.compliance.createCategory(name); toast('Category added.'); load(); }}
+      />
     </div>
   );
 }

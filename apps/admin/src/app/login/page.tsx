@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
-import { TextField } from '@growthplug-care/shared-ui';
+import { BrandLogo, TextField, ThemeButton } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
 import { messageOf, rules, validateFields, type FieldErrors } from '../../lib/validation';
 import { useAuthStore } from '../../store/auth.store';
@@ -37,8 +37,9 @@ export default function AdminLogin() {
 
   return (
     <main className="auth-page">
+      <div className="auth-theme"><ThemeButton /></div>
       <form className="auth-card" onSubmit={submit} noValidate>
-        <div className="brand"><div className="logo-mark" aria-hidden="true">G</div><div>GrowthPlug Care<small>Platform console</small></div></div>
+        <div className="brand"><BrandLogo width={230} /><small>Platform console</small></div>
         {formError ? <div className="alert r" role="alert">{formError}</div> : null}
         <TextField label="Email" type="email" value={email} onChange={setEmail} error={errors['email']} autoComplete="username" />
         <TextField label="Password" type="password" value={password} onChange={setPassword} error={errors['password']} autoComplete="current-password" />

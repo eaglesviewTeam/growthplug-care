@@ -68,6 +68,8 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Regional Manager',
     description: 'Monitors and manages the homes in an assigned region.',
     permissions: [
+      ...grant('rota', ['view', 'export']),
+      ...grant('timesheet', VIEW_EXPORT),
       ...grant('resident', VIEW_EXPORT),
       ...grant('clinical', VIEW),
       ...grant('asset', ['view', 'create', 'edit', 'archive', 'export']),
@@ -175,8 +177,10 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Care Home Manager',
     description: 'Manages all authorised activity in an assigned home.',
     permissions: [
+      ...grant('rota', 'all'),
+      ...grant('timesheet', 'all'),
       ...grant('resident', ['view', 'create', 'edit', 'assign', 'close', 'export']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'configure']),
       ...grant('asset', ['view', 'create', 'edit']),
       ...grant('maintenance', ['view', 'create', 'edit', 'assign', 'close', 'verify']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'assign', 'verify', 'close']),
@@ -211,8 +215,10 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Deputy Home Manager',
     description: 'Supports home management and oversees assigned activities.',
     permissions: [
+      ...grant('rota', ['view', 'create', 'edit', 'approve', 'submit']),
+      ...grant('timesheet', ['view', 'edit', 'approve']),
       ...grant('resident', ['view', 'create', 'edit']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign']),
       ...grant('asset', ['view', 'create']),
       ...grant('maintenance', ['view', 'create', 'edit', 'assign']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'verify']),
@@ -269,6 +275,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Department Manager',
     description: 'Manages department-specific responsibilities.',
     permissions: [
+      ...grant('rota', ['view', 'submit']),
       ...grant('maintenance', ['view', 'create']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'assign']),
       ...grant('catering', ['view', 'create', 'edit']),
@@ -293,6 +300,7 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Staff Member',
     description: 'Completes assigned tasks and submits reports.',
     permissions: [
+      ...grant('rota', ['submit']),
       ...grant('resident', VIEW),
       ...grant('clinical', ['view', 'create']),
       ...grant('maintenance', ['create']),
@@ -385,8 +393,9 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
     name: 'Clinical Lead',
     description: 'Oversees resident care, assessments and clinical records for a home.',
     permissions: [
+      ...grant('rota', ['view', 'submit']),
       ...grant('resident', ['view', 'create', 'edit', 'assign', 'close', 'export']),
-      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'export']),
+      ...grant('clinical', ['view', 'create', 'edit', 'approve', 'assign', 'export', 'configure']),
       ...grant('housekeeping', ['view', 'create', 'edit', 'verify']),
       ...grant('catering', VIEW),
       ...grant('maintenance', ['view', 'create']),
@@ -398,6 +407,43 @@ export const SYSTEM_ROLES: SystemRoleDefinition[] = [
       ...grant('user', VIEW),
       ...grant('incident', ['view', 'create', 'edit']),
       ...grant('compliance', VIEW),
+    ],
+  },
+  {
+    key: 'rota_coordinator',
+    name: 'Schedule Coordinator',
+    description: 'Creates schedules and allocates shifts.',
+    permissions: [
+      ...grant('rota', ['view', 'create', 'edit', 'submit']),
+      ...grant('timesheet', VIEW),
+      ...grant('user', VIEW),
+      ...grant('careHome', VIEW),
+      ...grant('department', VIEW),
+      ...grant('dashboard', VIEW),
+    ],
+  },
+  {
+    key: 'hr_administrator',
+    name: 'HR Administrator',
+    description: 'Looks after employee, contract and absence information.',
+    permissions: [
+      ...grant('rota', VIEW),
+      ...grant('timesheet', ['view', 'configure']),
+      ...grant('workforce', ['view', 'create', 'edit']),
+      ...grant('user', VIEW),
+      ...grant('careHome', VIEW),
+      ...grant('department', VIEW),
+      ...grant('dashboard', VIEW),
+    ],
+  },
+  {
+    key: 'payroll_administrator',
+    name: 'Payroll Administrator',
+    description: 'Exports approved timesheets for payroll.',
+    permissions: [
+      ...grant('timesheet', ['view', 'export', 'configure']),
+      ...grant('careHome', VIEW),
+      ...grant('dashboard', VIEW),
     ],
   },
   {

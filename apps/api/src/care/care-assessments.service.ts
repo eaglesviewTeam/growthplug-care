@@ -24,6 +24,7 @@ import { CreatorHelper } from '../common/helpers/creator.helper';
 import { enumFilter, scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CareResidentService } from './care-resident.service';
+import { CareScopeService } from './care-scope.service';
 import { CARE_ACCESS_ACTIONS, FUTURE_TOLERANCE_MINUTES, IN_USE_PLAN_STATUSES, PLANNABLE_RESIDENT_STATUSES } from './constants/care.constants';
 import { ListAssessmentsDto, RecordAssessmentDto } from './dto/care-assessment.dto';
 import { ASSESSMENT_INCLUDE, readAnswers, toAssessmentSummary } from './helpers/care.mapper';
@@ -40,6 +41,7 @@ export class CareAssessmentsService {
     private readonly auditLog: AuditService,
     private readonly notifications: NotificationsService,
     private readonly residents: CareResidentService,
+    private readonly scope: CareScopeService,
   ) {}
 
   definitions(): { notice: string; types: AssessmentDefinition[] } {
@@ -52,6 +54,7 @@ export class CareAssessmentsService {
     const where = {
       ...scopeToOrganisation(user.organisationId, {}),
       ...this.access.homeFilter(user, 'clinical:view'),
+      ...(await this.scope.records(user)),
       ...enumFilter(query.type, ASSESSMENT_TYPES, 'type'),
       ...(query.residentId ? { residentId: query.residentId } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
@@ -75,7 +78,7 @@ export class CareAssessmentsService {
   }
 
   async get(user: RequestUser, id: string): Promise<AssessmentDetail> {
-    const row = await this.prisma.residentAssessment.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.access.homeFilter(user, 'clinical:view') }, include: ASSESSMENT_INCLUDE });
+    const row = await this.prisma.residentAssessment.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.access.homeFilter(user, 'clinical:view'), ...(await this.scope.records(user)) }, include: ASSESSMENT_INCLUDE });
     if (!row) throw new NotFoundException('Assessment not found.');
     await this.residents.log(user, row.residentId, CARE_ACCESS_ACTIONS.assessmentViewed, row.type);
     return this.detail(row);

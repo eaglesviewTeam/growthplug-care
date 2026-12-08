@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { VehicleSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { ROADWORTHINESS_OPTIONS, ROADWORTHINESS_TONES, VEHICLE_STATUS_OPTIONS, VEHICLE_STATUS_TONES } from '../../constants/transport';
 import { services } from '../../lib/api';
 import { useCareHomeStore } from '../../store/care-home.store';
@@ -26,10 +26,10 @@ export function VehiclesTab({ reloadKey }: { reloadKey: number }) {
           { key: 'roadworthiness', label: 'papers', options: ROADWORTHINESS_OPTIONS },
         ]}
       >
-        <select aria-label="Inspections" value={filters['inspectionOverdue']} onChange={(event) => setFilters({ ...filters, inspectionOverdue: event.target.value })} style={{ width: 'auto' }}>
+        <Select aria-label="Inspections" value={filters['inspectionOverdue']} onChange={(event) => setFilters({ ...filters, inspectionOverdue: event.target.value })} style={{ width: 'auto' }}>
           <option value="">Any inspection state</option>
           <option value="true">Inspection overdue</option>
-        </select>
+        </Select>
       </ListToolbar>
       {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
       <DataTable

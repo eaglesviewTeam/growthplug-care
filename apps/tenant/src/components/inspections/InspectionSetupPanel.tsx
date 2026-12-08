@@ -1,0 +1,144 @@
+'use client';
+
+import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
+import { useEffect, useState } from 'react';
+import type { AssessableItem, AssessmentFrameworkView, CqcAssessmentSummary, CorrectiveActionSummary } from '@growthplug-care/shared-types';
+import { MultiSelectField, SelectField, SideSlider, TextField, toast } from '@growthplug-care/shared-ui';
+import { CQC_DOMAIN_OPTIONS } from '../../constants/cqc';
+import { ASSESSMENT_TYPE_HINTS, ASSESSMENT_TYPE_OPTIONS, INSPECTION_CATEGORY_OPTIONS, RECURRENCE_OPTIONS } from '../../constants/cqc-ui';
+import { services } from '../../lib/api';
+import { useUserChoices } from '../../lib/useUserChoices';
+import { messageOf } from '../../lib/validation';
+import { useAuthStore } from '../../store/auth.store';
+import { useCareHomeStore } from '../../store/care-home.store';
+import { AssessAgainstPicker } from './AssessAgainstPicker';
+
+interface InspectionSetupPanelProps {
+  /** External inspections are set up from the External tab, mock ones from the Mock tab. */
+  external?: boolean;
+  onClose: () => void;
+  onStarted: (id: string) => void;
+}
+
+/**
+ * Sets up an inspection. Choosing frameworks fills "Assess against" with their items, all ticked. A trial needs only a
+ * lead; any other inspection needs a lead, a reviewer and an approver. A periodic inspection can repeat like a calendar
+ * event, and a follow-up names the action it checks.
+ */
+export function InspectionSetupPanel({ external, onClose, onStarted }: InspectionSetupPanelProps) {
+  const homes = useCareHomeStore((state) => state.homes);
+  const contextHome = useCareHomeStore((state) => state.careHomeId);
+  const me = useAuthStore((state) => state.profile);
+  const people = useUserChoices();
+  const [frameworks, setFrameworks] = useState<AssessmentFrameworkView[]>([]);
+  const [items, setItems] = useState<AssessableItem[]>([]);
+  const [loadingItems, setLoadingItems] = useState(false);
+  const [actions, setActions] = useState<CorrectiveActionSummary[]>([]);
+  const [previous, setPrevious] = useState<CqcAssessmentSummary[]>([]);
+  const [form, setForm] = useState({
+    name: '', careHomeId: contextHome || (homes.length === 1 ? homes[0].id : ''), type: 'PERIODIC', category: external ? 'EXTERNAL' : 'INTERNAL', periodStart: '', periodEnd: '',
+    leadId: me?.id ?? '', reviewerId: '', approverId: '', relatedActionId: '', connectedAssessmentId: '', externalBody: '', repeat: '', interval: '1', occurrences: '4',
+  });
+  const [frameworkIds, setFrameworkIds] = useState<string[]>([]);
+  const [itemIds, setItemIds] = useState<string[]>([]);
+  const [domains, setDomains] = useState<string[]>([]);
+  const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const trial = form.type === 'ONE_OFF_TRIAL';
+
+  useEffect(() => {
+    services.cqc.frameworks().then((rows) => setFrameworks(rows.filter((row) => row.isActive))).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!frameworkIds.length) { setItems([]); setItemIds([]); return; }
+    setLoadingItems(true);
+    services.cqc.assessableItems(frameworkIds)
+      .then((rows) => { setItems(rows); setItemIds(rows.map((row) => row.id)); })
+      .catch((caught) => setError(messageOf(caught)))
+      .finally(() => setLoadingItems(false));
+  }, [frameworkIds]);
+
+  useEffect(() => {
+    if (!form.careHomeId) return;
+    if (form.type === 'FOLLOW_UP') services.actions.list({ ...OPTIONS_QUERY, careHomeId: form.careHomeId }).then((result) => setActions(result.data)).catch(() => setActions([]));
+    services.cqc.assessments({ ...OPTIONS_QUERY, careHomeId: form.careHomeId }).then((result) => setPrevious(result.data)).catch(() => setPrevious([]));
+  }, [form.careHomeId, form.type]);
+
+  async function start() {
+    if (form.name.trim().length < 3) return setError('Give the inspection a name.');
+    if (!form.careHomeId) return setError('Choose the care home.');
+    if (!frameworkIds.length) return setError('Choose at least one framework.');
+    if (!itemIds.length) return setError('Choose at least one item to assess against.');
+    if (!form.periodStart || !form.periodEnd) return setError('Give the start and end dates.');
+    if (form.periodEnd < form.periodStart) return setError('The end date is before the start.');
+    if (!form.leadId) return setError('Choose the lead.');
+    if (!trial && (!form.reviewerId || !form.approverId)) return setError('Choose a reviewer and an approver.');
+    if (form.type === 'FOLLOW_UP' && !form.relatedActionId) return setError('Choose the action this follows up.');
+    if (form.category === 'EXTERNAL' && !form.externalBody.trim()) return setError('Name who is carrying out the external inspection.');
+    setBusy(true);
+    try {
+      const payload: Record<string, unknown> = {
+        name: form.name, careHomeId: form.careHomeId, type: form.type, category: form.category, frameworkIds, periodStart: form.periodStart, periodEnd: form.periodEnd, leadId: form.leadId,
+        ...(itemIds.length === items.length ? {} : { itemIds }), ...(domains.length ? { domains } : {}), ...(memberIds.length ? { memberIds } : {}),
+        ...(trial ? {} : { reviewerId: form.reviewerId, approverId: form.approverId }),
+        ...(form.type === 'FOLLOW_UP' ? { relatedActionId: form.relatedActionId } : {}),
+        ...(form.connectedAssessmentId ? { connectedAssessmentId: form.connectedAssessmentId } : {}),
+        ...(form.category === 'EXTERNAL' ? { externalBody: form.externalBody.trim() } : {}),
+        ...(form.type === 'PERIODIC' && form.repeat ? { recurrence: { frequency: form.repeat, interval: Number(form.interval) || 1, occurrences: Number(form.occurrences) || 2 } } : {}),
+      };
+      const created = await services.cqc.startAssessment(payload);
+      toast(form.repeat && form.type === 'PERIODIC' ? `Inspection started, and ${Number(form.occurrences) - 1} later ones scheduled.` : 'Inspection started.');
+      onStarted(created.id);
+    } catch (caught) {
+      setError(messageOf(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const categories = INSPECTION_CATEGORY_OPTIONS.filter((option) => (external ? option.value === 'EXTERNAL' : option.value !== 'EXTERNAL'));
+  return (
+    <SideSlider title={external ? 'Set up an external inspection' : 'Start a mock inspection'} open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={start} disabled={busy}>{busy ? 'Starting…' : 'Start'}</button></>}>
+      {error ? <div className="alert r" role="alert">{error}</div> : null}
+      <section className="form-section">
+        <h3>What it is</h3>
+        <TextField label="Name" value={form.name} onChange={set('name')} placeholder="e.g. Safe and Well-led review" required />
+        <div className="form-grid">
+          <SelectField label="Care home" value={form.careHomeId} onChange={(value) => setForm((current) => ({ ...current, careHomeId: value, relatedActionId: '', connectedAssessmentId: '' }))} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" required />
+          <SelectField label="Scope" value={form.category} onChange={set('category')} options={categories} />
+          <SelectField label="Type" value={form.type} onChange={set('type')} options={ASSESSMENT_TYPE_OPTIONS} hint={ASSESSMENT_TYPE_HINTS[form.type]} />
+          {form.category === 'EXTERNAL' ? <TextField label="Carried out by" value={form.externalBody} onChange={set('externalBody')} placeholder="e.g. CQC, local authority" required /> : null}
+          <TextField label="Starts" type="date" value={form.periodStart} onChange={set('periodStart')} required />
+          <TextField label="Ends" type="date" value={form.periodEnd} onChange={set('periodEnd')} required />
+        </div>
+        {form.type === 'FOLLOW_UP' ? <SelectField label="Action it follows up" value={form.relatedActionId} onChange={set('relatedActionId')} options={actions.map((action) => ({ value: action.id, label: `${action.reference} ${action.title}` }))} placeholder="Choose…" required /> : null}
+        {form.type === 'PERIODIC' ? (
+          <div className="form-grid">
+            <SelectField label="Repeats" value={form.repeat} onChange={set('repeat')} options={RECURRENCE_OPTIONS} placeholder="Does not repeat" />
+            {form.repeat ? <TextField label="Every how many?" type="number" value={form.interval} onChange={set('interval')} hint="2 with Every month means every other month." /> : null}
+            {form.repeat ? <TextField label="How many in all?" type="number" value={form.occurrences} onChange={set('occurrences')} hint="Including this one; up to 24." /> : null}
+          </div>
+        ) : null}
+        <SelectField label="Connected inspection" value={form.connectedAssessmentId} onChange={set('connectedAssessmentId')} options={previous.map((row) => ({ value: row.id, label: `${row.reference} ${row.name}` }))} placeholder="None" hint="An earlier inspection this one builds on." />
+      </section>
+      <section className="form-section">
+        <h3>Assess against</h3>
+        <MultiSelectField label="Frameworks" options={frameworks.map((entry) => ({ value: entry.id, label: entry.name }))} value={frameworkIds} onChange={setFrameworkIds} placeholder="Choose…" />
+        <AssessAgainstPicker items={items} selected={itemIds} onChange={setItemIds} loading={loadingItems} />
+        <MultiSelectField label="Key questions" options={CQC_DOMAIN_OPTIONS} value={domains} onChange={setDomains} placeholder="All five" hint="Leave empty to cover all five." />
+      </section>
+      <section className="form-section">
+        <h3>Team</h3>
+        <div className="form-grid">
+          <SelectField label="Lead" value={form.leadId} onChange={set('leadId')} options={people} placeholder="Choose…" required />
+          {trial ? null : <SelectField label="Reviewer" value={form.reviewerId} onChange={set('reviewerId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" required />}
+          {trial ? null : <SelectField label="Approver" value={form.approverId} onChange={set('approverId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" required />}
+        </div>
+        <MultiSelectField label="Members" options={people.filter((person) => person.value !== form.leadId)} value={memberIds} onChange={setMemberIds} placeholder="None" hint="They can answer questions too." />
+      </section>
+    </SideSlider>
+  );
+}

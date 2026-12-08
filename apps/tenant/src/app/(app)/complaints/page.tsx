@@ -3,8 +3,8 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { ComplaintSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
-import { LogComplaintPanel } from '../../../components/complaints/LogComplaintPanel';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
+import { RecordFeedbackPanel } from '../../../components/feedback/RecordFeedbackPanel';
 import { COMPLAINT_CATEGORY_OPTIONS, COMPLAINT_DEADLINE_OPTIONS, COMPLAINT_STATUS_OPTIONS, COMPLAINT_STATUS_TONES, DEADLINE_STATE_TONES } from '../../../constants/complaints';
 import { services } from '../../../lib/api';
 import { describeDeadline } from '../../../lib/complaint-deadline';
@@ -33,9 +33,9 @@ function ComplaintsView() {
   return (
     <>
       <PageHeader
-        title="Complaints & feedback"
-        subtitle="Every complaint, who is handling it and the deadlines to acknowledge and reply."
-        actions={canLog ? <button type="button" className="btn primary" onClick={() => setLogging(true)}>＋ Log a complaint</button> : undefined}
+        title="Complaints"
+        subtitle="Every complaint, who is handling it and the deadlines to acknowledge and reply. Recording a complaint is not the same as investigating it."
+        actions={canLog ? <button type="button" className="btn primary" onClick={() => setLogging(true)}>＋ Record feedback</button> : undefined}
       />
       {canView ? (
         <div className="card flush">
@@ -49,10 +49,10 @@ function ComplaintsView() {
               { key: 'deadlineState', label: 'deadlines', options: COMPLAINT_DEADLINE_OPTIONS },
             ]}
           >
-            <select aria-label="Whose complaints" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+            <Select aria-label="Whose complaints" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
               <option value="">All complaints I can see</option>
               <option value="true">Only mine to handle</option>
-            </select>
+            </Select>
             {filters['unacknowledged'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, unacknowledged: '' })}>Not acknowledged ✕</button> : null}
             {filters['reopened'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, reopened: '' })}>Reopened ✕</button> : null}
           </ListToolbar>
@@ -77,7 +77,14 @@ function ComplaintsView() {
       ) : (
         <div className="card empty"><strong>You can log complaints but not read them.</strong><p>Each one goes to the people who handle complaints for the home.</p></div>
       )}
-      {logging ? <LogComplaintPanel onClose={() => setLogging(false)} onLogged={(created, canOpen) => (canOpen ? router.push(`/complaints/detail/?id=${created.id}`) : list.reload())} /> : null}
+      {logging ? (
+        <RecordFeedbackPanel
+          initialKind="COMPLAINT"
+          onClose={() => setLogging(false)}
+          onComplaint={(created, canOpen) => (canOpen ? router.push(`/complaints/detail/?id=${created.id}`) : list.reload())}
+          onCompliment={(saved) => router.push(`/compliance/feedback/detail/?id=${saved.id}`)}
+        />
+      ) : null}
     </>
   );
 }

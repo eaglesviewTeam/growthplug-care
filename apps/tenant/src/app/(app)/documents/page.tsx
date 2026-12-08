@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { DocumentSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { NewDocumentPanel } from '../../../components/documents/NewDocumentPanel';
 import { CONFIDENTIALITY_SHORT_LABELS, DATE_STATE_TONES, DOCUMENT_KIND_OPTIONS, DOCUMENT_STATUS_OPTIONS, DOCUMENT_STATUS_TONES, DOCUMENT_VIEW_OPTIONS } from '../../../constants/documents';
 import { services } from '../../../lib/api';
@@ -67,9 +67,9 @@ function LibraryView() {
             { key: 'categoryId', label: 'categories', options: categories },
           ]}
         >
-          <select aria-label="View" value={filters['view']} onChange={(event) => setFilters({ ...filters, view: event.target.value })} style={{ width: 'auto' }}>
+          <Select aria-label="View" value={filters['view']} onChange={(event) => setFilters({ ...filters, view: event.target.value })} style={{ width: 'auto' }}>
             {DOCUMENT_VIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
         </ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable

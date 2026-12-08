@@ -44,26 +44,26 @@ const RESOURCES: Resource[] = [
   { label: 'improvement plan', model: 'improvementPlan', list: '/intelligence/plans', detail: (id) => `/intelligence/plans/${id}`, writes: [(id) => ({ method: 'patch', path: `/intelligence/plans/${id}`, body: { title: 'Hijack' } }), (id) => ({ method: 'post', path: `/intelligence/plans/${id}/approve` }), (id) => ({ method: 'post', path: `/intelligence/plans/${id}/cancel` })] },
 ];
 
-/** Phase 7 and 8: another organisation, signed in with full rights of its own, reaches none of Zion Care's records. */
+/** Phase 7 and 8: another organisation, signed in with full rights of its own, reaches none of CarePlus Paradise's records. */
 describe('isolation: every phase 7 and 8 list and detail endpoint', () => {
   let testApp: TestApp;
   let birch: ApiClient;
-  let zion: ApiClient;
+  let paradise: ApiClient;
   const ids = new Map<string, string>();
 
   beforeAll(async () => {
     testApp = await createTestApp();
-    zion = await signIn(testApp.baseUrl, 'administrator');
+    paradise = await signIn(testApp.baseUrl, 'administrator');
     birch = (await ensureSecondOrganisation(testApp.baseUrl)).administrator;
-    const organisation = await database().organisation.findFirstOrThrow({ where: { legalName: 'Zion Care Ltd' } });
+    const organisation = await database().organisation.findFirstOrThrow({ where: { legalName: 'CarePlus Paradise' } });
     // Insights and evidence suggestions are produced by use, so make one of each for the sweep below.
     const oakHome = await database().careHome.findFirstOrThrow({ where: { organisationId: organisation.id, code: 'OAK' } });
     if (!(await database().insight.findFirst({ where: { organisationId: organisation.id } }))) {
       await database().insight.create({ data: { organisationId: organisation.id, careHomeId: oakHome.id, kind: 'RISK_SIGNAL', sourceKey: `e2e-isolation-${Date.now()}`, title: 'E2E isolation insight', summary: 'Created for the isolation tests.' } });
     }
     if (!(await database().evidenceClassification.findFirst({ where: { organisationId: organisation.id } }))) {
-      const upload = await zion.upload('/evidence', { title: 'Isolation test certificate', careHomeId: oakHome.id }, { name: 'isolation-certificate.txt', content: 'certificate', type: 'text/plain' });
-      await zion.post(`/intelligence/evidence/classify/${upload.body.id}`);
+      const upload = await paradise.upload('/evidence', { title: 'Isolation test certificate', careHomeId: oakHome.id }, { name: 'isolation-certificate.txt', content: 'certificate', type: 'text/plain' });
+      await paradise.post(`/intelligence/evidence/classify/${upload.body.id}`);
     }
     for (const resource of RESOURCES) {
       const row = await (database() as never as Record<string, { findFirst(args: object): Promise<{ id: string } | null> }>)[resource.model].findFirst({ where: { organisationId: organisation.id } });
@@ -82,9 +82,9 @@ describe('isolation: every phase 7 and 8 list and detail endpoint', () => {
   });
 
   describe.each(RESOURCES.map((resource) => [resource.label, resource] as const))('%s', (_label, resource) => {
-    it('is listed for Zion Care but never for the second organisation', async () => {
+    it('is listed for CarePlus Paradise but never for the second organisation', async () => {
       const id = ids.get(resource.label) as string;
-      const own = await zion.get(resource.list, { limit: 100 });
+      const own = await paradise.get(resource.list, { limit: 100 });
       expect(own.status).toBe(200);
       const theirs = await birch.get(resource.list, { limit: 100 });
       expect([200, 403]).toContain(theirs.status);
@@ -110,7 +110,7 @@ describe('isolation: every phase 7 and 8 list and detail endpoint', () => {
     });
   });
 
-  it('left every record exactly as Zion Care had it', async () => {
+  it('left every record exactly as CarePlus Paradise had it', async () => {
     const db = database() as never as Record<string, { count(args: object): Promise<number> }>;
     expect(await db['resident'].count({ where: { gpName: 'Hijack' } })).toBe(0);
     expect(await db['asset'].count({ where: { name: 'Hijack' } })).toBe(0);

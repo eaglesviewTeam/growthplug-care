@@ -25,7 +25,7 @@ describe('continuity and transport', () => {
     auditor = await signIn(testApp.baseUrl, 'auditor');
     willow = await signIn(testApp.baseUrl, 'willowManager');
     driver = await personWithPermissions(testApp.baseUrl, administrator, { key: 'e2e-driver', permissions: ['transport:view', 'transport:create', 'careHome:view'], homeCode: 'OAK' });
-    driverId = (await database().user.findFirstOrThrow({ where: { email: 'e2e-driver@zioncare.test' } })).id;
+    driverId = (await database().user.findFirstOrThrow({ where: { email: 'e2e-driver@careplusparadise.test' } })).id;
     oak = await homeId('OAK');
     // Driving licences are kept as workforce registrations; give the driver a valid one so only the things under test block.
     const registration = await administrator.post(`/workforce/${driverId}/registrations`, { body: 'Driving licence', registrationNumber: `DL-${RUN}`, expiresAt: isoDate(400) });

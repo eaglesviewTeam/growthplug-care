@@ -18,6 +18,7 @@ Where a statement is tested, the test file is named (all in `apps/api/test/e2e/`
 | Infection control | Outbreak counts by type and area | Aggregate counts only, no named people |
 | Workforce | Training, qualifications, professional registrations, driving licences, competency, supervision and appraisal dates | Personal data (employment) |
 | Transport | Trips with passenger counts, wheelchair counts and resident references | Personal data |
+| Schedule, attendance and absence | Shifts, clock-in and clock-out times, breaks, leave and sickness (the type of absence and an optional note), availability, contracted hours and hourly rate, timesheets | Personal data (employment); sickness is health data |
 | People using the system | Name, work email, phone, job title, sign-in history, sessions, audit trail of actions | Personal data (employment) |
 
 ## 2. Controls implemented
@@ -98,11 +99,27 @@ Where a statement is tested, the test file is named (all in `apps/api/test/e2e/`
   file content.
 - **Improvement plans and management reports use counts and figures only** for incidents, complaints and risks; report
   narrative from a model is validated so it cannot introduce numbers that are not in the figures. They are marked as drafts.
+- **Help with the wording of care notes is the one feature that sends clinical free text to the provider**, and it is off
+  unless `ANTHROPIC_API_KEY` is set **and** `CARE_NOTES_AI_ENABLED=true`. It sends only the note the carer is writing, when
+  they ask. The chosen resident's first, last and preferred names and anything shaped like an NHS number are swapped for
+  placeholders first. **Everything else in the note is sent as typed**, including health detail, other people's names and
+  misspelt or shortened forms of the resident's name. If the model declines, the provider may retry on another of its own
+  models. The suggestion is not saved unless the carer accepts it and saves the record; one that introduces a new number is
+  discarded. The request is recorded (who and which resident, never the text). Tested in `care-notes.service.spec.ts`.
 - Prompts treat stored text as data, not instructions, to reduce prompt-injection risk.
 - **Insights** are advice: nothing is changed until a person converts or accepts one, and an insight is visible only to people
   who may see the records it is based on (`13-insights`).
 
-### 2.7 Data import (migration)
+### 2.7 Working time
+
+- Where a home switches on location checking, the position sent when clocking is compared with the home's and **only the
+  yes or no result is stored**, never coordinates. Clocking still works if the position is refused; the record is then held
+  for a manager to check.
+- Notifications about absence say only that an absence or request is waiting, never its type or note. Absence types are
+  visible to people with `rota:view` in that home.
+- Attendance corrections need a second person, and keep what the record said before.
+
+### 2.8 Data import (migration)
 
 - Safeguarding data cannot be imported. People are imported as invited with no password and no email is sent. Imports need two
   different people, are all-or-nothing per batch, and are logged. Imported records are marked as created by "Data import".
@@ -120,7 +137,7 @@ These are not implemented or not decided in the system. None should be assumed t
 | O5 | **Encryption of other fields** | Only NHS numbers (and MFA seeds) are encrypted by the application. | Decide whether names, dates of birth, medical conditions and safeguarding text need field-level encryption, and confirm the database and storage providers encrypt at rest and in transit, with keys under the client's control. |
 | O6 | **Default access for staff** | The built-in Staff Member role holds `resident:view` and `clinical:view`/`create` at their home, so every member of staff at a home can open resident records (NHS number masked, no edit) and clinical records. Auditors and read-only reviewers hold neither. | Decide whether "all staff at the home" is acceptable or whether residents should be visible only to care and management roles, and adjust roles before go-live. |
 | O7 | **Who may export** | Export permissions are separate (`report:export`, `resident:export`), and reports contain counts and register data, not narrative. | Confirm who should hold export rights and whether exports need their own logging beyond the audit log entry. |
-| O8 | **Third-party processors** | Cloudinary or GCS (files), the database provider, SMTP provider, hosting (Render, Cloud Run, Firebase) and, if enabled, Anthropic. | Data processing agreements, locations (UK/EEA), sub-processors, and a decision on enabling the AI provider. If enabled, check that staff do not put resident names in file names or titles, because those are sent for classification. |
+| O8 | **Third-party processors** | Cloudinary or GCS (files), the database provider, SMTP provider, hosting (Render, Cloud Run, Firebase) and, if enabled, Anthropic (which receives care note text if help with wording is switched on). | Data processing agreements, locations (UK/EEA), sub-processors, and a decision on enabling the AI provider. If enabled, check that staff do not put resident names in file names or titles, because those are sent for classification. |
 | O9 | **Personal data in free text** | Staff can type anything into descriptions, comments and record entries. Restrictions work by record type, not by content. | Staff guidance and training on what not to write in titles, comments, file names, activity threads and complaint or incident descriptions. |
 | O10 | **Breach handling** | The audit log and access histories support investigation. There is no automated breach detection or alerting on unusual access. | Define the breach procedure and decide whether alerts on bulk access or out-of-hours access are needed. |
 | O11 | **Transport and catering lists** | Trips store resident references for allocated passengers; the kitchen list shows first name and initial. | Confirm both are proportionate, and whether a trip's resident list should be deleted after the trip. |

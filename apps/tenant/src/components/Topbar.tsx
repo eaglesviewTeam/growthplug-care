@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ThemeButton, initialsOf } from '@growthplug-care/shared-ui';
-import { usePermission } from '../lib/usePermission';
+import { Bell, ChevronDown, Home, PanelLeft } from 'lucide-react';
+import { BrandLogo, ThemeButton, initialsOf } from '@growthplug-care/shared-ui';
+import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useCareHomeStore } from '../store/care-home.store';
 import { CareHomeSwitcher } from './CareHomeSwitcher';
@@ -27,14 +28,25 @@ function useDismissOnOutsideClick(open: boolean, close: () => void) {
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const router = useRouter();
+  const pathname = usePathname().replace(/\/+$/, '') || '/';
   const { profile, signOut } = useAuthStore();
-  const { homes } = useCareHomeStore();
-  const [addOpen, setAddOpen] = useState(false);
+  const { homes, careHomeId } = useCareHomeStore();
   const [userOpen, setUserOpen] = useState(false);
-  const addRef = useDismissOnOutsideClick(addOpen, () => setAddOpen(false));
+  const [unread, setUnread] = useState(0);
   const userRef = useDismissOnOutsideClick(userOpen, () => setUserOpen(false));
-  const canAddRequirement = usePermission('compliance:create');
-  const canAddTask = usePermission('task:create');
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => services.notifications.unreadCount(careHomeId || undefined).then((result) => {
+      if (active) setUnread(result.count);
+    }).catch(() => undefined);
+    void refresh();
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pathname, careHomeId]);
 
   async function leave() {
     await signOut();
@@ -43,28 +55,31 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
   return (
     <header className="topbar">
-      <button type="button" className="btn burger" onClick={onMenu} aria-label="Open the menu">☰</button>
-      {homes.length > 1 ? (
+      <button type="button" className="btn burger" onClick={onMenu} aria-label="Open the sidebar" title="Open the sidebar"><PanelLeft size={20} /></button>
+      <Link href="/overview/" className="topbar-logo" aria-label="GrowthPlug Care home"><BrandLogo variant="symbol" width={36} /></Link>
+      {pathname === '/notifications' ? (
+        <div className="page-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/overview/" aria-label="Overview"><Home aria-hidden="true" size={18} /></Link>
+          <span aria-hidden="true">›</span>
+          <strong aria-current="page">Notifications</strong>
+        </div>
+      ) : homes.length > 1 ? (
         <CareHomeSwitcher />
       ) : homes.length === 1 ? (
         <strong>{homes[0].name}</strong>
       ) : null}
+      {pathname === '/overview' ? <span className="connection-state"><span aria-hidden="true" />Connected</span> : null}
       <span className="grow" />
-      {canAddRequirement || canAddTask ? (
-        <div className="menu" ref={addRef}>
-          <button type="button" className="btn accent" aria-haspopup="menu" aria-expanded={addOpen} onClick={() => setAddOpen((value) => !value)}>＋ Add new ▾</button>
-          {addOpen ? (
-            <div className="dropdown" role="menu">
-              {canAddRequirement ? <Link role="menuitem" href="/compliance/new/" onClick={() => setAddOpen(false)}>Add a compliance requirement</Link> : null}
-              {canAddTask ? <Link role="menuitem" href="/my-tasks/?new=1" onClick={() => setAddOpen(false)}>Add a task</Link> : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
       <ThemeButton />
+      <Link href="/notifications/" className="notification-link" aria-label={'Notifications' + (unread ? ', ' + unread + ' unread' : '')}>
+        <Bell aria-hidden="true" size={20} />
+        {unread > 0 ? <span className="notification-badge">{unread > 99 ? '99+' : unread}</span> : null}
+      </Link>
       <div className="menu" ref={userRef}>
-        <button type="button" className="avatar" aria-haspopup="menu" aria-expanded={userOpen} aria-label="Your account" onClick={() => setUserOpen((value) => !value)}>
-          {initialsOf(profile?.displayName ?? '')}
+        <button type="button" className="user-button" aria-haspopup="menu" aria-expanded={userOpen} aria-label="Your account" onClick={() => setUserOpen((value) => !value)}>
+          <span className="avatar">{initialsOf(profile?.displayName ?? '')}</span>
+          <span className="user-name">{profile?.displayName}</span>
+          <ChevronDown aria-hidden="true" size={16} />
         </button>
         {userOpen ? (
           <div className="dropdown" role="menu">

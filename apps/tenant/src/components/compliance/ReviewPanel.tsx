@@ -7,6 +7,7 @@ import { OUTCOMES_NEEDING_COMMENT, REVIEW_OUTCOMES } from '../../constants/compl
 import { RISK_LEVEL_OPTIONS } from '../../constants/list-filters';
 import type { ReviewFormState } from '../../interfaces/compliance.interface';
 import { services } from '../../lib/api';
+import { usePermission } from '../../lib/usePermission';
 import { messageOf, type FieldErrors } from '../../lib/validation';
 
 interface ReviewPanelProps {
@@ -17,7 +18,9 @@ interface ReviewPanelProps {
 }
 
 export function ReviewPanel({ detail, evidence, onClose, onSubmitted }: ReviewPanelProps) {
-  const [form, setForm] = useState<ReviewFormState>({ newStatus: '', comments: '', riskAssessment: '', reviewPeriod: '', evidenceIds: [] });
+  const today = new Date().toISOString().slice(0, 10);
+  const canSetNextReview = usePermission('compliance:edit', detail.row.careHomeId);
+  const [form, setForm] = useState<ReviewFormState>({ newStatus: '', reviewDate: today, comments: '', identifiedIssues: '', recommendedActions: '', nextReviewDate: '', riskAssessment: '', reviewPeriod: '', evidenceIds: [] });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const needsEvidence = form.newStatus === 'COMPLIANT' && !!detail.requirement.evidenceRequired;
@@ -27,13 +30,19 @@ export function ReviewPanel({ detail, evidence, onClose, onSubmitted }: ReviewPa
     if (!form.newStatus) found['newStatus'] = 'Choose the result of this review.';
     if (OUTCOMES_NEEDING_COMMENT.includes(form.newStatus) && !form.comments.trim()) found['comments'] = 'Add a comment explaining this result.';
     if (needsEvidence && !form.evidenceIds.length) found['evidence'] = 'Attach the evidence this requirement asks for.';
+    if (form.reviewDate > today) found['reviewDate'] = 'A review cannot be dated in the future.';
+    if (form.nextReviewDate && form.nextReviewDate <= today) found['nextReviewDate'] = 'Choose a date in the future.';
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
       await services.compliance.submitReview(detail.row.assignmentId, {
         newStatus: form.newStatus,
+        reviewDate: form.reviewDate || undefined,
         comments: form.comments || undefined,
+        identifiedIssues: form.identifiedIssues || undefined,
+        recommendedActions: form.recommendedActions || undefined,
+        nextReviewDate: canSetNextReview && form.nextReviewDate ? form.nextReviewDate : undefined,
         riskAssessment: form.riskAssessment || undefined,
         reviewPeriod: form.reviewPeriod || undefined,
         evidenceIds: form.evidenceIds,
@@ -70,7 +79,11 @@ export function ReviewPanel({ detail, evidence, onClose, onSubmitted }: ReviewPa
         {errors['newStatus'] ? <span className="error" role="alert">{errors['newStatus']}</span> : null}
       </fieldset>
       <TextAreaField label="Comments" value={form.comments} onChange={(value) => setForm({ ...form, comments: value })} error={errors['comments']} required={OUTCOMES_NEEDING_COMMENT.includes(form.newStatus)} hint="What did you check, and what did you find?" />
+      <TextAreaField label="Identified issues" value={form.identifiedIssues} onChange={(value) => setForm({ ...form, identifiedIssues: value })} hint="Describe any gaps that are still outstanding." rows={3} />
+      <TextAreaField label="Recommended actions" value={form.recommendedActions} onChange={(value) => setForm({ ...form, recommendedActions: value })} hint="What needs to happen to close the gaps." rows={3} />
       <div className="form-grid">
+        <TextField label="Review date" type="date" value={form.reviewDate} onChange={(value) => setForm({ ...form, reviewDate: value })} error={errors['reviewDate']} hint="Defaults to today." />
+        {canSetNextReview ? <TextField label="Next review date" type="date" value={form.nextReviewDate} onChange={(value) => setForm({ ...form, nextReviewDate: value })} error={errors['nextReviewDate']} hint="Left empty, it follows how often the requirement is reviewed." /> : null}
         <TextField label="Period covered" value={form.reviewPeriod} onChange={(value) => setForm({ ...form, reviewPeriod: value })} placeholder="e.g. November 2026" />
         <SelectField label="Risk you see now" value={form.riskAssessment} onChange={(value) => setForm({ ...form, riskAssessment: value })} placeholder="No change" options={RISK_LEVEL_OPTIONS} />
       </div>

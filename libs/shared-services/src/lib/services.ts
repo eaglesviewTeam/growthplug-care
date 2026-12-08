@@ -6,6 +6,7 @@ import type {
   CorrectiveActionDetail,
   CorrectiveActionSummary,
   AuditTemplateSummary,
+  AuditRoleHolders,
   AuditTemplateView,
   AuthenticatedProfile,
   CareHomeView,
@@ -14,6 +15,7 @@ import type {
   ComplianceRegisterRow,
   ComplianceRequirementView,
   ComplianceReviewView,
+  ComplianceOverviewSummary,
   ComplianceScore,
   DashboardFilters,
   DashboardOverview,
@@ -37,6 +39,7 @@ import type {
 import { createIncidentServices } from './services.incident';
 import { createSafeguardingServices } from './services.safeguarding';
 import { createRiskServices } from './services.risk';
+import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
 import { createWorkforceServices } from './services.workforce';
@@ -46,6 +49,15 @@ import { createDataImportServices } from './services.data-import';
 import { createNotificationSettingServices } from './services.notification-setting';
 import { createResidentServices } from './services.resident';
 import { createCareServices } from './services.care';
+import { createCareFormServices } from './services.care-form';
+import { createCareJourneyServices } from './services.care-journey';
+import { createCareDailyServices } from './services.care-daily';
+import { createAttendanceServices } from './services.attendance';
+import { createCareNoteServices } from './services.care-note';
+import { createTimesheetServices } from './services.timesheet';
+import { createRotaStaffingServices } from './services.rota-staffing';
+import { createRotaServices } from './services.rota';
+import { createCareApprovalServices } from './services.care-approval';
 import { createAssetServices } from './services.asset';
 import { createMaintenanceServices } from './services.maintenance';
 import { createHousekeepingServices } from './services.housekeeping';
@@ -142,9 +154,10 @@ export function createServices(api: ApiClient) {
     },
     notifications: {
       list: (query?: ListQuery) => api.get<Paginated<NotificationView>>(E.notifications.list, query),
-      unreadCount: () => api.get<{ count: number }>(E.notifications.unreadCount),
+      /** With a care home, counts that home's notifications plus those about everyone. */
+      unreadCount: (careHomeId?: string) => api.get<{ count: number }>(E.notifications.unreadCount, careHomeId ? { careHomeId } : undefined),
       read: (id: string) => api.post<void>(E.notifications.read(id)),
-      readAll: () => api.post<void>(E.notifications.readAll),
+      readAll: (careHomeId?: string) => api.post<void>(careHomeId ? `${E.notifications.readAll}?careHomeId=${careHomeId}` : E.notifications.readAll),
     },
     evidence: {
       list: (query?: ListQuery) => api.get<Paginated<EvidenceView>>(E.evidence.list, query),
@@ -159,6 +172,7 @@ export function createServices(api: ApiClient) {
       updateCategory: (id: string, data: Payload) => api.patch<ComplianceCategoryView>(E.compliance.category(id), data),
       register: (query?: ListQuery) => api.get<Paginated<ComplianceRegisterRow>>(E.compliance.register, query),
       score: (query?: DashboardFilters & { categoryId?: string }) => api.get<ComplianceScore>(E.compliance.score, query),
+      overviewSummary: (query?: { careHomeId?: string }) => api.get<ComplianceOverviewSummary>(E.compliance.overviewSummary, query),
       createRequirement: (data: Payload) => api.post<ComplianceRequirementView>(E.compliance.requirements, data),
       requirement: (id: string) => api.get<ComplianceRequirementView>(E.compliance.requirement(id)),
       updateRequirement: (id: string, data: Payload) => api.patch<ComplianceRequirementView>(E.compliance.requirement(id), data),
@@ -207,11 +221,15 @@ export function createServices(api: ApiClient) {
       publishTemplate: (id: string) => api.post<AuditTemplateView>(E.audits.publishTemplate(id)),
       newTemplateVersion: (id: string) => api.post<AuditTemplateView>(E.audits.templateVersion(id)),
       archiveTemplate: (id: string) => api.delete(E.audits.template(id)),
+      roleHolders: (roleId: string, careHomeIds: string[]) => api.get<AuditRoleHolders[]>(E.audits.roleHolders, { roleId, careHomeIds: careHomeIds.join(',') }),
       report: (id: string) => api.download(E.audits.report(id)),
     },
     incidents: createIncidentServices(api),
     safeguarding: createSafeguardingServices(api),
     risks: createRiskServices(api),
+    cqc: createCqcServices(api),
+    compliments: createComplimentServices(api),
+    lessons: createLessonServices(api),
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
     workforce: createWorkforceServices(api),
@@ -221,6 +239,15 @@ export function createServices(api: ApiClient) {
     notificationSettings: createNotificationSettingServices(api),
     residents: createResidentServices(api),
     care: createCareServices(api),
+    careForms: createCareFormServices(api),
+    careJourney: createCareJourneyServices(api),
+    careDaily: createCareDailyServices(api),
+    attendance: createAttendanceServices(api),
+    careNotes: createCareNoteServices(api),
+    timesheets: createTimesheetServices(api),
+    rotaStaffing: createRotaStaffingServices(api),
+    rota: createRotaServices(api),
+    careApprovals: createCareApprovalServices(api),
     assets: createAssetServices(api),
     maintenance: createMaintenanceServices(api),
     housekeeping: createHousekeepingServices(api),

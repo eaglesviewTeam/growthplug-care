@@ -5,7 +5,6 @@ import { useState } from 'react';
 import type { ImprovementPlanSummary } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
 import { GeneratePlanPanel } from '../../../../components/intelligence/GeneratePlanPanel';
-import { IntelligenceTabs } from '../../../../components/intelligence/IntelligenceTabs';
 import { PLAN_STATUS_OPTIONS, PLAN_TONES } from '../../../../constants/intelligence';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -26,7 +25,6 @@ export default function ImprovementPlansPage() {
   return (
     <>
       <PageHeader title="Improvement plans" subtitle="Plans drafted from your own records. A person edits and approves each one, and actions are only raised when you choose." actions={canCreate ? <button type="button" className="btn primary" onClick={() => setGenerating(true)}>＋ Draft a plan</button> : undefined} />
-      <IntelligenceTabs />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search plans…" filters={[{ key: 'status', label: 'statuses', options: PLAN_STATUS_OPTIONS }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { EvidenceClassificationView } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
 import { AiNotice } from '../../../../components/intelligence/AiNotice';
-import { IntelligenceTabs } from '../../../../components/intelligence/IntelligenceTabs';
 import { ReviewSuggestionPanel } from '../../../../components/intelligence/ReviewSuggestionPanel';
 import { CLASSIFICATION_STATUS_OPTIONS, CLASSIFICATION_TONES, confidenceLabel } from '../../../../constants/intelligence';
 import { services } from '../../../../lib/api';
@@ -24,7 +23,6 @@ export default function EvidenceSuggestionsPage() {
   return (
     <>
       <PageHeader title="Evidence suggestions" subtitle="When evidence is uploaded, a category, a clearer title and a matching requirement are suggested here." />
-      <IntelligenceTabs />
       <AiNotice />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search file names and titles…" filters={[{ key: 'status', label: 'statuses', options: CLASSIFICATION_STATUS_OPTIONS }]} />

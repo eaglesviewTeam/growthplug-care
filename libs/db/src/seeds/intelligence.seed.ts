@@ -16,7 +16,7 @@ const STEPS = [
 ];
 
 /**
- * Demonstration regulatory updates and improvement plans for the Zion Care organisation.
+ * Demonstration regulatory updates and improvement plans for the CarePlus Paradise organisation.
  * Returns how many plans were created, so the caller can set the IMP reference sequence.
  */
 export async function seedIntelligence(

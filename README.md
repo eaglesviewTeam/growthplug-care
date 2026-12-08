@@ -1,6 +1,6 @@
 # GrowthPlug Care
 
-*Every Operation. Every Standard. Every Day.*
+*Enabling New Possibilities*
 
 A multi-home care governance and compliance platform. Built from `GrowthPlug Care.docx` (the product specification) and the approved mockup, on the same Nx + NestJS + Prisma + PostgreSQL + Next.js architecture as `eaglesview360`.
 
@@ -18,7 +18,10 @@ Designed for people aged 30–50 who are not software specialists: plain languag
 | Phase 4 – Document control (versions, approval, publication, expiry, download history), policy acknowledgement, workforce compliance register (training, qualifications, registration, competency, supervision, appraisal; BudLearn port stubbed) | **Done** |
 | Phase 5 – Home and group dashboards, 12 reports with CSV/Excel/PDF export, notification preferences and configurable escalation, AI compliance assistant (permission-filtered; rule-based fallback without `ANTHROPIC_API_KEY`) | **Done** |
 | Phase 6 – Data import tooling (staging, approval, reconciliation, sign-off), end-to-end test suite (`npm run test:e2e`), deployment, UAT, migration and trial documents in `docs/` | **Done** (running migration and production deployment are manual steps) |
-| Phase 7 operational modules, Phase 8 intelligence | Not built |
+| Phase 7 operational modules, Phase 8 intelligence | Built (see `docs/UAT_PLAN.md`) |
+| Resident care journey – configurable care forms with sub-forms and mandatory fields, pre-admission and admission assessments, individual assessment areas, care plan approval and monthly review | **Done** |
+| Daily care – carer assignments, tailored daily records, shifts and handover, manager approval; optional AI tidying of notes (off by default) | **Done** |
+| Schedules and timesheets – templates, staffing requirements and gaps, leave and availability, shift requests, clocking and breaks, timesheets and overtime, CSV payroll export, workforce overview and reports | **Done** (see limits below) |
 
 ## Applications
 
@@ -44,10 +47,10 @@ psql postgres -c "CREATE ROLE growthplug_care LOGIN PASSWORD 'growthplug_care' C
 
 npm run db:generate
 npm run migration:run
-npm run db:seed          # local demo organisation "Zion Care Ltd"; prints the logins
+npm run db:seed          # local demo organisation "CarePlus Paradise"; prints the logins
 ```
 
-`./scripts/reset-local-db.sh` drops, migrates and re-seeds the **local** database (it refuses non-local URLs).
+`npm run db:reset` wipes the database in `.env`, re-applies migrations and re-seeds the demo data. For anything other than localhost it asks you to type the host first (`npm run db:reset -- --yes` skips the prompt).
 
 Then in three terminals: `npm run dev`, `npm run tenant:dev`, `npm run admin:dev`. Tenant and admin builds need `API_BASE_URL` and `API_VERSION` (see their `.env.example`).
 
@@ -59,14 +62,28 @@ Password for every organisation user: `Welcome12345` (local seed only).
 
 | Email | Sees |
 |---|---|
-| sarah.mitchell@zioncare.test | Everything (Organisation Administrator) |
-| kemi.brown@zioncare.test | Compliance Manager, all homes |
-| helen.carter@zioncare.test | Regional Manager, South East |
-| david.okafor@zioncare.test | Care Home Manager, Oakfield House only |
-| ade.bello@zioncare.test | Auditor: carries out the seeded audits |
-| priya.nair@zioncare.test | Staff, Oakfield House: tasks only |
+| sarah.mitchell@careplusparadise.test | Everything (Organisation Administrator) |
+| kemi.brown@careplusparadise.test | Compliance Manager, all homes |
+| helen.carter@careplusparadise.test | Regional Manager, South East |
+| david.okafor@careplusparadise.test | Care Home Manager, Oakfield House only |
+| ade.bello@careplusparadise.test | Auditor: carries out the seeded audits |
+| priya.nair@careplusparadise.test | Staff (carer), Oakfield House: own tasks, shifts, timesheets and assigned residents |
+| joseph.mensah@careplusparadise.test | Second carer, Oakfield House |
+| grace.wood@careplusparadise.test | Schedule Coordinator, Oakfield House |
+| hannah.price@careplusparadise.test | HR Administrator |
+| peter.lane@careplusparadise.test | Payroll Administrator |
+| nadia.cole@careplusparadise.test | Deputy Manager, Oakfield House |
+| amara.okoye@careplusparadise.test | Night carer, Oakfield House |
+| lena.hart@careplusparadise.test | Carer, Willow Court |
+| samuel.obi@careplusparadise.test | Carer, Elm Grove |
 
 Platform console: `platform@growthplug.test` / `Platform12345`.
+
+The demo schedule is dated around the day you seed: Oakfield House has shifts for both carers, worked shifts with timesheets at each stage, unfilled shifts, leave, a swap request and an attendance correction. On an existing demo organisation, `db:seed` changes no existing records; it adds the People section data (carers, care records, forms, handovers and schedule for the other homes) once. Use `db:reset` for a completely fresh set.
+
+## AI note wording
+
+Carers can ask for a rough care note or handover to be reworded, and choose whether to use the result. It is off unless `ANTHROPIC_API_KEY` is set **and** `CARE_NOTES_AI_ENABLED=true`. Read `docs/DATA_PROTECTION_NOTES.md` and get approval before turning it on for real residents. It is tested with a stand-in client only, not against the live API.
 
 ## Commands
 
@@ -87,6 +104,8 @@ npm run tenant:build && npm run admin:build
 
 ## Not done yet / follow-ups
 
+- Care and schedule: medication is a record, not an electronic administration chart. The default care forms are defined in code until a manager edits them. Carers' care and clinical records are limited to assigned residents, but anyone with `resident:view` still sees resident profiles across the home.
+- Schedule: payroll is a CSV export; the mobile experience is the responsive web app; no automatic missed-clock-in alerts; no whole-week schedule templates; cover suggestions are rule based; incidents are not linked to shifts; staffing needs consider resident numbers, not dependency levels.
 - Verified by automated API tests and scripted HTTP checks; the UI has been type-checked and production-built, but **not yet clicked through in a browser**.
 - Corrective actions: raised automatically when an audit is approved (one per finding) and when a non-compliant or partly compliant review is approved; also raised by hand. Incidents and risks (phase 3) will raise them through the same `ActionRaisingService`.
 - Audits: the PDF report has no embedded photos (evidence is listed by file name). Signature, rating scale (1 to 5) and "only ask when" conditions are built.

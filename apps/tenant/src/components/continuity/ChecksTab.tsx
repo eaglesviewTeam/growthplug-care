@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { PREPAREDNESS_CHECK_TYPE_LABELS, type PreparednessCheckSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { CHECK_OUTCOME_TONES, CHECK_STATE_OPTIONS, CHECK_TYPE_OPTIONS, DUE_STATE_TONES } from '../../constants/continuity';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -35,10 +35,10 @@ export function ChecksTab({ reloadKey, onChanged }: { reloadKey: number; onChang
           { key: 'checkType', label: 'kinds of check', options: CHECK_TYPE_OPTIONS },
         ]}
       >
-        <select aria-label="Whose checks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+        <Select aria-label="Whose checks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
           <option value="">All checks I can see</option>
           <option value="true">Only mine to do</option>
-        </select>
+        </Select>
       </ListToolbar>
       {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
       <DataTable

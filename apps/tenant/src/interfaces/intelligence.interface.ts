@@ -1,11 +1,3 @@
-import type { PermissionKey } from '@growthplug-care/shared-types';
-
-export interface IntelligenceTab {
-  href: string;
-  label: string;
-  permission: PermissionKey;
-}
-
 export interface RegulatoryFormValues {
   title: string;
   source: string;

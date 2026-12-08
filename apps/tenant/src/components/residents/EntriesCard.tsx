@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { ResidentDetail, ResidentEntryView } from '@growthplug-care/shared-types';
-import { CheckboxField, Paginator, SelectField, SideSlider, TextAreaField, formatDateTime, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { CheckboxField, Paginator, SelectField, SideSlider, TextAreaField, formatDateTime, toast, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { ENTRY_CATEGORY_OPTIONS } from '../../constants/residents';
 import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
@@ -49,10 +49,10 @@ export function EntriesCard({ resident }: { resident: ResidentDetail }) {
       <div className="row between" style={{ flexWrap: 'wrap' }}>
         <h3 style={{ margin: 0 }}>Record entries</h3>
         <div className="row">
-          <select aria-label="Kind of entry" value={category} onChange={(event) => setCategory(event.target.value)} style={{ width: 'auto' }}>
+          <Select aria-label="Kind of entry" value={category} onChange={(event) => setCategory(event.target.value)} style={{ width: 'auto' }}>
             <option value="">All kinds</option>
             {ENTRY_CATEGORY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          </Select>
           {resident.permissions.canEdit ? <button type="button" className="btn small" onClick={() => setAdding(true)}>＋ Add an entry</button> : null}
         </div>
       </div>

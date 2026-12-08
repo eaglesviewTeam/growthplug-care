@@ -20,7 +20,7 @@ describe('complaints: log, investigate, respond, resolve, reopen', () => {
     oakfield = await signIn(testApp.baseUrl, 'oakfieldManager');
     compliance = await signIn(testApp.baseUrl, 'complianceManager');
     oak = await homeId('OAK');
-    handlerId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@zioncare.test' } })).id;
+    handlerId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();

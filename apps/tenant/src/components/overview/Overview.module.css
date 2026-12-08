@@ -1,0 +1,89 @@
+.summary { display: grid; grid-template-columns: 1.12fr repeat(3, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1rem; }
+.scoreCard, .summaryCard { min-width: 0; min-height: 130px; padding: .9rem 1rem; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 3px 12px rgba(37, 74, 143, .08); color: var(--text); text-decoration: none; }
+.scoreCard { display: flex; align-items: center; justify-content: center; gap: .9rem; background: linear-gradient(135deg, #e9fff5, var(--surface)); border-color: #b9ebd5; }
+.scoreCard :global(.ring) { width: 110px; height: 110px; flex: none; }
+.scoreCard :global(.ring) i { width: 84px; height: 84px; font-size: 1.6rem; }
+.scoreCopy { display: flex; flex-direction: column; min-width: 0; gap: .22rem; }
+.scoreCopy h2, .summaryCopy h2 { margin: 0; font-size: 1rem; line-height: 1.2; }
+.scoreCopy > span { color: var(--text); font-size: .84rem; }
+.scoreCopy strong { display: inline-flex; align-items: center; gap: .35rem; margin-top: .5rem; color: var(--green); font-size: .85rem; }
+.summaryCard { display: flex; align-items: center; gap: .9rem; background: var(--surface); }
+.summary-card-amber { background: linear-gradient(135deg, #fffaf4, var(--amber-soft)); border-color: #f7d1a7; }
+.summary-card-red { background: linear-gradient(135deg, #fff7f8, var(--red-soft)); border-color: #f2c5cc; }
+.summary-card-blue { background: linear-gradient(135deg, #f7f9ff, var(--blue-soft)); border-color: #cad8ff; }
+.summaryIcon { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 17px; }
+.summary-amber { background: #fff0d8; color: #ee8c00; }
+.summary-red { background: #ffe1e5; color: #d72e3e; }
+.summary-blue { background: #e2edff; color: #1674ea; }
+.summaryCopy { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: .12rem; }
+.summaryValue { font-size: 2.2rem; line-height: 1; }
+.value-amber { color: #c86600; } .value-red { color: #c52d35; } .value-blue { color: #102b67; }
+.summaryDetail { color: var(--muted); font-size: .84rem; line-height: 1.2; }
+.summaryArrow { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .85); color: var(--primary); }
+.summaryCard:hover, .scoreCard:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.summaryCard:focus-visible, .scoreCard:focus-visible, .stat:focus-visible, .pill:focus-visible, .viewAll:focus-visible, .requirementRow:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.group { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: .85rem; min-width: 0; box-shadow: 0 3px 12px rgba(37, 74, 143, .06); }
+.group-quality { background: linear-gradient(140deg, #f5f9ff, #f2f5ff); border-color: #d5e2ff; }
+.group-safety { background: linear-gradient(140deg, #fff8f9, #faf4ff); border-color: #eadbff; }
+.group-operations { background: linear-gradient(140deg, #f4faff, #f2f7ff); border-color: #d8e6ff; }
+.group-admin { background: linear-gradient(140deg, #fbf8ff, #f7f3ff); border-color: #e4d7ff; }
+.groupHead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .55rem; padding: 0 .15rem; }
+.groupHead h2 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.12rem; }
+.group-quality .groupHead h2 svg { color: #079c61; }
+.group-safety .groupHead h2 svg { color: #d9394d; }
+.group-operations .groupHead h2 svg { color: #1478e8; }
+.group-admin .groupHead h2 svg { color: #8350e8; }
+.group-quality .stat:first-child .statIcon { background: var(--blue-soft); color: var(--blue); }
+.group-quality .stat:first-child .statValue { color: #102b67; }
+.pill { display: inline-flex; align-items: center; gap: .35rem; background: #fff0d8; color: #c65100; border-radius: 999px; padding: .3rem .7rem; font-weight: 700; font-size: .82rem; text-decoration: none; min-height: 34px; }
+.viewAll { display: inline-flex; align-items: center; gap: .3rem; color: var(--blue); font-weight: 700; font-size: .85rem; text-decoration: none; min-height: 34px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.stat { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: .1rem .45rem; padding: .55rem .7rem; border: 1px solid rgba(191, 207, 237, .42); border-radius: 14px; background: rgba(255, 255, 255, .68); text-decoration: none; color: var(--text); min-height: 68px; }
+.stat:hover { border-color: var(--primary); background: var(--surface); }
+.statLabel { grid-column: 1 / -1; color: var(--text); font-size: .8rem; line-height: 1.15; }
+.statValue { font-size: 1.55rem; font-weight: 800; line-height: 1.05; }
+.statIcon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--border); color: var(--muted); align-self: center; }
+.tone-g { color: var(--green); } .tone-a { color: var(--amber); } .tone-r { color: var(--red); } .tone-b { color: var(--blue); }
+.bg-g { background: var(--green-soft); color: var(--green); } .bg-a { background: var(--amber-soft); color: var(--amber); } .bg-r { background: var(--red-soft); color: var(--red); } .bg-b { background: var(--blue-soft); color: var(--blue); }
+
+.bottom { display: grid; grid-template-columns: 3fr 2fr; gap: .9rem; }
+.requirementRow { display: grid; grid-template-columns: minmax(0, 10rem) 1fr 2rem; align-items: center; gap: .7rem; text-decoration: none; color: var(--text); min-height: 32px; }
+.track { height: 12px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 999px; }
+.fill-g { background: var(--green); } .fill-a { background: var(--amber); } .fill-r { background: var(--red); } .fill-b { background: var(--blue); } .fill-n { background: var(--muted); }
+.count { text-align: right; font-weight: 800; }
+.heroActions { display: flex; flex-wrap: wrap; gap: .55rem; }
+
+@media (max-width: 1100px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .groups, .bottom { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .summary { grid-template-columns: 1fr; }
+  .scoreCard, .summaryCard { min-height: 116px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .requirementRow { grid-template-columns: 1fr 2rem; }
+  .requirementRow .track { grid-column: 1 / -1; order: 3; }
+}
+
+/* Dark theme: the cards above use fixed light tints; swap them for theme surfaces and accent colours. */
+:global(:root[data-theme='dark']) .scoreCard { background: linear-gradient(135deg, var(--green-soft), var(--surface)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-amber { background: linear-gradient(135deg, var(--surface), var(--amber-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-red { background: linear-gradient(135deg, var(--surface), var(--red-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-card-blue { background: linear-gradient(135deg, var(--surface), var(--blue-soft)); border-color: var(--border); }
+:global(:root[data-theme='dark']) .summary-amber { background: var(--amber-soft); color: var(--amber); }
+:global(:root[data-theme='dark']) .summary-red { background: var(--red-soft); color: var(--red); }
+:global(:root[data-theme='dark']) .summary-blue { background: var(--blue-soft); color: var(--blue); }
+:global(:root[data-theme='dark']) .value-amber { color: var(--amber); }
+:global(:root[data-theme='dark']) .value-red { color: var(--red); }
+:global(:root[data-theme='dark']) .value-blue { color: var(--blue); }
+:global(:root[data-theme='dark']) .summaryArrow { background: rgba(255, 255, 255, .08); }
+:global(:root[data-theme='dark']) .scoreCard, :global(:root[data-theme='dark']) .summaryCard, :global(:root[data-theme='dark']) .group { box-shadow: none; }
+:global(:root[data-theme='dark']) .group-quality, :global(:root[data-theme='dark']) .group-safety,
+:global(:root[data-theme='dark']) .group-operations, :global(:root[data-theme='dark']) .group-admin { background: var(--surface); border-color: var(--border); }
+:global(:root[data-theme='dark']) .group-quality .stat:first-child .statValue { color: var(--blue); }
+:global(:root[data-theme='dark']) .pill { background: var(--amber-soft); color: var(--amber); }
+:global(:root[data-theme='dark']) .stat { background: rgba(255, 255, 255, .03); border-color: var(--border); }
+:global(:root[data-theme='dark']) .stat:hover { background: var(--primary-soft); }

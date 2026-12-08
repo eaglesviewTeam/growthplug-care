@@ -17,9 +17,9 @@ export function canMovePlan(from: CarePlanStatus, to: CarePlanStatus): boolean {
 }
 
 /** Why a draft cannot be approved by this person, or null when it can. */
-export function approvalBlocker(plan: { status: CarePlanStatus; authorId: string }, approverId: string): string | null {
+export function approvalBlocker(plan: { status: CarePlanStatus; authorId: string }, approverId: string, selfApprovalAllowed = false): string | null {
   if (plan.status !== 'DRAFT') return 'Only a draft can be approved.';
-  if (plan.authorId === approverId) return 'A different person must approve this plan: you wrote it.';
+  if (plan.authorId === approverId && !selfApprovalAllowed) return 'A different person must approve this plan: you wrote it.';
   return null;
 }
 
@@ -45,7 +45,7 @@ export function resolveReviewDate(requested: Date | null | undefined, domain: Ca
   const date = requested ?? new Date(from.getTime() + DEFAULT_REVIEW_DAYS[domain] * DAY);
   if (Number.isNaN(date.getTime())) return { error: 'That review date is not valid.' };
   if (date.getTime() <= from.getTime()) return { error: 'The review date must be in the future.' };
-  if (date.getTime() - from.getTime() > MAXIMUM_REVIEW_DAYS * DAY) return { error: 'The review date cannot be more than a year away.' };
+  if (date.getTime() - from.getTime() > MAXIMUM_REVIEW_DAYS * DAY) return { error: 'Care plans are reviewed monthly: choose a date within 31 days.' };
   return { date };
 }
 

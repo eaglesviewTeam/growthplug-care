@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { APPROVER_TIER_LABELS, formatPounds, type PurchaseRequestSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { BUDGET_CATEGORY_OPTIONS, REQUEST_STATUS_OPTIONS, REQUEST_STATUS_TONES } from '../../constants/procurement';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -33,10 +33,10 @@ export function RequestsTab({ queue }: { queue: boolean }) {
           ]}
         >
           {queue ? null : (
-            <select aria-label="Whose requests" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+            <Select aria-label="Whose requests" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
               <option value="">All I can see</option>
               <option value="true">Only mine</option>
-            </select>
+            </Select>
           )}
           {canCreate && !queue ? <button type="button" className="btn primary" onClick={() => setCreating(true)}>＋ New request</button> : null}
         </ListToolbar>

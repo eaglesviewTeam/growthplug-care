@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import type { DocumentCategoryView } from '@growthplug-care/shared-types';
-import { CheckboxField, PageHeader, TextField, toast } from '@growthplug-care/shared-ui';
+import { CheckboxField, PageHeader, toast } from '@growthplug-care/shared-ui';
+import { AddCategoryDialog } from '../../../../components/AddCategoryDialog';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
@@ -12,7 +13,7 @@ import { messageOf } from '../../../../lib/validation';
 export default function DocumentSettingsPage() {
   const canConfigure = useOrganisationPermission('document:configure');
   const [categories, setCategories] = useState<DocumentCategoryView[]>([]);
-  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -37,14 +38,8 @@ export default function DocumentSettingsPage() {
 
   return (
     <>
-      <PageHeader title="Document categories" subtitle="How documents are grouped in the library." actions={<Link href="/documents/" className="btn">Back</Link>} />
-      <div className="card">
-        <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div style={{ flex: 1, minWidth: 220 }}><TextField label="New category" value={name} onChange={setName} placeholder="e.g. Medication procedures" /></div>
-          <button type="button" className="btn primary" disabled={busy || name.trim().length < 2} onClick={() => run(async () => { await services.documents.categories.create({ name: name.trim() }); setName(''); }, 'Category added.')}>Add</button>
-        </div>
-      </div>
-      <div className="card flush" style={{ marginTop: '1rem' }}>
+      <PageHeader title="Document categories" subtitle="How documents are grouped in the library." actions={<><Link href="/documents/" className="btn">Back</Link><button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add category</button></>} />
+      <div className="card flush">
         <ul className="timeline" style={{ margin: '1rem' }}>
           {categories.map((category) => (
             <li key={category.id}>
@@ -59,6 +54,13 @@ export default function DocumentSettingsPage() {
           ))}
         </ul>
       </div>
+      <AddCategoryDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add a document category"
+        placeholder="e.g. Medication procedures"
+        onSave={async (categoryName) => { await services.documents.categories.create({ name: categoryName }); toast('Category added.'); load(); }}
+      />
     </>
   );
 }

@@ -1,6 +1,6 @@
-# Data migration runbook: Zion Care
+# Data migration runbook: CarePlus Paradise
 
-How Zion Care's existing information is moved into GrowthPlug Care (spec 6.1). Everything happens on the **Data import**
+How CarePlus Paradise's existing information is moved into GrowthPlug Care (spec 6.1). Everything happens on the **Data import**
 screen (Administration → Data import, `/administration/imports`). No one edits the production database by hand.
 
 This document is written so the client and the operations team can run the migration themselves. If you only read one part,
@@ -52,9 +52,9 @@ The software cannot do these. Allow time for them; they are most of the work.
 | Role | Who | Does |
 |---|---|---|
 | Migration lead | GrowthPlug delivery | Owns the plan, uploads files, fixes mappings, produces the exception reports |
-| Client data owner | Zion Care (named in the plan) | Supplies and cleans the files, states the expected totals, validates in staging |
-| Approver | A second GrowthPlug or Zion Care person with `dataImport:approve` | Approves each batch, runs the import, signs off, may undo an import |
-| Organisation administrator | Zion Care | Confirms the structure and the people at the end, sends invitations |
+| Client data owner | CarePlus Paradise (named in the plan) | Supplies and cleans the files, states the expected totals, validates in staging |
+| Approver | A second GrowthPlug or CarePlus Paradise person with `dataImport:approve` | Approves each batch, runs the import, signs off, may undo an import |
+| Organisation administrator | CarePlus Paradise | Confirms the structure and the people at the end, sends invitations |
 
 Only the organisation administrator role, and a role you create with the three `dataImport` permissions held
 organisation-wide, can use the import screens. For a full load you need **three different people**: one to upload, one to approve,
@@ -241,7 +241,7 @@ Import after: REGIONS.
 | Operational beds | No | Whole number. Example: `38` |
 | Current occupancy | No | Whole number. Example: `35` |
 | Location registration number | No |   Example: `1-123456789` |
-| Registered provider | No |   Example: `Zion Care Ltd` |
+| Registered provider | No |   Example: `CarePlus Paradise` |
 | Registration status | No | PENDING, REGISTERED, SUSPENDED, DEREGISTERED. Defaults to PENDING. Example: `REGISTERED` |
 | Registration date | No | YYYY-MM-DD or DD/MM/YYYY. Example: `2019-04-01` |
 | Opening date | No | YYYY-MM-DD or DD/MM/YYYY. Example: `2015-09-14` |
@@ -472,7 +472,7 @@ Copy this table for each environment (staging, production).
 | Documents | | | | | | | | | | |
 | Training records | | | | | | | | | | |
 
-**Client statement:** "I confirm that the records above agree with the information Zion Care supplied, that the records left
+**Client statement:** "I confirm that the records above agree with the information CarePlus Paradise supplied, that the records left
 out are listed in the exception reports we received, and that we accept the migrated data."
 
 | | Name | Role | Date | Signature |

@@ -1,6 +1,6 @@
 # Production deployment checklist
 
-For the Zion Care launch (spec 6.4). Work down the list in order. Tick a box only when you have seen it work, and write the
+For the CarePlus Paradise launch (spec 6.4). Work down the list in order. Tick a box only when you have seen it work, and write the
 date and your name beside anything that needs a record. Where this repo does not hold the answer, the sibling repo
 `growthplug-care-infra` does: start with its `docs/SETUP_CHECKLIST.md` (accounts, secrets, GitHub environments).
 
@@ -27,6 +27,11 @@ workflow, which should require a reviewer.
 - [ ] `INTERNAL_CRON=false` on Cloud Run, because the scheduled jobs are called over HTTP (section 6).
 - [ ] `ANTHROPIC_API_KEY` is set **only if** the organisation wants the AI assistant to use a language model. Without it the
       assistant answers in its simpler rule-based mode. Record the decision.
+- [ ] `CARE_NOTES_AI_ENABLED` is `false` unless the data protection officer has approved sending care note text to the
+      provider (data protection notes).
+- [ ] Before migrating an existing database, tell the client: the care and schedule migrations add permissions to existing system
+      roles, add the Schedule Coordinator, HR Administrator and Payroll Administrator roles, bring care plan review dates forward to
+      monthly, and carers then see care records only for residents assigned to them (assign carers first).
 - [ ] The production GitHub environment requires a reviewer, and `GH_PAT`, `GCP_SERVICE_KEY`, `FIREBASE_SERVICE_KEY` are set.
 - [ ] `.firebaserc` points at the right project and sites (it currently names the shared `eaglesview360-b81f9` project:
       confirm that is intended).
@@ -51,7 +56,7 @@ Never run these from a laptop with the production URL in a shell that also runs 
 
 Follow `docs/MIGRATION_RUNBOOK.md` for the loading order and sign-off. In short:
 
-- [ ] Organisation "Zion Care Ltd" created from the admin console, package set (Full Platform if the AI assistant is wanted),
+- [ ] Organisation "CarePlus Paradise" created from the admin console, package set (Full Platform if the AI assistant is wanted),
       first administrator invited.
 - [ ] Regions, then care homes, then departments exist (Administration → Regions, Care homes, Departments).
 - [ ] Compliance categories and the compliance register are loaded.

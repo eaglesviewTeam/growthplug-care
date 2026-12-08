@@ -8,6 +8,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { dateRangeFilter, enumFilter, scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CareResidentService } from './care-resident.service';
+import { CareScopeService } from './care-scope.service';
 import { CARED_FOR_RESIDENT_STATUSES, CARE_ACCESS_ACTIONS, FLAG_NOTIFICATION_REPEAT_MINUTES, WEIGHT_LOSS_FLAG } from './constants/care.constants';
 import { ListObservationsDto, RecordObservationsDto } from './dto/care-observation.dto';
 import { toObservationView } from './helpers/care.mapper';
@@ -25,12 +26,14 @@ export class CareObservationsService {
     private readonly auditLog: AuditService,
     private readonly notifications: NotificationsService,
     private readonly residents: CareResidentService,
+    private readonly scope: CareScopeService,
   ) {}
 
   async list(user: RequestUser, query: ListObservationsDto): Promise<Paginated<ObservationView>> {
     const where = {
       ...scopeToOrganisation(user.organisationId, {}),
       ...this.access.homeFilter(user, 'clinical:view'),
+      ...(await this.scope.records(user)),
       ...enumFilter(query.type, OBSERVATION_TYPES, 'type'),
       ...dateRangeFilter(query, 'recordedAt'),
       ...(query.residentId ? { residentId: query.residentId } : {}),

@@ -24,6 +24,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ReferenceService } from '../reference/reference.service';
 import { TasksService } from '../tasks/tasks.service';
 import { CareResidentService } from './care-resident.service';
+import { CareScopeService } from './care-scope.service';
 import { CARE_ACCESS_ACTIONS, CARE_PLAN_ENTITY, CARE_REFERENCE_PREFIX, IN_USE_PLAN_STATUSES, OPEN_PLAN_STATUSES, PLANNABLE_RESIDENT_STATUSES, REVIEW_REMINDER_WINDOW_DAYS } from './constants/care.constants';
 import { ApproveCarePlanDto, ArchiveCarePlanDto, CreateCarePlanDto, ListCarePlansDto, RecordCareReviewDto, UpdateCarePlanDto } from './dto/care-plan.dto';
 import { approvalBlocker, canMovePlan, canReviewPlan, editBlocker, newVersionBlocker, nextVersionFrom, resolveReviewDate } from './helpers/care-plan-workflow.helper';
@@ -44,6 +45,7 @@ export class CarePlansService {
     private readonly notifications: NotificationsService,
     private readonly activity: ActivityService,
     private readonly residents: CareResidentService,
+    private readonly scope: CareScopeService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -55,6 +57,7 @@ export class CarePlansService {
     const where = {
       ...scopeToOrganisation(user.organisationId, {}),
       ...this.access.homeFilter(user, 'clinical:view'),
+      ...(await this.scope.records(user)),
       ...enumFilter(query.status, CARE_PLAN_STATUSES, 'status'),
       ...(query.residentId ? { residentId: query.residentId } : {}),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
@@ -87,6 +90,7 @@ export class CarePlansService {
     await this.residents.log(user, row.residentId, CARE_ACCESS_ACTIONS.planViewed, row.reference);
     const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(user.access, key, row.careHomeId);
     const status = row.status as CarePlanStatus;
+    const selfApproval = await this.selfApprovalAllowed(row.careHomeId);
     return {
       ...toPlanSummary(row, names),
       summary: row.summary,
@@ -99,7 +103,7 @@ export class CarePlansService {
       permissions: {
         canEdit: editBlocker({ status }) === null && can('clinical:edit'),
         canSubmit: status === 'DRAFT' && can('clinical:edit'),
-        canApprove: approvalBlocker({ status, authorId: row.authorId }, user.id) === null && can('clinical:approve'),
+        canApprove: approvalBlocker({ status, authorId: row.authorId }, user.id, selfApproval) === null && can('clinical:approve'),
         canReview: canReviewPlan(status) && can('clinical:edit'),
         canArchive: canMovePlan(status, 'ARCHIVED') && can('clinical:approve'),
         canNewVersion: newVersionBlocker({ status }, newerDraft?.reference ?? null) === null && can('clinical:edit'),
@@ -156,7 +160,7 @@ export class CarePlansService {
 
   async approve(user: RequestUser, id: string, dto: ApproveCarePlanDto): Promise<CarePlanDetail> {
     const row = await this.requireRow(user, id, 'clinical:approve');
-    const blocked = approvalBlocker({ status: row.status as CarePlanStatus, authorId: row.authorId }, user.id);
+    const blocked = approvalBlocker({ status: row.status as CarePlanStatus, authorId: row.authorId }, user.id, await this.selfApprovalAllowed(row.careHomeId));
     if (blocked) throw new ConflictException(blocked);
     const now = new Date();
     const review = resolveReviewDate(dto.reviewDate ? new Date(dto.reviewDate) : null, row.domain as CarePlanDomain, now);
@@ -196,6 +200,7 @@ export class CarePlansService {
     const blocked = newVersionBlocker({ status: row.status as CarePlanStatus }, draft?.reference ?? null);
     if (blocked) throw new ConflictException(blocked);
     const created = await this.insert(user, row.careHomeId, { residentId: row.residentId, domain: row.domain, title: row.title, summary: row.summary ?? undefined, goals: row.goals ?? undefined, interventions: row.interventions ?? undefined, risks: row.risks ?? undefined, preferences: row.preferences ?? undefined }, nextVersionFrom(row));
+    await this.copyActivities(row.id, created.id);
     await this.activity.add(user, user.organisationId, CARE_PLAN_ENTITY, id, `New version started (${created.reference})`, 'STATUS_CHANGE');
     await this.residents.log(user, row.residentId, CARE_ACCESS_ACTIONS.planChanged, `${created.reference} started from ${row.reference}`);
     return this.get(user, created.id);
@@ -274,12 +279,24 @@ export class CarePlansService {
     return [...chain.values()].sort((a, b) => b.versionNumber - a.versionNumber);
   }
 
+  /** The new draft starts with the same daily activities, which may then be changed. */
+  private async copyActivities(fromPlanId: string, toPlanId: string): Promise<void> {
+    const rows = await this.prisma.careActivity.findMany({ where: { carePlanId: fromPlanId, isActive: true } });
+    if (!rows.length) return;
+    await this.prisma.careActivity.createMany({ data: rows.map((row) => ({ organisationId: row.organisationId, careHomeId: row.careHomeId, residentId: row.residentId, carePlanId: toPlanId, title: row.title, instructions: row.instructions, dueTime: row.dueTime, days: row.days })) });
+  }
+
+  private async selfApprovalAllowed(careHomeId: string): Promise<boolean> {
+    const home = await this.prisma.careHome.findFirst({ where: { id: careHomeId }, select: { allowCarePlanSelfApproval: true } });
+    return home?.allowCarePlanSelfApproval ?? false;
+  }
+
   private draftOf(planId: string) {
     return this.prisma.carePlan.findFirst({ where: { supersedesId: planId, status: 'DRAFT' }, select: { id: true, reference: true } });
   }
 
   private async requireRow(user: RequestUser, id: string, key: Parameters<AccessService['homeFilter']>[1]) {
-    const row = await this.prisma.carePlan.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.access.homeFilter(user, key) }, include: PLAN_INCLUDE });
+    const row = await this.prisma.carePlan.findFirst({ where: { ...scopeToOrganisation(user.organisationId, { id }), ...this.access.homeFilter(user, key), ...(await this.scope.records(user)) }, include: PLAN_INCLUDE });
     if (!row) throw new NotFoundException('Care plan not found.');
     return row;
   }

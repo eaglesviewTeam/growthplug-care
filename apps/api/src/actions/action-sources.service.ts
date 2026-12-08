@@ -26,7 +26,17 @@ export class ActionSourcesService {
     if (!dto.careHomeId) throw new BadRequestException('Choose the care home this action is for.');
     const home = await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.careHomeId }), select: { id: true, homeManagerId: true } });
     if (!home) throw new BadRequestException('That care home does not exist.');
-    return { careHomeId: home.id, sourceType: 'MANUAL', sourceId: null, sourceReference: null, sourceTitle: null, description: undefined, priority: undefined, managerId: home.homeManagerId };
+    // Gaps found by a CQC assessment, an inspection or a regulatory breach keep their own source so they can be told apart.
+    const named = (['CQC_ASSESSMENT', 'INSPECTION', 'REGULATORY_BREACH'] as const).find((entry) => entry === type);
+    let reference = dto.sourceReference?.trim() || null;
+    let sourceId: string | null = null;
+    if (named === 'CQC_ASSESSMENT' && dto.sourceId) {
+      const assessment = await this.prisma.cqcAssessment.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.sourceId }), select: { id: true, reference: true } });
+      if (!assessment) throw new NotFoundException('That assessment was not found.');
+      sourceId = assessment.id;
+      reference = assessment.reference;
+    }
+    return { careHomeId: home.id, sourceType: named ?? 'MANUAL', sourceId, sourceReference: reference, sourceTitle: null, description: undefined, priority: undefined, managerId: home.homeManagerId };
   }
 
   private async fromFinding(user: RequestUser, dto: CreateActionDto): Promise<ResolvedActionSource> {
@@ -40,11 +50,12 @@ export class ActionSourcesService {
 
   private async fromReview(user: RequestUser, dto: CreateActionDto): Promise<ResolvedActionSource> {
     if (!dto.sourceId) throw new BadRequestException('Choose the review this action is for.');
-    const review = await this.prisma.complianceReview.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.sourceId }), include: { assignment: { include: { requirement: { select: { title: true, reference: true } } } } } });
+    const review = await this.prisma.complianceReview.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.sourceId }), include: { assignment: { include: { requirement: { select: { title: true, reference: true, sourceReference: true, regulations: { select: { reference: true } } } } } } } });
     if (!review) throw new NotFoundException('That review was not found.');
     this.access.assertHome(user, 'compliance:view', review.careHomeId);
     const home = await this.prisma.careHome.findFirst({ where: { id: review.careHomeId }, select: { homeManagerId: true } });
-    return this.describeReview(review, review.assignment.requirement, home?.homeManagerId ?? null);
+    const evidenceCount = await this.prisma.evidence.count({ where: { organisationId: user.organisationId, linkedEntityType: 'ComplianceReview', linkedEntityId: review.id } });
+    return this.describeReview({ ...review, evidenceCount }, review.assignment.requirement, home?.homeManagerId ?? null);
   }
 
   /** An incident, safeguarding case, risk or complaint. The caller must be allowed to view that record. */
@@ -88,8 +99,8 @@ export class ActionSourcesService {
   }
 
   describeReview(
-    review: { id: string; careHomeId: string; newStatus: string; riskAssessment: string | null; comments: string | null },
-    requirement: { title: string; reference: string },
+    review: { id: string; careHomeId: string; newStatus: string; riskAssessment: string | null; comments: string | null; identifiedIssues?: string | null; recommendedActions?: string | null; evidenceCount?: number },
+    requirement: { title: string; reference: string; sourceReference?: string | null; regulations?: Array<{ reference: string }> },
     managerId: string | null,
   ): ResolvedActionSource {
     const fallback: RiskLevel = review.newStatus === 'NON_COMPLIANT' ? 'HIGH' : 'MEDIUM';
@@ -99,11 +110,27 @@ export class ActionSourcesService {
       sourceId: review.id,
       sourceReference: requirement.reference,
       sourceTitle: requirement.title,
-      description: review.comments ?? undefined,
+      description: this.reviewDescription(review, requirement),
       priority: (review.riskAssessment as RiskLevel | null) ?? fallback,
       managerId,
       defaultTitle: `${review.newStatus === 'NON_COMPLIANT' ? 'Resolve non-compliance' : 'Close the gap'}: ${requirement.title}`.slice(0, ACTION_TITLE_LENGTH),
     };
+  }
+
+  /** What the action carries over from the review: the gap, what was recommended, the requirement, its regulation and the evidence. */
+  private reviewDescription(
+    review: { comments: string | null; identifiedIssues?: string | null; recommendedActions?: string | null; evidenceCount?: number },
+    requirement: { title: string; reference: string; sourceReference?: string | null; regulations?: Array<{ reference: string }> },
+  ): string | undefined {
+    const regulation = requirement.regulations?.length ? requirement.regulations.map((item) => item.reference).join(', ') : requirement.sourceReference;
+    const lines = [
+      `Requirement: ${requirement.reference} ${requirement.title}`,
+      regulation ? `Regulation or standard: ${regulation}` : null,
+      `Compliance gap: ${review.identifiedIssues?.trim() || review.comments?.trim() || 'Not described'}`,
+      review.recommendedActions?.trim() ? `Recommended actions: ${review.recommendedActions.trim()}` : null,
+      review.evidenceCount ? `Evidence linked to the review: ${review.evidenceCount} file${review.evidenceCount === 1 ? '' : 's'}` : null,
+    ];
+    return lines.filter(Boolean).join('\n');
   }
 
   /** The page of the record an action came from, or null when the viewer could not open it anyway. */

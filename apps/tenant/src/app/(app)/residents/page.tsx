@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import type { OccupancyRow, ResidentSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { OccupancyStrip } from '../../../components/residents/OccupancyStrip';
 import { ResidentProfilePanel } from '../../../components/residents/ResidentProfilePanel';
 import { RESIDENT_GROUP_OPTIONS, RESIDENT_STATUS_OPTIONS, RESIDENT_STATUS_TONES } from '../../../constants/residents';
@@ -57,13 +57,13 @@ function ResidentsView() {
               searchPlaceholder="Search by name or reference…"
               filters={[{ key: 'status', label: 'stages', options: RESIDENT_STATUS_OPTIONS }]}
             >
-              <select aria-label="Who to show" value={filters['group']} onChange={(event) => setFilters({ ...filters, group: event.target.value })} style={{ width: 'auto' }}>
+              <Select aria-label="Who to show" value={filters['group']} onChange={(event) => setFilters({ ...filters, group: event.target.value })} style={{ width: 'auto' }}>
                 {RESIDENT_GROUP_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-              <select aria-label="Whose residents" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+              </Select>
+              <Select aria-label="Whose residents" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
                 <option value="">All residents I can see</option>
                 <option value="true">Only those I am key worker for</option>
-              </select>
+              </Select>
               {filters['dolsExpiring'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, dolsExpiring: '' })}>Authorisation ending soon ✕</button> : null}
             </ListToolbar>
             {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

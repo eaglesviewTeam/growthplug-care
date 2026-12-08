@@ -14,7 +14,19 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { COMMUNICATION_CHANNELS, COMMUNICATION_DIRECTIONS, COMPLAINT_CATEGORIES, COMPLAINT_OUTCOMES } from '@growthplug-care/shared-types';
+import {
+  ACKNOWLEDGEMENT_METHODS,
+  COMMUNICATION_CHANNELS,
+  COMMUNICATION_DIRECTIONS,
+  COMPLAINT_CATEGORIES,
+  COMPLAINT_OUTCOMES,
+  DUTY_OF_CANDOUR_ANSWERS,
+  FEEDBACK_CHANNELS,
+  FEEDBACK_PROVIDER_TYPES,
+  NOTIFIABLE_ANSWERS,
+  RESOLVED_ANSWERS,
+  RISK_LEVELS,
+} from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 const categories = COMPLAINT_CATEGORIES as unknown as string[];
@@ -33,6 +45,17 @@ export class CreateComplaintDto {
   @IsString() @IsOptional() @MaxLength(2000) desiredOutcome?: string;
   /** True when the complainant was already acknowledged in person or by phone as it came in. */
   @IsBoolean() @IsOptional() acknowledgedOnReceipt?: boolean;
+  @IsIn(FEEDBACK_PROVIDER_TYPES as unknown as string[]) @IsOptional() providerType?: string;
+  @IsIn(FEEDBACK_CHANNELS as unknown as string[]) @IsOptional() channel?: string;
+  @IsUUID() @IsOptional() receivedById?: string;
+  @IsUUID() @IsOptional() residentId?: string;
+  @IsIn(RISK_LEVELS as unknown as string[]) @IsOptional() severity?: string;
+  @IsUUID() @IsOptional() relatedIncidentId?: string;
+  @IsBoolean() @IsOptional() investigationRequired?: boolean;
+  @IsIn(DUTY_OF_CANDOUR_ANSWERS as unknown as string[]) @IsOptional() dutyOfCandour?: string;
+  @IsIn(NOTIFIABLE_ANSWERS as unknown as string[]) @IsOptional() notifiable?: string;
+  @IsString() @IsOptional() @MaxLength(5000) actionsAlreadyTaken?: string;
+  @IsIn(ACKNOWLEDGEMENT_METHODS as unknown as string[]) @IsOptional() acknowledgementMethod?: string;
 }
 
 export class UpdateComplaintDto {
@@ -45,6 +68,19 @@ export class UpdateComplaintDto {
   @IsString() @MinLength(10) @MaxLength(5000) @IsOptional() description?: string;
   @IsString() @IsOptional() @MaxLength(2000) desiredOutcome?: string;
   @IsString() @IsOptional() @MaxLength(8000) investigationDetails?: string;
+  @IsIn(FEEDBACK_PROVIDER_TYPES as unknown as string[]) @IsOptional() providerType?: string;
+  @IsIn(FEEDBACK_CHANNELS as unknown as string[]) @IsOptional() channel?: string;
+  @IsUUID() @IsOptional() receivedById?: string;
+  @IsUUID() @IsOptional() residentId?: string;
+  @IsIn(RISK_LEVELS as unknown as string[]) @IsOptional() severity?: string;
+  @IsUUID() @IsOptional() relatedIncidentId?: string;
+  @IsBoolean() @IsOptional() investigationRequired?: boolean;
+  @IsIn(DUTY_OF_CANDOUR_ANSWERS as unknown as string[]) @IsOptional() dutyOfCandour?: string;
+  @IsIn(NOTIFIABLE_ANSWERS as unknown as string[]) @IsOptional() notifiable?: string;
+  @IsString() @IsOptional() @MaxLength(5000) actionsAlreadyTaken?: string;
+  @IsIn(ACKNOWLEDGEMENT_METHODS as unknown as string[]) @IsOptional() acknowledgementMethod?: string;
+  @IsIn(RESOLVED_ANSWERS as unknown as string[]) @IsOptional() resolvedState?: string;
+  @IsString() @IsOptional() @MaxLength(5000) lessonsLearned?: string;
 }
 
 export class ListComplaintsDto extends PaginationOptionsDto {
@@ -55,6 +91,7 @@ export class ListComplaintsDto extends PaginationOptionsDto {
   @IsIn(['OVERDUE', 'DUE_SOON']) @IsOptional() readonly deadlineState?: string;
   @IsBooleanString() @IsOptional() readonly unacknowledged?: string;
   @IsBooleanString() @IsOptional() readonly reopened?: string;
+  @IsIn(RISK_LEVELS as unknown as string[]) @IsOptional() readonly severity?: string;
 }
 
 export class AcknowledgeComplaintDto {

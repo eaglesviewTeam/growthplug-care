@@ -47,14 +47,18 @@ interface DemoPerson {
 }
 
 export const DEMO_USERS: DemoPerson[] = [
-  { key: 'sarah', firstName: 'Sarah', lastName: 'Mitchell', email: 'sarah.mitchell@zioncare.test', jobTitle: 'Group Director', assignments: [{ role: 'organisation_administrator', scope: 'ORGANISATION' }] },
-  { key: 'compliance', firstName: 'Kemi', lastName: 'Brown', email: 'kemi.brown@zioncare.test', jobTitle: 'Compliance Manager', assignments: [{ role: 'compliance_manager', scope: 'ORGANISATION' }] },
-  { key: 'regional', firstName: 'Helen', lastName: 'Carter', email: 'helen.carter@zioncare.test', jobTitle: 'Regional Manager – South East', assignments: [{ role: 'regional_manager', scope: 'REGION', target: 'SE' }] },
-  { key: 'oakfield', firstName: 'David', lastName: 'Okafor', email: 'david.okafor@zioncare.test', jobTitle: 'Registered Manager, Oakfield House', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'OAK' }] },
-  { key: 'willow', firstName: 'Maya', lastName: 'Singh', email: 'maya.singh@zioncare.test', jobTitle: 'Registered Manager, Willow Court', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'WIL' }] },
-  { key: 'elm', firstName: 'Tom', lastName: 'Reeves', email: 'tom.reeves@zioncare.test', jobTitle: 'Registered Manager, Elm Grove', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'ELM' }] },
-  { key: 'auditor', firstName: 'Ade', lastName: 'Bello', email: 'ade.bello@zioncare.test', jobTitle: 'Quality Auditor', assignments: [{ role: 'auditor', scope: 'ORGANISATION' }] },
-  { key: 'priya', firstName: 'Priya', lastName: 'Nair', email: 'priya.nair@zioncare.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'sarah', firstName: 'Sarah', lastName: 'Mitchell', email: 'sarah.mitchell@careplusparadise.test', jobTitle: 'Group Director', assignments: [{ role: 'organisation_administrator', scope: 'ORGANISATION' }] },
+  { key: 'compliance', firstName: 'Kemi', lastName: 'Brown', email: 'kemi.brown@careplusparadise.test', jobTitle: 'Compliance Manager', assignments: [{ role: 'compliance_manager', scope: 'ORGANISATION' }] },
+  { key: 'regional', firstName: 'Helen', lastName: 'Carter', email: 'helen.carter@careplusparadise.test', jobTitle: 'Regional Manager – South East', assignments: [{ role: 'regional_manager', scope: 'REGION', target: 'SE' }] },
+  { key: 'oakfield', firstName: 'David', lastName: 'Okafor', email: 'david.okafor@careplusparadise.test', jobTitle: 'Registered Manager, Oakfield House', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'willow', firstName: 'Maya', lastName: 'Singh', email: 'maya.singh@careplusparadise.test', jobTitle: 'Registered Manager, Willow Court', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'WIL' }] },
+  { key: 'elm', firstName: 'Tom', lastName: 'Reeves', email: 'tom.reeves@careplusparadise.test', jobTitle: 'Registered Manager, Elm Grove', assignments: [{ role: 'care_home_manager', scope: 'CARE_HOME', target: 'ELM' }] },
+  { key: 'auditor', firstName: 'Ade', lastName: 'Bello', email: 'ade.bello@careplusparadise.test', jobTitle: 'Quality Auditor', assignments: [{ role: 'auditor', scope: 'ORGANISATION' }] },
+  { key: 'joseph', firstName: 'Joseph', lastName: 'Mensah', email: 'joseph.mensah@careplusparadise.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'coordinator', firstName: 'Grace', lastName: 'Wood', email: 'grace.wood@careplusparadise.test', jobTitle: 'Schedule Coordinator, Oakfield House', assignments: [{ role: 'rota_coordinator', scope: 'CARE_HOME', target: 'OAK' }] },
+  { key: 'resources', firstName: 'Hannah', lastName: 'Price', email: 'hannah.price@careplusparadise.test', jobTitle: 'HR Administrator', assignments: [{ role: 'hr_administrator', scope: 'ORGANISATION' }] },
+  { key: 'payroll', firstName: 'Peter', lastName: 'Lane', email: 'peter.lane@careplusparadise.test', jobTitle: 'Payroll Administrator', assignments: [{ role: 'payroll_administrator', scope: 'ORGANISATION' }] },
+  { key: 'priya', firstName: 'Priya', lastName: 'Nair', email: 'priya.nair@careplusparadise.test', jobTitle: 'Care Assistant, Oakfield House', assignments: [{ role: 'staff_member', scope: 'CARE_HOME', target: 'OAK' }] },
 ];
 
 type DemoStatus = 'COMPLIANT' | 'PARTIALLY_COMPLIANT' | 'NON_COMPLIANT' | 'NOT_ASSESSED';
@@ -70,6 +74,8 @@ const unassessed = (dueInDays: number): DemoOutcome => ({ status: 'NOT_ASSESSED'
 
 interface DemoRequirement {
   title: string;
+  /** CQC key questions the requirement contributes to. */
+  cqcDomains: Array<'SAFE' | 'EFFECTIVE' | 'CARING' | 'RESPONSIVE' | 'WELL_LED'>;
   category: string;
   description: string;
   source: 'CQC' | 'LEGISLATION' | 'INTERNAL_POLICY';
@@ -83,34 +89,90 @@ interface DemoRequirement {
 
 export const DEMO_REQUIREMENTS: DemoRequirement[] = [
   {
-    title: 'Fire safety arrangements', category: 'Health and safety', source: 'LEGISLATION', sourceReference: 'Regulatory Reform (Fire Safety) Order 2005', frequency: 'MONTHLY', riskLevel: 'HIGH',
+    title: 'Fire safety arrangements', cqcDomains: ['SAFE', 'WELL_LED'], category: 'Health and safety', source: 'LEGISLATION', sourceReference: 'Regulatory Reform (Fire Safety) Order 2005', frequency: 'MONTHLY', riskLevel: 'HIGH',
     description: 'Alarms, extinguishers, escape routes and evacuation plans are tested and recorded.', evidenceRequired: 'Weekly alarm test log and latest risk assessment',
     outcomes: [ok(12), ok(8), partial(-3, 'Two extinguisher checks missed in October.'), ok(15), gap(-6, 'Escape route obstructed on second floor.'), ok(20)],
   },
   {
-    title: 'Safe medicines management', category: 'Medicines management', source: 'CQC', sourceReference: 'Regulation 12 – Safe care and treatment', frequency: 'MONTHLY', riskLevel: 'CRITICAL',
+    title: 'Safe medicines management', cqcDomains: ['SAFE', 'EFFECTIVE'], category: 'Medicines management', source: 'CQC', sourceReference: 'Regulation 12 – Safe care and treatment', frequency: 'MONTHLY', riskLevel: 'CRITICAL',
     description: 'Medicines are ordered, stored, administered and disposed of safely.', evidenceRequired: 'Latest medication audit and MAR chart sample',
     outcomes: [partial(5, 'Audit open: two recording gaps.'), ok(9), ok(11), ok(14), partial(-2, 'Controlled drugs count late.'), ok(18)],
   },
   {
-    title: 'Staff recruitment checks', category: 'Workforce and staffing', source: 'CQC', sourceReference: 'Regulation 19 – Fit and proper persons employed', frequency: 'QUARTERLY', riskLevel: 'HIGH',
+    title: 'Staff recruitment checks', cqcDomains: ['SAFE', 'WELL_LED'], category: 'Workforce and staffing', source: 'CQC', sourceReference: 'Regulation 19 – Fit and proper persons employed', frequency: 'QUARTERLY', riskLevel: 'HIGH',
     description: 'DBS, references and right-to-work checks are complete before staff start.', evidenceRequired: 'Recruitment file checklist',
     outcomes: [ok(40), ok(33), ok(55), unassessed(2), ok(61), ok(48)],
   },
   {
-    title: 'Complaints handling', category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 16 – Receiving and acting on complaints', frequency: 'QUARTERLY', riskLevel: 'MEDIUM',
+    title: 'Complaints handling', cqcDomains: ['RESPONSIVE', 'WELL_LED'], category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 16 – Receiving and acting on complaints', frequency: 'QUARTERLY', riskLevel: 'MEDIUM',
     description: 'Complaints are acknowledged, investigated and answered within agreed times.', evidenceRequired: 'Complaints log extract',
     outcomes: [partial(25, 'Two cases answered late.'), ok(30), ok(35), ok(44), ok(52), partial(-1, 'Log not reviewed this quarter.')],
   },
   {
-    title: 'Governance and oversight', category: 'Governance and leadership', source: 'CQC', sourceReference: 'Regulation 17 – Good governance', frequency: 'QUARTERLY', riskLevel: 'HIGH',
+    title: 'Governance and oversight', cqcDomains: ['WELL_LED'], category: 'Governance and leadership', source: 'CQC', sourceReference: 'Regulation 17 – Good governance', frequency: 'QUARTERLY', riskLevel: 'HIGH',
     description: 'Leaders assess, monitor and improve quality with evidence of oversight.', evidenceRequired: 'Quarterly governance meeting minutes',
     outcomes: [gap(-9, 'No governance evidence this quarter.'), ok(22), ok(27), unassessed(4), ok(38), ok(41)],
   },
   {
-    title: 'Infection prevention and control audit', category: 'Infection prevention and control', source: 'INTERNAL_POLICY', sourceReference: 'IPC Policy v3', frequency: 'MONTHLY', riskLevel: 'HIGH',
+    title: 'Infection prevention and control audit', cqcDomains: ['SAFE'], category: 'Infection prevention and control', source: 'INTERNAL_POLICY', sourceReference: 'IPC Policy v3', frequency: 'MONTHLY', riskLevel: 'HIGH',
     description: 'Cleaning schedules, PPE use and hand hygiene are audited.', evidenceRequired: 'Completed IPC audit',
     outcomes: [ok(10), ok(13), ok(16), ok(19), unassessed(6), ok(23)],
+  },
+  // More requirements so every CQC domain has data, plus two general ones with no CQC mapping.
+  {
+    title: 'Dignity and respect in daily care', cqcDomains: ['CARING'], category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 10 – Dignity and respect', frequency: 'QUARTERLY', riskLevel: 'MEDIUM',
+    description: 'People are treated with kindness and respect, and their privacy and dignity are protected.', evidenceRequired: 'Observation records and resident feedback',
+    outcomes: [ok(28), ok(34), ok(38), ok(40), ok(47), ok(52)],
+  },
+  {
+    title: 'Person-centred care plans', cqcDomains: ['RESPONSIVE', 'CARING'], category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 9 – Person-centred care', frequency: 'MONTHLY', riskLevel: 'HIGH',
+    description: 'Each person has a care plan that reflects their needs and preferences and is reviewed on time.', evidenceRequired: 'Care plan audit sample',
+    outcomes: [ok(9), ok(12), ok(15), ok(18), ok(21), ok(24)],
+  },
+  {
+    title: 'Consent to care and treatment', cqcDomains: ['EFFECTIVE'], category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 11 – Need for consent', frequency: 'QUARTERLY', riskLevel: 'MEDIUM',
+    description: 'Consent and mental capacity are recorded before care and treatment begin.', evidenceRequired: 'Capacity assessments and consent forms',
+    outcomes: [ok(30), ok(36), ok(42), partial(9, 'Capacity assessments missing for two residents.'), ok(55), ok(61)],
+  },
+  {
+    title: 'Nutrition and hydration', cqcDomains: ['EFFECTIVE', 'CARING'], category: 'Care quality', source: 'CQC', sourceReference: 'Regulation 14 – Meeting nutritional and hydration needs', frequency: 'MONTHLY', riskLevel: 'MEDIUM',
+    description: 'People have enough to eat and drink, and those at risk are monitored.', evidenceRequired: 'Food and fluid charts, weight records',
+    outcomes: [ok(14), ok(16), ok(17), ok(20), ok(23), ok(26)],
+  },
+  {
+    title: 'Safeguarding adults procedures', cqcDomains: ['SAFE'], category: 'Safeguarding', source: 'CQC', sourceReference: 'Regulation 13 – Safeguarding from abuse and improper treatment', frequency: 'MONTHLY', riskLevel: 'CRITICAL',
+    description: 'Staff recognise and report abuse, and referrals are made and followed up promptly.', evidenceRequired: 'Safeguarding log and training matrix',
+    outcomes: [ok(11), ok(13), ok(16), ok(18), partial(5, 'One referral logged late.'), ok(24)],
+  },
+  {
+    title: 'Staff training and competence', cqcDomains: ['EFFECTIVE', 'SAFE'], category: 'Workforce and staffing', source: 'CQC', sourceReference: 'Regulation 18 – Staffing', frequency: 'QUARTERLY', riskLevel: 'HIGH',
+    description: 'Staff have the training, supervision and appraisal they need for their role.', evidenceRequired: 'Training matrix and supervision records',
+    outcomes: [ok(31), ok(35), partial(8, 'Manual handling refreshers overdue.'), ok(44), ok(50), ok(57)],
+  },
+  {
+    title: 'Duty of candour', cqcDomains: ['WELL_LED', 'RESPONSIVE'], category: 'Governance and leadership', source: 'CQC', sourceReference: 'Regulation 20 – Duty of candour', frequency: 'ANNUALLY', riskLevel: 'MEDIUM',
+    description: 'People are told promptly and honestly when something goes wrong, with an apology and next steps.', evidenceRequired: 'Duty of candour letters and incident log',
+    outcomes: [ok(90), ok(96), ok(101), ok(110), ok(118), ok(125)],
+  },
+  {
+    title: 'Premises and equipment safety', cqcDomains: ['SAFE'], category: 'Health and safety', source: 'CQC', sourceReference: 'Regulation 15 – Premises and equipment', frequency: 'MONTHLY', riskLevel: 'HIGH',
+    description: 'Premises and equipment are clean, safe, maintained and fit for purpose.', evidenceRequired: 'Maintenance log and equipment service records',
+    outcomes: [ok(13), partial(5, 'Two hoists due a service.'), ok(18), ok(21), ok(24), gap(-3, 'Water temperature checks missed this month.')],
+  },
+  {
+    title: 'Staff wellbeing and engagement', cqcDomains: ['CARING', 'WELL_LED'], category: 'Governance and leadership', source: 'INTERNAL_POLICY', sourceReference: 'Staff Wellbeing Policy v2', frequency: 'QUARTERLY', riskLevel: 'LOW',
+    description: 'Staff feel supported, can speak up and have access to wellbeing support.', evidenceRequired: 'Staff survey results and one-to-one records',
+    outcomes: [ok(33), ok(39), ok(43), ok(48), ok(54), ok(60)],
+  },
+  {
+    title: 'Contractor and visitor sign-in', cqcDomains: [], category: 'Health and safety', source: 'INTERNAL_POLICY', sourceReference: 'Site Access Policy', frequency: 'MONTHLY', riskLevel: 'LOW',
+    description: 'Contractors and visitors sign in and out and are briefed on site rules.', evidenceRequired: 'Visitor book sample',
+    outcomes: [ok(15), ok(17), ok(19), ok(22), ok(25), partial(6, 'Visitor book not completed at weekends.')],
+  },
+  {
+    title: 'Care records and data protection', cqcDomains: [], category: 'Governance and leadership', source: 'LEGISLATION', sourceReference: 'UK GDPR and Data Protection Act 2018', frequency: 'ANNUALLY', riskLevel: 'MEDIUM',
+    description: 'Personal data is stored securely, access is controlled and retention rules are followed.', evidenceRequired: 'Data protection audit and access logs',
+    outcomes: [ok(120), partial(30, 'Two unlocked records cabinets found.'), ok(130), ok(140), ok(150), ok(160)],
   },
 ];
 

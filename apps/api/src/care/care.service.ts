@@ -22,6 +22,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { CareAssessmentsService } from './care-assessments.service';
 import { CareOversightService } from './care-oversight.service';
 import { CareResidentService } from './care-resident.service';
+import { CareScopeService } from './care-scope.service';
 import { CARED_FOR_RESIDENT_STATUSES, CARE_ACCESS_ACTIONS, IN_USE_PLAN_STATUSES, SUMMARY_OBSERVATION_DAYS } from './constants/care.constants';
 import { ListCareResidentsDto } from './dto/care-oversight.dto';
 import { PLAN_INCLUDE, RESIDENT_REF_INCLUDE, toAssessmentSummary, toObservationView, toPlanSummary, toResidentProfile, toResidentRef } from './helpers/care.mapper';
@@ -38,6 +39,7 @@ export class CareService {
     private readonly residents: CareResidentService,
     private readonly assessments: CareAssessmentsService,
     private readonly oversight: CareOversightService,
+    private readonly scope: CareScopeService,
   ) {}
 
   /** Counts for dashboards, limited to the homes passed in. Callers include this only for people who hold clinical:view. */
@@ -57,6 +59,7 @@ export class CareService {
       organisationId: user.organisationId,
       status: { in: [...CARED_FOR_RESIDENT_STATUSES] as never[] },
       ...this.access.homeFilter(user, 'clinical:create'),
+      ...(await this.scope.residents(user)),
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
       ...(search ? { OR: [{ firstName: { contains: search, mode: 'insensitive' as const } }, { lastName: { contains: search, mode: 'insensitive' as const } }, { reference: { contains: search, mode: 'insensitive' as const } }] } : {}),
     };

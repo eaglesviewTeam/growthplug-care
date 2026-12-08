@@ -95,7 +95,7 @@ const DEMO_WORK_ORDERS: DemoWorkOrder[] = [
 ];
 
 /**
- * Demonstration assets, planned-maintenance schedules and work orders for the Zion Care organisation.
+ * Demonstration assets, planned-maintenance schedules and work orders for the CarePlus Paradise organisation.
  * Returns how many assets and work orders were created, so the caller can set the AST and WO reference sequences.
  */
 export async function seedAssetsAndMaintenance(

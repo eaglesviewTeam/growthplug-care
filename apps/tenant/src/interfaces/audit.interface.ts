@@ -1,4 +1,4 @@
-import type { AuditAnswerType, AuditChoiceOption } from '@growthplug-care/shared-types';
+import type { AuditAnswerType, AuditChoiceOption, AuditTemplateType } from '@growthplug-care/shared-types';
 
 /** A question as edited in the builder. `key` is local, so unsaved questions can be moved and removed. */
 export interface QuestionDraft {
@@ -29,6 +29,7 @@ export interface TemplateDraft {
   description: string;
   category: string;
   passMark: number;
+  auditType: AuditTemplateType;
   sections: SectionDraft[];
 }
 

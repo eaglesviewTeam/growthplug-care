@@ -65,6 +65,14 @@ export const COMPLIANCE_SOURCES = [
 ] as const;
 export type ComplianceSource = (typeof COMPLIANCE_SOURCES)[number];
 
+/** The five CQC key questions. A compliance record maps to one or more of them. */
+export const CQC_DOMAINS = ['SAFE', 'EFFECTIVE', 'CARING', 'RESPONSIVE', 'WELL_LED'] as const;
+export type CqcDomain = (typeof CQC_DOMAINS)[number];
+
+/** The four levels each domain is rated at. */
+export const CQC_RATINGS = ['OUTSTANDING', 'GOOD', 'REQUIRES_IMPROVEMENT', 'INADEQUATE'] as const;
+export type CqcRating = (typeof CQC_RATINGS)[number];
+
 export const APPROVAL_STATUSES = ['PENDING', 'APPROVED', 'RETURNED'] as const;
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 

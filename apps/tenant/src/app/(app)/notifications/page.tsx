@@ -2,16 +2,48 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import type { NotificationView } from '@growthplug-care/shared-types';
-import { PageHeader, Paginator, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
-import { NOTIFICATION_CATEGORY_CHIPS } from '../../../constants/notifications';
+import { useEffect, useState } from 'react';
+import { Bell, ChevronDown, Settings } from 'lucide-react';
+import type { NotificationCategory, NotificationView } from '@growthplug-care/shared-types';
+import { Paginator, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
+import { EmptyInbox } from '../../../components/notifications/EmptyInbox';
+import { NotificationsHero } from '../../../components/notifications/NotificationsHero';
+import styles from '../../../components/notifications/Notifications.module.css';
+import {
+  NOTIFICATION_COUNT_FILTERS,
+  NOTIFICATION_FEATURED_FILTERS,
+  NOTIFICATION_MAIN_TABS,
+  NOTIFICATION_MORE_FILTERS,
+} from '../../../constants/notifications';
 import { services } from '../../../lib/api';
+import { useCareHomeStore } from '../../../store/care-home.store';
+
+type NotificationCounts = Record<string, number>;
 
 export default function NotificationsPage() {
   const router = useRouter();
+  const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const [filters, setFilters] = useState<Record<string, string>>({ status: '', category: '' });
-  const list = usePaginatedList<NotificationView>((query) => services.notifications.list(query), filters);
+  const [showMore, setShowMore] = useState(false);
+  const [counts, setCounts] = useState<NotificationCounts>({});
+  // The care home chosen at the top of the page narrows the list and its counts.
+  const list = usePaginatedList<NotificationView>((query) => services.notifications.list(query), { ...filters, careHomeId });
+  const category = filters['category'] ?? '';
+
+  useEffect(() => {
+    let current = true;
+    Promise.all(NOTIFICATION_COUNT_FILTERS.map(async (value) => {
+      const result = await services.notifications.list({ page: 1, limit: 1, ...(careHomeId ? { careHomeId } : {}), ...(value ? { category: value } : {}) });
+      return [value || 'all', result.meta.totalItems] as const;
+    })).then((results) => {
+      if (current) setCounts(Object.fromEntries(results));
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [careHomeId]);
+
+  function selectCategory(value: NotificationCategory | '') {
+    setFilters((previous) => ({ ...previous, category: value }));
+  }
 
   async function open(notification: NotificationView) {
     if (!notification.readAt) await services.notifications.read(notification.id).catch(() => undefined);
@@ -19,38 +51,74 @@ export default function NotificationsPage() {
     else list.reload();
   }
 
-  async function readAll() {
-    await services.notifications.readAll();
+  async function markAllRead() {
+    await services.notifications.readAll(careHomeId || undefined);
     list.reload();
+  }
+
+  function tab(chip: { value: NotificationCategory | ''; label: string }) {
+    const count = counts[chip.value || 'all'];
+    return (
+      <button key={chip.value} type="button" className={styles.tab} aria-pressed={category === chip.value} onClick={() => selectCategory(chip.value)}>
+        {chip.label}
+        <span className={styles.count} aria-label={(count ?? 0) + ' messages'}>{count ?? 0}</span>
+      </button>
+    );
   }
 
   return (
     <>
-      <PageHeader
-        title="Notifications"
-        subtitle="Messages for you. They never include private case details."
-        actions={<><button type="button" className="btn" onClick={() => setFilters({ ...filters, status: filters['status'] ? '' : 'UNREAD' })}>{filters['status'] ? 'Show all' : 'Only unread'}</button><button type="button" className="btn" onClick={readAll}>Mark all as read</button><Link href="/notification-settings/" className="btn">Settings</Link></>}
+      <NotificationsHero
+        actions={
+          <div className={styles.quickFilters} role="group" aria-label="Quick notification filters">
+            {NOTIFICATION_FEATURED_FILTERS.map((filter) => (
+              <button key={filter.value} type="button" className={styles.quickFilter} aria-pressed={category === filter.value} onClick={() => selectCategory(filter.value)}>
+                {filter.label}
+              </button>
+            ))}
+            <div className={styles.moreWrap}>
+              <button type="button" className={styles.quickFilter} aria-expanded={showMore} onClick={() => setShowMore((value) => !value)}>
+                More <ChevronDown aria-hidden="true" size={16} />
+              </button>
+              {showMore ? (
+                <div className={styles.moreMenu} role="group" aria-label="More notification filters">
+                  {NOTIFICATION_MORE_FILTERS.map((filter) => (
+                    <button key={filter.value} type="button" aria-pressed={category === filter.value} onClick={() => selectCategory(filter.value)}>
+                      {filter.label}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setFilters((previous) => ({ ...previous, status: previous.status ? '' : 'UNREAD' }))}>
+                    {filters.status ? 'Show everything' : 'Only unread'}
+                  </button>
+                  <Link href="/notification-settings/"><Settings aria-hidden="true" size={15} /> Settings</Link>
+                  <button type="button" onClick={markAllRead}>Mark all as read</button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        }
       />
-      <div className="row" role="group" aria-label="Filter by kind of message" style={{ flexWrap: 'wrap', gap: '.5rem', marginBottom: '1rem' }}>
-        {NOTIFICATION_CATEGORY_CHIPS.map((chip) => (
-          <button key={chip.value} type="button" className={`btn small${(filters['category'] ?? '') === chip.value ? ' primary' : ''}`} aria-pressed={(filters['category'] ?? '') === chip.value} style={{ minHeight: 44 }} onClick={() => setFilters({ ...filters, category: chip.value })}>{chip.label}</button>
-        ))}
+      <div className={styles.tabs} role="group" aria-label="Filter by kind of message">
+        {NOTIFICATION_MAIN_TABS.map(tab)}
+        <button type="button" className={styles.clear} onClick={markAllRead}>Clear all</button>
       </div>
-      <div className="card flush">
-        {!list.rows.length && !list.loading ? <div className="empty"><strong>No notifications</strong></div> : null}
-        <ul className="timeline" style={{ padding: '0 1.1rem' }}>
+      <section className={styles.panel} aria-label="Your notifications">
+        {!list.rows.length && !list.loading ? <EmptyInbox onRefresh={list.reload} filtered={Boolean(category || filters.status)} /> : null}
+        <ul className={styles.list}>
           {list.rows.map((notification) => (
-            <li key={notification.id}>
-              <time>{formatDateTime(notification.createdAt)}</time>
-              <button type="button" className="btn ghost" style={{ textAlign: 'left', justifyContent: 'flex-start', flex: 1, fontWeight: notification.readAt ? 400 : 700 }} onClick={() => open(notification)}>
-                <span>{notification.title}{notification.body ? <span className="cell-sub" style={{ display: 'block', fontWeight: 400 }}>{notification.body}</span> : null}</span>
+            <li key={notification.id} className={styles.item + (notification.readAt ? '' : ' ' + styles.unread)}>
+              <span className={styles.itemIcon}><Bell aria-hidden="true" size={19} /></span>
+              <button type="button" className={styles.itemBody} onClick={() => open(notification)}>
+                <span className={styles.itemTitle}>{notification.title}</span>
+                {notification.body ? <span className={styles.itemText}>{notification.body}</span> : null}
               </button>
               {!notification.readAt ? <span className="badge b">New</span> : null}
+              <time className={styles.when}>{formatDateTime(notification.createdAt)}</time>
             </li>
           ))}
         </ul>
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
+      </section>
     </>
   );
 }

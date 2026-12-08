@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
 import {
+  ACTION_SOURCE_GROUPS,
   CORRECTIVE_ACTION_STATUSES,
   WORKABLE_ACTION_STATUSES,
   hasPermission,
@@ -13,6 +14,7 @@ import {
 } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { ActivityService } from '../activity/activity.service';
+import { ComplianceTrailService } from '../activity/compliance-trail.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
@@ -58,6 +60,7 @@ export class ActionsService {
     private readonly tasks: TasksService,
     private readonly notifications: NotificationsService,
     private readonly activity: ActivityService,
+    private readonly trail: ComplianceTrailService,
     private readonly sources: ActionSourcesService,
   ) {}
 
@@ -71,7 +74,7 @@ export class ActionsService {
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
       ...(query.ownerId ? { ownerId: query.ownerId } : {}),
       ...(query.priority ? { priority: query.priority as never } : {}),
-      ...(query.sourceType ? { sourceType: query.sourceType as never } : {}),
+      ...(query.sourceType ? { sourceType: query.sourceType as never } : query.sourceGroup ? { sourceType: { in: ACTION_SOURCE_GROUPS[query.sourceGroup as keyof typeof ACTION_SOURCE_GROUPS] as never[] } } : {}),
       ...(query.sourceId ? { sourceId: query.sourceId } : {}),
       ...(query.mine === 'true' ? { AND: [{ OR: [{ ownerId: user.id }, { managerId: user.id }] }] } : {}),
       ...(query.unassigned === 'true' ? { ownerId: null, status: { in: ['OPEN'] as never[] } } : {}),
@@ -101,6 +104,7 @@ export class ActionsService {
       sourceTitle: row.sourceTitle,
       sourceLink: await this.sources.linkFor(row),
       actionPlan: row.actionPlan,
+      rootCause: row.rootCause,
       verificationRequirements: row.verificationRequirements,
       submittedAt: row.submittedAt?.toISOString() ?? null,
       verifiedAt: row.verifiedAt?.toISOString() ?? null,
@@ -156,6 +160,7 @@ export class ActionsService {
       managerId: dto.managerId ?? source.managerId,
       dueDate: dto.dueDate ? new Date(dto.dueDate) : addDays(DUE_DAYS_BY_PRIORITY[priority as keyof typeof DUE_DAYS_BY_PRIORITY]),
       actionPlan: dto.actionPlan?.trim(),
+      rootCause: dto.rootCause?.trim(),
       verificationRequirements: dto.verificationRequirements?.trim(),
     });
     return this.get(user, row.id);
@@ -176,6 +181,7 @@ export class ActionsService {
         managerId: dto.managerId,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
         actionPlan: dto.actionPlan?.trim(),
+        rootCause: dto.rootCause?.trim(),
         verificationRequirements: dto.verificationRequirements?.trim(),
         updatedBy: CreatorHelper.resolve(user),
       },
@@ -249,6 +255,7 @@ export class ActionsService {
     });
     await this.notifyDecision(user, action, closeNow ? 'Your corrective action was verified and closed' : 'Your corrective action was verified');
     await this.activity.add(user, user.organisationId, ACTION_ENTITY, id, closeNow ? 'Verified and closed' : 'Verified', 'STATUS_CHANGE');
+    if (closeNow && action.sourceType === 'COMPLIANCE_REVIEW' && action.sourceId) await this.trail.forReview(user, action.sourceId, `Corrective action ${action.reference} verified and closed`);
     await this.log(user, closeNow ? 'verified-closed' : 'verified', action);
     return this.get(user, id);
   }
@@ -270,6 +277,7 @@ export class ActionsService {
     if (action.status !== 'VERIFIED') throw new ConflictException('Only a verified action can be closed.');
     await this.prisma.correctiveAction.update({ where: { id }, data: { status: 'CLOSED', closedAt: new Date(), closureComments: dto.comments?.trim() || null, updatedBy: CreatorHelper.resolve(user) } });
     await this.activity.add(user, user.organisationId, ACTION_ENTITY, id, 'Closed', 'STATUS_CHANGE');
+    if (action.sourceType === 'COMPLIANCE_REVIEW' && action.sourceId) await this.trail.forReview(user, action.sourceId, `Corrective action ${action.reference} closed`);
     await this.log(user, 'closed', action);
     return this.get(user, id);
   }
@@ -326,6 +334,7 @@ export class ActionsService {
       await this.notifications.notify(row.organisationId, assigners.filter((id) => id !== user.id), { type: 'action.raised', title: 'A corrective action needs an owner', body: row.title, link: this.link(row.id) });
     }
     await this.activity.add(user, row.organisationId, ACTION_ENTITY, row.id, row.sourceReference ? `Raised from ${row.sourceReference}` : 'Raised', 'STATUS_CHANGE');
+    if (row.sourceType === 'COMPLIANCE_REVIEW' && row.sourceId) await this.trail.forReview(user, row.sourceId, `Corrective action ${row.reference} raised`);
     await this.auditLog.record(user, { action: 'action.raised', entityType: ACTION_ENTITY, entityId: row.id, careHomeId: row.careHomeId });
     return row;
   }
@@ -334,7 +343,7 @@ export class ActionsService {
     user: RequestUser,
     input: {
       careHomeId: string; title: string; description?: string | null; sourceType: string; sourceId?: string | null; sourceReference?: string | null; sourceTitle?: string | null;
-      priority: never; riskLevel?: never; ownerId?: string; managerId?: string | null; dueDate: Date; actionPlan?: string; verificationRequirements?: string;
+      priority: never; riskLevel?: never; ownerId?: string; managerId?: string | null; dueDate: Date; actionPlan?: string; rootCause?: string; verificationRequirements?: string;
     },
   ) {
     const organisationId = user.organisationId;
@@ -358,6 +367,7 @@ export class ActionsService {
         managerId: input.managerId ?? undefined,
         dueDate: input.dueDate,
         actionPlan: input.actionPlan,
+        rootCause: input.rootCause,
         verificationRequirements: input.verificationRequirements,
         status: input.ownerId ? 'ASSIGNED' : 'OPEN',
         createdBy: CreatorHelper.resolve(user),

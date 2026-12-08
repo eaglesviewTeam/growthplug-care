@@ -20,3 +20,13 @@ function saveBlob(blob: Blob, fileName: string): void {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** The CQC report PDF for the homes the person can see, or one home. */
+export async function downloadCqcReport(careHomeId?: string): Promise<void> {
+  saveBlob(await services.cqc.report({ careHomeId }), 'cqc-report.pdf');
+}
+
+/** Saves text made in the browser, such as a starter sheet, as a file. */
+export function downloadText(text: string, fileName: string, mimeType = 'text/csv'): void {
+  saveBlob(new Blob([text], { type: `${mimeType};charset=utf-8` }), fileName);
+}

@@ -1,9 +1,12 @@
+import type { ApprovalSource, AssessmentFrameworkMode, CqcMappingRef } from './cqc.types';
 import type { LinkedActionView } from './corrective-action.types';
 import type {
   ApprovalStatus,
   ComplianceFrequency,
   ComplianceSource,
   ComplianceStatus,
+  CqcDomain,
+  CqcRating,
   RiskLevel,
 } from './enums.types';
 
@@ -45,6 +48,11 @@ export interface ComplianceRequirementView {
   effectiveDate: string;
   evidenceRequired: string | null;
   riskLevel: RiskLevel;
+  /** CQC domains this requirement contributes to. Optional: empty means the requirement is general compliance with no CQC link. */
+  cqcDomains: CqcDomain[];
+  qualityStatements: CqcMappingRef[];
+  kloes: CqcMappingRef[];
+  regulations: CqcMappingRef[];
   notes: string | null;
   isActive: boolean;
   assignments: ComplianceAssignmentView[];
@@ -62,6 +70,10 @@ export interface ComplianceRegisterRow {
   careHomeName: string;
   ownerName: string | null;
   riskLevel: RiskLevel;
+  cqcDomains: CqcDomain[];
+  /** Regulation or framework the requirement comes from, such as "Regulation 12". */
+  regulationReference: string | null;
+  source: ComplianceSource;
   frequency: ComplianceFrequency;
   status: ComplianceStatus;
   lastReviewedAt: string | null;
@@ -77,6 +89,14 @@ export interface ComplianceReviewView {
   requirementTitle?: string;
   careHomeId: string;
   careHomeName?: string;
+  /** The next four are filled on the approvals queue. */
+  source?: ApprovalSource;
+  framework?: AssessmentFrameworkMode | null;
+  cqcDomains?: CqcDomain[];
+  /** The rating the submission proposes, for CQC assessments. Compliance reviews carry none. */
+  ratingSubmitted?: CqcRating | null;
+  /** On the approvals queue: the page the row opens, for submissions that are not compliance reviews. */
+  openLink?: string;
   reviewDate: string;
   reviewPeriod: string | null;
   reviewerId: string;
@@ -86,6 +106,10 @@ export interface ComplianceReviewView {
   comments: string | null;
   riskAssessment: RiskLevel | null;
   outcome: string | null;
+  identifiedIssues: string | null;
+  recommendedActions: string | null;
+  /** The next review date the reviewer proposed, if any. */
+  nextReviewDate: string | null;
   approvalStatus: ApprovalStatus;
   approvedByName: string | null;
   approvedAt: string | null;
@@ -117,6 +141,10 @@ export interface ComplianceRequirementSummary {
   evidenceRequired: string | null;
   frequency: ComplianceFrequency;
   riskLevel: RiskLevel;
+  cqcDomains: CqcDomain[];
+  qualityStatements: CqcMappingRef[];
+  kloes: CqcMappingRef[];
+  regulations: CqcMappingRef[];
   notes: string | null;
   effectiveDate: string;
 }

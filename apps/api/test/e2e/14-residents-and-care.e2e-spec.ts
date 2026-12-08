@@ -1,5 +1,5 @@
 import { ApiClient } from './support/api-client';
-import { closeDatabase, database, ensureSecondOrganisation, homeId, isoDate, personWithPermissions, signIn } from './support/fixtures';
+import { PEOPLE, closeDatabase, database, ensureSecondOrganisation, homeId, isoDate, personWithPermissions, signIn } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
 
 const FIRST = 'Eleanor';
@@ -228,7 +228,7 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       const own = await oakfield.post(`/care/plans/${planId}/approve`, { comments: 'My own plan' });
       expect(own.status).toBeGreaterThanOrEqual(400);
       expect(own.status).toBeLessThan(500);
-      const approved = await administrator.post(`/care/plans/${planId}/approve`, { reviewDate: isoDate(90), comments: 'Agreed.' });
+      const approved = await administrator.post(`/care/plans/${planId}/approve`, { reviewDate: isoDate(28), comments: 'Agreed.' });
       expect(approved.status).toBe(200);
       expect(approved.body.status).toBe('ACTIVE');
       expect((await administrator.post(`/care/plans/${planId}/approve`, {})).status).toBeGreaterThanOrEqual(400);
@@ -242,9 +242,9 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       expect((await oakfield.post(`/care/plans/${planId}/new-version`)).status).toBeGreaterThanOrEqual(400);
     });
 
-    it('records a review, and refuses a review date more than a year away', async () => {
+    it('records a review, and refuses a review date more than a month away', async () => {
       expect((await administrator.post(`/care/plans/${planId}/approve`, { reviewDate: isoDate(500) })).status).toBeGreaterThanOrEqual(400);
-      const reviewed = await oakfield.post(`/care/plans/${planId}/review`, { outcome: 'NO_CHANGE', notes: 'Still suitable.', residentInvolved: true, nextReviewAt: isoDate(60) });
+      const reviewed = await oakfield.post(`/care/plans/${planId}/review`, { outcome: 'NO_CHANGE', notes: 'Still suitable.', residentInvolved: true, nextReviewAt: isoDate(30) });
       expect([200, 201]).toContain(reviewed.status);
     });
 
@@ -253,6 +253,9 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       expect((await auditor.get('/care/plans')).status).toBe(403);
       const willow = await signIn(testApp.baseUrl, 'willowManager');
       expect([403, 404]).toContain((await willow.get(`/care/plans/${planId}`)).status);
+      expect((await staff.get(`/care/plans/${planId}`)).status).toBe(404);
+      const carer = await database().user.findFirstOrThrow({ where: { email: PEOPLE.staff } });
+      expect((await oakfield.post('/care/assignments', { userId: carer.id, residentIds: [residentId] })).status).toBe(201);
       expect((await staff.get(`/care/plans/${planId}`)).status).toBe(200);
       expect((await staff.post('/care/plans', { residentId, domain: 'Other', title: 'Staff plan' })).status).toBe(403);
     });

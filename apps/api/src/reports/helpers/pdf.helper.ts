@@ -12,7 +12,7 @@ export interface PdfReportModel {
 }
 
 const MARGIN = 36;
-const COLOURS = { ink: '#1f2a24', muted: '#66736b', brand: '#1f6f4a', line: '#d9dfda', soft: '#f1f5f2' };
+const COLOURS = { ink: '#0b1b4a', muted: '#55608a', brand: '#1a52e8', line: '#dde3f2', soft: '#f5f7fc' };
 const ROW_HEIGHT = 20;
 
 const display = (value: ReportCell, kind: ReportColumn['kind']): string => {

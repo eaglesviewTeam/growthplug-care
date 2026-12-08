@@ -6,6 +6,8 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { CARE_REVIEW_OUTCOME_LABELS, type ActivityView, type CarePlanDetail } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextAreaField, formatDate, formatDateTime, toast } from '@growthplug-care/shared-ui';
 import { CareBanner } from '../../../../../components/care/CareBanner';
+import { ChangeRequestsCard } from '../../../../../components/care/ChangeRequestsCard';
+import { PlanActivitiesCard } from '../../../../../components/care/daily/PlanActivitiesCard';
 import { CarePlanDialog } from '../../../../../components/care/CarePlanDialog';
 import { CarePlanPanel } from '../../../../../components/care/CarePlanPanel';
 import { CARE_PLAN_STATUS_TONES, REVIEW_STATE_TONES } from '../../../../../constants/care';
@@ -88,7 +90,7 @@ function DetailView() {
         }
       />
       <CareBanner />
-      {plan.status === 'DRAFT' ? <div className="alert b" role="status"><span>This is a draft and is not in use. A different person from the author has to approve it.</span></div> : null}
+      {plan.status === 'DRAFT' ? <div className="alert b" role="status"><span>This is a draft and is not in use until it is approved.</span></div> : null}
       {plan.status === 'UNDER_REVIEW' ? <div className="alert a" role="status"><span>The review of this plan is due. Record a review to confirm it still fits.</span></div> : null}
       {latestReview?.outcome === 'UPDATED' && permissions.canNewVersion ? <div className="alert a" role="status"><span>The last review found the plan needs updating. Use <strong>Write a new version</strong> to make the changes.</span></div> : null}
 
@@ -104,6 +106,8 @@ function DetailView() {
             </div>
           </div>
           {SECTIONS.map((section) => (plan[section.key] ? <div key={section.key} className="card"><h3>{section.title}</h3><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{plan[section.key]}</p></div> : null))}
+          <PlanActivitiesCard planId={plan.id} editable={permissions.canEdit} />
+          <ChangeRequestsCard planId={plan.id} careHomeId={plan.resident.careHomeId} inUse={inUse} />
           <div className="card">
             <h3>Reviews</h3>
             {!plan.reviews.length ? <p className="muted" style={{ margin: 0 }}>No review has been recorded yet.</p> : (

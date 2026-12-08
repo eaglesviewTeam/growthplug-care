@@ -6,14 +6,14 @@ export const PLATFORM_ADMIN = { email: 'platform@growthplug.test', password: 'Pl
 
 /** Seeded people (see libs/db/src/seeds/demo-data.constants.ts) keyed by what they do. */
 export const PEOPLE = {
-  administrator: 'sarah.mitchell@zioncare.test',
-  complianceManager: 'kemi.brown@zioncare.test',
-  regionalManager: 'helen.carter@zioncare.test',
-  oakfieldManager: 'david.okafor@zioncare.test',
-  willowManager: 'maya.singh@zioncare.test',
-  elmManager: 'tom.reeves@zioncare.test',
-  auditor: 'ade.bello@zioncare.test',
-  staff: 'priya.nair@zioncare.test',
+  administrator: 'sarah.mitchell@careplusparadise.test',
+  complianceManager: 'kemi.brown@careplusparadise.test',
+  regionalManager: 'helen.carter@careplusparadise.test',
+  oakfieldManager: 'david.okafor@careplusparadise.test',
+  willowManager: 'maya.singh@careplusparadise.test',
+  elmManager: 'tom.reeves@careplusparadise.test',
+  auditor: 'ade.bello@careplusparadise.test',
+  staff: 'priya.nair@careplusparadise.test',
 } as const;
 
 export type PersonKey = keyof typeof PEOPLE;
@@ -82,7 +82,7 @@ export async function activateUser(email: string, password = DEMO_PASSWORD): Pro
 
 /** Creates a role with exactly these permissions, invites a person into it at one home, and signs them in. */
 export async function personWithPermissions(baseUrl: string, administrator: ApiClient, options: { key: string; permissions: string[]; homeCode: string; organisationWide?: boolean }): Promise<ApiClient> {
-  const email = `${options.key}@zioncare.test`;
+  const email = `${options.key}@careplusparadise.test`;
   let role = (await administrator.get('/roles')).body.find((entry: { name: string }) => entry.name === `E2E ${options.key}`);
   if (!role) {
     const created = await administrator.post('/roles', { name: `E2E ${options.key}`, description: 'Created by the end-to-end suite.', permissions: options.permissions });

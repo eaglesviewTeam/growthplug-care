@@ -160,6 +160,16 @@ enum ComplianceFrequency {
   @@map("compliance_frequency")
 }
 
+enum CqcDomain {
+  SAFE
+  EFFECTIVE
+  CARING
+  RESPONSIVE
+  WELL_LED
+
+  @@map("cqc_domain")
+}
+
 enum ComplianceSource {
   CQC
   LEGISLATION
@@ -253,6 +263,9 @@ enum CorrectiveActionSource {
   RISK
   COMPLAINT
   MANUAL
+  CQC_ASSESSMENT
+  INSPECTION
+  REGULATORY_BREACH
 
   @@map("corrective_action_source")
 }
@@ -817,6 +830,10 @@ model Organisation {
   roles                  Role[]
   complianceCategories   ComplianceCategory[]
   complianceRequirements ComplianceRequirement[]
+  assessmentFrameworks   AssessmentFramework[]
+  qualityStatements      QualityStatement[]
+  kloes                  Kloe[]
+  regulations            Regulation[]
   auditTemplates         AuditTemplate[]
   correctiveActions      CorrectiveAction[]
 
@@ -870,6 +887,7 @@ model CareHome {
   registrationStatus   HomeRegistrationStatus @default(PENDING) @map("registration_status")
   openingDate          DateTime?              @map("opening_date")
   operatingStatus      HomeOperatingStatus    @default(OPEN) @map("operating_status")
+  allowCarePlanSelfApproval Boolean            @default(false) @map("allow_care_plan_self_approval")
   logoUrl              String?                @map("logo_url")
   timezone             String?
   createdAt            DateTime               @default(now()) @map("created_at")
@@ -1192,12 +1210,15 @@ model Notification {
   title          String
   body           String?
   link           String?
+  /// The care home the notification is about, when it is about one. Empty means it concerns everyone.
+  careHomeId     String?   @map("care_home_id")
   readAt         DateTime? @map("read_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId, readAt])
+  @@index([userId, careHomeId, readAt])
   @@map("notifications")
 }
 
@@ -1228,6 +1249,14 @@ model Evidence {
   createdBy          Json?              @map("created_by")
   updatedBy          Json?              @map("updated_by")
   deletedBy          Json?              @map("deleted_by")
+
+  /// Where it came from: Upload, Policies, Audits, Training and so on.
+  source     String?
+  /// Set when the evidence is a record in another part of the app rather than an uploaded file.
+  recordType String?        @map("record_type")
+  recordId   String?        @map("record_id")
+  domains    CqcDomain[]    @default([])
+  links      EvidenceLink[]
 
   @@index([organisationId, linkedEntityType, linkedEntityId])
   @@map("evidence")
@@ -1273,6 +1302,8 @@ model ComplianceRequirement {
   effectiveDate           DateTime            @map("effective_date")
   evidenceRequired        String?             @map("evidence_required")
   riskLevel               RiskLevel           @default(MEDIUM) @map("risk_level")
+  /// CQC key questions this requirement contributes to. Optional: one record can map to several, and general requirements need none.
+  cqcDomains              CqcDomain[]         @default([]) @map("cqc_domains")
   notes                   String?
   isActive                Boolean             @default(true) @map("is_active")
   createdAt               DateTime            @default(now()) @map("created_at")
@@ -1282,9 +1313,13 @@ model ComplianceRequirement {
   updatedBy               Json?               @map("updated_by")
   deletedBy               Json?               @map("deleted_by")
 
-  organisation Organisation           @relation(fields: [organisationId], references: [id])
-  category     ComplianceCategory     @relation(fields: [categoryId], references: [id])
-  assignments  ComplianceAssignment[]
+  organisation      Organisation           @relation(fields: [organisationId], references: [id])
+  category          ComplianceCategory     @relation(fields: [categoryId], references: [id])
+  assignments       ComplianceAssignment[]
+  /// Structured CQC mapping. All optional: general requirements have none.
+  qualityStatements QualityStatement[]
+  kloes             Kloe[]
+  regulations       Regulation[]
 
   @@unique([organisationId, reference])
   @@index([organisationId, categoryId])
@@ -1335,6 +1370,11 @@ model ComplianceReview {
   comments            String?
   riskAssessment      RiskLevel?       @map("risk_assessment")
   outcome             String?
+  /// The gaps the reviewer found, and what they recommend to close them.
+  identifiedIssues    String?          @map("identified_issues")
+  recommendedActions  String?          @map("recommended_actions")
+  /// The next review date the reviewer proposes. Left empty, it is worked out from the review frequency.
+  nextReviewDate      DateTime?        @map("next_review_date")
   approvalStatus      ApprovalStatus   @default(PENDING) @map("approval_status")
   approvedById        String?          @map("approved_by_id")
   approvedAt          DateTime?        @map("approved_at")
@@ -1366,6 +1406,8 @@ model AuditTemplate {
   version        Int                 @default(1)
   status         AuditTemplateStatus @default(DRAFT)
   passMark       Int                 @default(80) @map("pass_mark")
+  /// INTERNAL, EXTERNAL or ANY: which kind of audit the template is meant for.
+  auditType      String              @default("ANY") @map("audit_type")
   serviceType    String?             @map("service_type")
   effectiveDate  DateTime?           @map("effective_date")
   reviewDate     DateTime?           @map("review_date")
@@ -1451,6 +1493,10 @@ model Audit {
   score            Int?
   result           AuditResult?
   criticalFailures Int                 @default(0) @map("critical_failures")
+  /// INTERNAL, done by the organisation, or EXTERNAL, done by an outside body.
+  auditType        String              @default("INTERNAL") @map("audit_type")
+  externalBody     String?             @map("external_body")
+  externalContact  String?             @map("external_contact")
   approvedById     String?             @map("approved_by_id")
   approvedAt       DateTime?           @map("approved_at")
   decisionComments String?             @map("decision_comments")
@@ -1536,6 +1582,7 @@ model CorrectiveAction {
   raisedAt                 DateTime               @default(now()) @map("raised_at")
   dueDate                  DateTime               @map("due_date")
   actionPlan               String?                @map("action_plan")
+  rootCause                String?                @map("root_cause")
   verificationRequirements String?                @map("verification_requirements")
   progress                 Int                    @default(0)
   status                   CorrectiveActionStatus @default(OPEN)
@@ -1809,6 +1856,24 @@ model Complaint {
   satisfactionRating     Int?              @map("satisfaction_rating")
   satisfactionComments   String?           @map("satisfaction_comments")
   reopenCount            Int               @default(0) @map("reopen_count")
+  /// Who gave the feedback: resident, family member, visitor, professional, staff or other.
+  providerType           String?           @map("provider_type")
+  /// How it arrived: in person, phone, email, letter, online, survey or other.
+  channel                String?
+  receivedById           String?           @map("received_by_id")
+  residentId             String?           @map("resident_id")
+  severity               RiskLevel?
+  relatedIncidentId      String?           @map("related_incident_id")
+  investigationRequired  Boolean?          @map("investigation_required")
+  /// YES, NO or UNDER_ASSESSMENT.
+  dutyOfCandour          String?           @map("duty_of_candour")
+  /// YES, NO, NOT_APPLICABLE or UNDER_ASSESSMENT.
+  notifiable             String?
+  actionsAlreadyTaken    String?           @map("actions_already_taken")
+  acknowledgementMethod  String?           @map("acknowledgement_method")
+  /// YES, NO or PARTIALLY.
+  resolvedState          String?           @map("resolved_state")
+  lessonsLearned         String?           @map("lessons_learned")
   createdAt              DateTime          @default(now()) @map("created_at")
   updatedAt              DateTime          @updatedAt @map("updated_at")
   deletedAt              DateTime?         @map("deleted_at")
@@ -2428,6 +2493,7 @@ model CarePlan {
   careHome CareHome     @relation(fields: [careHomeId], references: [id])
   resident Resident     @relation(fields: [residentId], references: [id])
   reviews  CareReview[]
+  activities CareActivity[]
 
   @@unique([organisationId, reference])
   @@index([organisationId, careHomeId, status])
@@ -3369,4 +3435,1051 @@ model ImprovementPlan {
   @@unique([organisationId, reference])
   @@index([organisationId, status])
   @@map("improvement_plans")
+}
+
+/// A set of assessment standards a requirement can be mapped to, such as the CQC single assessment framework.
+/// The organisation enters its own frameworks, so nothing here is assumed to be the official wording.
+model AssessmentFramework {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  name           String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  /// True while the wording is demo content that nobody has reviewed; the pages say so until an administrator confirms it.
+  isSample       Boolean  @default(false) @map("is_sample")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      Json?    @map("created_by")
+  updatedBy      Json?    @map("updated_by")
+  /// STATEMENT or KLOE: which list this framework's items are kept in. Each framework holds one kind.
+  itemKind       String   @default("STATEMENT") @map("item_kind")
+  /// What the organisation calls one item of this framework, such as "Quality statement" or "KLOE".
+  itemLabel      String   @default("Statement") @map("item_label")
+  /// Provided by GrowthPlug Care: it can be adjusted and reset to the platform template, but never deleted or archived.
+  isPlatform     Boolean  @default(false) @map("is_platform")
+  /// The platform template it was made from, used by "reset to platform template".
+  platformKey    String?  @map("platform_key")
+
+  organisation      Organisation       @relation(fields: [organisationId], references: [id])
+  qualityStatements QualityStatement[]
+  kloes             Kloe[]
+
+  @@unique([organisationId, name])
+  @@map("assessment_frameworks")
+}
+
+/// A "we statement" under one CQC key question (domain).
+model QualityStatement {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  frameworkId    String    @map("framework_id")
+  domain         CqcDomain
+  reference      String
+  title          String
+  description    String?
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  framework    AssessmentFramework     @relation(fields: [frameworkId], references: [id])
+  requirements ComplianceRequirement[]
+
+  /// The questions an assessor answers, as a list of text.
+  assessmentQuestions  Json                @default("[]") @map("assessment_questions")
+  expectedOutcomes     String?             @map("expected_outcomes")
+  evidenceRequirements String?             @map("evidence_requirements")
+  /// Goes up whenever the wording changes. Completed assessments keep the version they were done against.
+  version              Int                 @default(1)
+  status               FrameworkItemStatus @default(PUBLISHED)
+
+  regulations Regulation[] @relation("StatementRegulations")
+
+  /// Every domain the item counts towards; `domain` is the first of them.
+  domains          CqcDomain[] @default([])
+  /// What a breach can look like, as short tags such as "Rushed" or "Generic care plans".
+  breachIndicators String[]    @default([]) @map("breach_indicators")
+
+  @@unique([frameworkId, reference])
+  @@index([organisationId, domain])
+  @@map("quality_statements")
+}
+
+/// A key line of enquiry under one CQC key question (domain).
+model Kloe {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  frameworkId    String    @map("framework_id")
+  domain         CqcDomain
+  reference      String
+  question       String
+  sortOrder      Int       @default(0) @map("sort_order")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  framework    AssessmentFramework     @relation(fields: [frameworkId], references: [id])
+  requirements ComplianceRequirement[]
+
+  description          String?
+  /// The questions an assessor answers, as a list of text.
+  assessmentQuestions  Json                @default("[]") @map("assessment_questions")
+  expectedOutcomes     String?             @map("expected_outcomes")
+  evidenceRequirements String?             @map("evidence_requirements")
+  /// Goes up whenever the wording changes. Completed assessments keep the version they were done against.
+  version              Int                 @default(1)
+  status               FrameworkItemStatus @default(PUBLISHED)
+
+  regulations Regulation[] @relation("KloeRegulations")
+
+  /// Every domain the item counts towards; `domain` is the first of them.
+  domains          CqcDomain[] @default([])
+  /// What a breach can look like, as short tags such as "Rushed" or "Generic care plans".
+  breachIndicators String[]    @default([]) @map("breach_indicators")
+
+  @@unique([frameworkId, reference])
+  @@index([organisationId, domain])
+  @@map("kloes")
+}
+
+/// A regulation a requirement is written against, such as "Regulation 12".
+model Regulation {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  reference      String
+  title          String
+  description    String?
+  isActive       Boolean  @default(true) @map("is_active")
+  /// True while the wording is demo content that nobody has reviewed. Editing the regulation clears it.
+  isSample       Boolean  @default(false) @map("is_sample")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      Json?    @map("created_by")
+  updatedBy      Json?    @map("updated_by")
+
+  organisation Organisation            @relation(fields: [organisationId], references: [id])
+  requirements ComplianceRequirement[]
+
+  domains          CqcDomain[]         @default([])
+  expectedEvidence String?             @map("expected_evidence")
+  /// Goes up whenever the regulation is edited; each earlier version is kept in `versions`.
+  version          Int                 @default(1)
+  versions         RegulationVersion[]
+  statementLinks   QualityStatement[]  @relation("StatementRegulations")
+  kloeLinks        Kloe[]              @relation("KloeRegulations")
+
+  @@unique([organisationId, reference])
+  @@map("regulations")
+}
+
+enum FrameworkItemStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("framework_item_status")
+}
+
+enum CqcRatingLevel {
+  OUTSTANDING
+  GOOD
+  REQUIRES_IMPROVEMENT
+  INADEQUATE
+
+  @@map("cqc_rating_level")
+}
+
+enum CqcAssessmentStatus {
+  DRAFT
+  IN_PROGRESS
+  PENDING_REVIEW
+  PENDING_APPROVAL
+  APPROVED
+  RETURNED
+
+  @@map("cqc_assessment_status")
+}
+
+enum CqcAssessmentType {
+  INITIAL
+  PERIODIC
+  FOLLOW_UP
+  ONE_OFF_TRIAL
+
+  @@map("cqc_assessment_type")
+}
+
+enum CqcFrameworkKind {
+  QUALITY_STATEMENTS
+  KLOES
+
+  @@map("cqc_framework_kind")
+}
+
+/// Who carries out an inspection: the home itself, another home, the organisation's leaders, or an outside body.
+enum InspectionCategory {
+  INTERNAL
+  CROSS_HOME
+  ORGANISATION
+  EXTERNAL
+
+  @@map("inspection_category")
+}
+
+enum MethodologyStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+
+  @@map("methodology_status")
+}
+
+/// A snapshot of a regulation as it stood before an edit, so earlier wording can always be read.
+model RegulationVersion {
+  id            String   @id @default(uuid())
+  regulationId  String   @map("regulation_id")
+  version       Int
+  snapshot      Json
+  changedById   String?  @map("changed_by_id")
+  changedByName String?  @map("changed_by_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  regulation Regulation @relation(fields: [regulationId], references: [id])
+
+  @@unique([regulationId, version])
+  @@map("regulation_versions")
+}
+
+/// A quality statement or KLOE as it stood before an edit made a new version.
+model FrameworkItemVersion {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  /// QualityStatement or Kloe.
+  itemType       String   @map("item_type")
+  itemId         String   @map("item_id")
+  version        Int
+  snapshot       Json
+  changedById    String?  @map("changed_by_id")
+  changedByName  String?  @map("changed_by_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([itemType, itemId, version])
+  @@index([organisationId, itemType, itemId])
+  @@map("framework_item_versions")
+}
+
+/// One evidence record can support several requirements, statements, KLOEs, regulations, audits and actions.
+model EvidenceLink {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  evidenceId     String   @map("evidence_id")
+  /// ComplianceRequirement, QualityStatement, Kloe, Regulation, Audit or CorrectiveAction.
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  createdBy      Json?    @map("created_by")
+
+  evidence Evidence @relation(fields: [evidenceId], references: [id])
+
+  @@unique([evidenceId, entityType, entityId])
+  @@index([organisationId, entityType, entityId])
+  @@map("evidence_links")
+}
+
+/// A CQC self-assessment of one care home. Framework items are copied in when it starts, so later edits to the
+/// framework never change an assessment that has already been done.
+model CqcAssessment {
+  id               String              @id @default(uuid())
+  organisationId   String              @map("organisation_id")
+  reference        String
+  name             String
+  careHomeId       String              @map("care_home_id")
+  frameworkId      String              @map("framework_id")
+  frameworkKind    CqcFrameworkKind    @map("framework_kind")
+  /// Describes the framework items used, such as "Quality statements v1–v2" or a date, fixed at the start.
+  frameworkVersion String              @map("framework_version")
+  domains          CqcDomain[]
+  periodStart      DateTime            @map("period_start")
+  periodEnd        DateTime            @map("period_end")
+  leadId           String              @map("lead_id")
+  type             CqcAssessmentType   @default(PERIODIC)
+  status           CqcAssessmentStatus @default(DRAFT)
+  /// What the rating engine produced from the responses. Never an approved result on its own.
+  result           Json?
+  /// The result as it stood when it was approved. Only this feeds the CQC overview.
+  approvedResult   Json?               @map("approved_result")
+  overallRating    CqcRatingLevel?     @map("overall_rating")
+  submittedById    String?             @map("submitted_by_id")
+  submittedAt      DateTime?           @map("submitted_at")
+  decidedById      String?             @map("decided_by_id")
+  decidedAt        DateTime?           @map("decided_at")
+  decisionComments String?             @map("decision_comments")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  createdBy        Json?               @map("created_by")
+  updatedBy        Json?               @map("updated_by")
+
+  category              InspectionCategory @default(INTERNAL)
+  /// Every framework the inspection draws on; `frameworkId` is the first.
+  frameworkIds          String[]           @default([]) @map("framework_ids")
+  /// The framework items chosen under "Assess against". Empty means every published item.
+  selectedItemIds       String[]           @default([]) @map("selected_item_ids")
+  memberIds             String[]           @default([]) @map("member_ids")
+  reviewerId            String?            @map("reviewer_id")
+  approverId            String?            @map("approver_id")
+  reviewedById          String?            @map("reviewed_by_id")
+  reviewedAt            DateTime?          @map("reviewed_at")
+  reviewComments        String?            @map("review_comments")
+  /// For a follow-up: the improvement action that prompted it.
+  relatedActionId       String?            @map("related_action_id")
+  /// An earlier inspection this one continues or responds to.
+  connectedAssessmentId String?            @map("connected_assessment_id")
+  /// Periodic inspections made together share a series and keep the repeat rule they were made with.
+  seriesId              String?            @map("series_id")
+  recurrence            Json?
+  /// For an external inspection: who carried it out.
+  externalBody          String?            @map("external_body")
+
+  items CqcAssessmentItem[]
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@map("cqc_assessments")
+}
+
+model CqcAssessmentItem {
+  id                   String          @id @default(uuid())
+  assessmentId         String          @map("assessment_id")
+  /// STATEMENT or KLOE, and the id of the framework item it was copied from.
+  itemKind             String          @map("item_kind")
+  sourceId             String          @map("source_id")
+  reference            String
+  title                String
+  description          String?
+  domain               CqcDomain
+  questions            Json            @default("[]")
+  expectedOutcomes     String?         @map("expected_outcomes")
+  sourceVersion        Int             @map("source_version")
+  sortOrder            Int             @default(0) @map("sort_order")
+  rating               CqcRatingLevel?
+  insufficientEvidence Boolean         @default(false) @map("insufficient_evidence")
+  comments             String?
+  respondedById        String?         @map("responded_by_id")
+  respondedAt          DateTime?       @map("responded_at")
+
+  domains              CqcDomain[]     @default([])
+  /// One answer per question: YES, NO or NOT_APPLICABLE, a comment and the evidence attached.
+  answers              Json            @default("[]")
+  /// Points earned as a percentage of the points available, leaving out questions that do not apply.
+  score                Float?
+  /// The rating the points gave. `rating` holds the rating in force, which is this unless someone overrode it.
+  calculatedRating     CqcRatingLevel? @map("calculated_rating")
+  ratingOverridden     Boolean         @default(false) @map("rating_overridden")
+  overrideReason       String?         @map("override_reason")
+  evidenceRequirements String?         @map("evidence_requirements")
+  breachIndicators     String[]        @default([]) @map("breach_indicators")
+  /// The improvement action raised for this item, if any.
+  actionId             String?         @map("action_id")
+
+  assessment CqcAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, domain])
+  @@map("cqc_assessment_items")
+}
+
+/// One version of the rules the rating engine follows. Exactly one version is active at a time; earlier ones are kept.
+model CqcRatingMethodology {
+  id             String            @id @default(uuid())
+  organisationId String            @map("organisation_id")
+  name           String
+  version        Int
+  status         MethodologyStatus @default(DRAFT)
+  /// Criteria, aggregation, risk, evidence and override rules.
+  rules          Json
+  notes          String?
+  activatedAt    DateTime?         @map("activated_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  createdBy      Json?             @map("created_by")
+
+  @@unique([organisationId, version])
+  @@map("cqc_rating_methodologies")
+}
+
+enum CareFormStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+
+  @@map("care_form_status")
+}
+
+model CareFormCategory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String?   @map("care_home_id")
+  name           String
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  forms CareForm[]
+
+  @@index([organisationId, careHomeId])
+  @@map("care_form_categories")
+}
+
+/// An organisation form has no care home. A home's own copy shares its key and replaces it for that home.
+model CareForm {
+  id                  String         @id @default(uuid())
+  organisationId      String         @map("organisation_id")
+  careHomeId          String?        @map("care_home_id")
+  categoryId          String         @map("category_id")
+  key                 String
+  name                String
+  description         String?
+  stage               String
+  applicability       String         @default("EVERY_RESIDENT")
+  status              CareFormStatus @default(DRAFT)
+  version             Int            @default(0)
+  draftDefinition     Json           @map("draft_definition")
+  publishedDefinition Json?          @map("published_definition")
+  publishedAt         DateTime?      @map("published_at")
+  publishedById       String?        @map("published_by_id")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  deletedAt           DateTime?      @map("deleted_at")
+  createdBy           Json?          @map("created_by")
+  updatedBy           Json?          @map("updated_by")
+  deletedBy           Json?          @map("deleted_by")
+
+  category CareFormCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([organisationId, careHomeId, key])
+  @@map("care_forms")
+}
+
+enum CareResponseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+
+  @@map("care_response_status")
+}
+
+/// Switches a form on or off for one resident, overriding who the form is normally for.
+model ResidentCareForm {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  residentId     String   @map("resident_id")
+  formKey        String   @map("form_key")
+  applies        Boolean
+  setById        String   @map("set_by_id")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([residentId, formKey])
+  @@map("resident_care_forms")
+}
+
+/// A completed form. It keeps the questions it was answered against, so later edits to the form change nothing here.
+model CareFormResponse {
+  id              String             @id @default(uuid())
+  organisationId  String             @map("organisation_id")
+  careHomeId      String             @map("care_home_id")
+  residentId      String             @map("resident_id")
+  formId          String             @map("form_id")
+  formKey         String             @map("form_key")
+  formName        String             @map("form_name")
+  formVersion     Int                @map("form_version")
+  definition      Json
+  answers         Json
+  status          CareResponseStatus @default(PENDING)
+  submittedById   String             @map("submitted_by_id")
+  submittedByName String             @map("submitted_by_name")
+  submittedAt     DateTime           @default(now()) @map("submitted_at")
+  decidedById     String?            @map("decided_by_id")
+  decidedByName   String?            @map("decided_by_name")
+  decidedAt       DateTime?          @map("decided_at")
+  decisionNote    String?            @map("decision_note")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([residentId, formKey, submittedAt])
+  @@map("care_form_responses")
+}
+
+model ResidentDiagnosis {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  condition      String
+  diagnosedOn    DateTime? @map("diagnosed_on") @db.Date
+  notes          String?
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  @@index([residentId])
+  @@map("resident_diagnoses")
+}
+
+/// A record of what a resident takes. It is not a medication administration record.
+model ResidentMedication {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  name           String
+  dose           String?
+  route          String?
+  frequency      String?
+  reason         String?
+  prescriber     String?
+  startDate      DateTime? @map("start_date") @db.Date
+  stoppedAt      DateTime? @map("stopped_at")
+  stopReason     String?   @map("stop_reason")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdBy      Json?     @map("created_by")
+  updatedBy      Json?     @map("updated_by")
+
+  @@index([residentId])
+  @@map("resident_medications")
+}
+
+enum CareActivityOutcome {
+  DONE
+  NOT_DONE
+  REFUSED
+
+  @@map("care_activity_outcome")
+}
+
+/// A carer responsible for a resident, for as long as the dates allow.
+model CareAssignment {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String    @map("resident_id")
+  userId         String    @map("user_id")
+  startsOn       DateTime  @map("starts_on") @db.Date
+  endsOn         DateTime? @map("ends_on") @db.Date
+  assignedById   String    @map("assigned_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, endsOn])
+  @@index([residentId])
+  @@map("care_assignments")
+}
+
+/// Something prescribed by a care plan to be done on given days. It changes only with the plan.
+model CareActivity {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  carePlanId     String   @map("care_plan_id")
+  title          String
+  instructions   String?
+  dueTime        String?  @map("due_time")
+  days           Int[]
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  carePlan CarePlan          @relation(fields: [carePlanId], references: [id], onDelete: Cascade)
+  logs     CareActivityLog[]
+
+  @@index([residentId])
+  @@index([carePlanId])
+  @@map("care_activities")
+}
+
+model CareActivityLog {
+  id             String              @id @default(uuid())
+  organisationId String              @map("organisation_id")
+  careHomeId     String              @map("care_home_id")
+  residentId     String              @map("resident_id")
+  activityId     String              @map("activity_id")
+  careDate       DateTime            @map("care_date") @db.Date
+  outcome        CareActivityOutcome
+  note           String?
+  recordedById   String              @map("recorded_by_id")
+  recordedByName String              @map("recorded_by_name")
+  recordedAt     DateTime            @default(now()) @map("recorded_at")
+
+  activity CareActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, careDate])
+  @@index([organisationId, careHomeId, careDate])
+  @@index([residentId, careDate])
+  @@map("care_activity_logs")
+}
+
+enum RotaShiftStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+
+  @@map("rota_shift_status")
+}
+
+/// The single shift record that the rota, attendance, timesheets and handover all refer to.
+model RotaShift {
+  id             String          @id @default(uuid())
+  organisationId String          @map("organisation_id")
+  careHomeId     String          @map("care_home_id")
+  departmentId   String?         @map("department_id")
+  userId         String?         @map("user_id")
+  shiftDate      DateTime        @map("shift_date") @db.Date
+  startTime      String          @map("start_time")
+  endTime        String          @map("end_time")
+  startAt        DateTime        @map("start_at")
+  endAt          DateTime        @map("end_at")
+  breakMinutes   Int             @default(0) @map("break_minutes")
+  shiftType      String          @map("shift_type")
+  status         RotaShiftStatus @default(DRAFT)
+  requiredSkills String[]        @default([]) @map("required_skills")
+  residentIds    String[]        @default([]) @map("resident_ids")
+  notes          String?
+  seriesId       String?         @map("series_id")
+  publishedAt    DateTime?       @map("published_at")
+  createdById    String          @map("created_by_id")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, shiftDate])
+  @@index([userId, startAt])
+  @@map("rota_shifts")
+}
+
+model CareHandover {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String?  @map("resident_id")
+  shiftId        String?  @map("shift_id")
+  note           String
+  isImportant    Boolean  @default(false) @map("is_important")
+  authorId       String   @map("author_id")
+  authorName     String   @map("author_name")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reads CareHandoverRead[]
+
+  @@index([organisationId, careHomeId, createdAt])
+  @@index([residentId])
+  @@map("care_handovers")
+}
+
+model CareHandoverRead {
+  id         String   @id @default(uuid())
+  handoverId String   @map("handover_id")
+  userId     String   @map("user_id")
+  userName   String   @map("user_name")
+  readAt     DateTime @default(now()) @map("read_at")
+
+  handover CareHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+
+  @@unique([handoverId, userId])
+  @@map("care_handover_reads")
+}
+
+enum CareChangeRequestStatus {
+  OPEN
+  ACCEPTED
+  DECLINED
+
+  @@map("care_change_request_status")
+}
+
+/// A carer asking for an approved plan to change. Only a manager can accept it and write the new version.
+model CarePlanChangeRequest {
+  id              String                  @id @default(uuid())
+  organisationId  String                  @map("organisation_id")
+  careHomeId      String                  @map("care_home_id")
+  residentId      String                  @map("resident_id")
+  carePlanId      String                  @map("care_plan_id")
+  description     String
+  status          CareChangeRequestStatus @default(OPEN)
+  requestedById   String                  @map("requested_by_id")
+  requestedByName String                  @map("requested_by_name")
+  requestedAt     DateTime                @default(now()) @map("requested_at")
+  decidedById     String?                 @map("decided_by_id")
+  decidedByName   String?                 @map("decided_by_name")
+  decidedAt       DateTime?               @map("decided_at")
+  decisionNote    String?                 @map("decision_note")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([carePlanId])
+  @@map("care_plan_change_requests")
+}
+
+model RotaShiftTemplate {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  name           String
+  shiftType      String   @map("shift_type")
+  startTime      String   @map("start_time")
+  endTime        String   @map("end_time")
+  breakMinutes   Int      @default(0) @map("break_minutes")
+  requiredSkills String[] @default([]) @map("required_skills")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([careHomeId, name])
+  @@index([organisationId])
+  @@map("rota_shift_templates")
+}
+
+model StaffingRequirement {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  departmentId   String?  @map("department_id")
+  shiftType      String   @map("shift_type")
+  minimumStaff   Int      @map("minimum_staff")
+  /// Each of these must be held by at least one person on the shift.
+  requiredSkills String[] @default([]) @map("required_skills")
+  /// Why the manager chose this figure, such as dependency or supervision needs.
+  rationale      String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId])
+  @@map("staffing_requirements")
+}
+
+model RotaSettings {
+  careHomeId          String   @id @map("care_home_id")
+  organisationId      String   @map("organisation_id")
+  maximumWeeklyHours  Int      @default(48) @map("maximum_weekly_hours")
+  minimumRestHours    Int      @default(11) @map("minimum_rest_hours")
+  lateGraceMinutes    Int      @default(10) @map("late_grace_minutes")
+  overtimeThreshold   Int      @default(15) @map("overtime_threshold_minutes")
+  paidBreaks          Boolean  @default(false) @map("paid_breaks")
+  geolocationEnabled  Boolean  @default(false) @map("geolocation_enabled")
+  latitude            Float?
+  longitude           Float?
+  geofenceMetres      Int      @default(200) @map("geofence_metres")
+  otherAbsenceTypes   String[] @default([]) @map("other_absence_types")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId])
+  @@map("rota_settings")
+}
+
+model StaffContract {
+  userId                String   @id @map("user_id")
+  organisationId        String   @map("organisation_id")
+  contractedWeeklyHours Float?   @map("contracted_weekly_hours")
+  hourlyRate            Float?   @map("hourly_rate")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId])
+  @@map("staff_contracts")
+}
+
+enum StaffRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+
+  @@map("staff_request_status")
+}
+
+model StaffAbsence {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  userId         String             @map("user_id")
+  type           String
+  otherType      String?            @map("other_type")
+  startsOn       DateTime           @map("starts_on") @db.Date
+  endsOn         DateTime           @map("ends_on") @db.Date
+  note           String?
+  status         StaffRequestStatus @default(PENDING)
+  requestedById  String             @map("requested_by_id")
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, startsOn])
+  @@index([userId, startsOn])
+  @@map("staff_absences")
+}
+
+model StaffAvailability {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  userId         String   @map("user_id")
+  date           DateTime @db.Date
+  isAvailable    Boolean  @map("is_available")
+  note           String?
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, careHomeId, date])
+  @@index([organisationId, careHomeId, date])
+  @@map("staff_availability")
+}
+
+model ShiftRequest {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  shiftId        String             @map("shift_id")
+  kind           String
+  requestedById  String             @map("requested_by_id")
+  /// For a swap, the colleague suggested to take the shift.
+  proposedUserId String?            @map("proposed_user_id")
+  note           String?
+  status         StaffRequestStatus @default(PENDING)
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([shiftId])
+  @@map("shift_requests")
+}
+
+model AttendanceRecord {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  careHomeId       String    @map("care_home_id")
+  shiftId          String    @unique @map("shift_id")
+  userId           String    @map("user_id")
+  clockInAt        DateTime? @map("clock_in_at")
+  clockInMethod    String?   @map("clock_in_method")
+  clockOutAt       DateTime? @map("clock_out_at")
+  clockOutMethod   String?   @map("clock_out_method")
+  /// Only whether the person was at the home; coordinates are never stored.
+  locationVerified Boolean?  @map("location_verified")
+  isAbsent         Boolean   @default(false) @map("is_absent")
+  needsCheck       Boolean   @default(false) @map("needs_check")
+  checkedById      String?   @map("checked_by_id")
+  checkedAt        DateTime? @map("checked_at")
+  recordedById     String    @map("recorded_by_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  breaks AttendanceBreak[]
+
+  @@index([organisationId, careHomeId])
+  @@index([userId])
+  @@map("attendance_records")
+}
+
+model AttendanceBreak {
+  id           String    @id @default(uuid())
+  attendanceId String    @map("attendance_id")
+  startAt      DateTime  @map("start_at")
+  endAt        DateTime? @map("end_at")
+  isPaid       Boolean   @default(false) @map("is_paid")
+
+  attendance AttendanceRecord @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@index([attendanceId])
+  @@map("attendance_breaks")
+}
+
+model AttendanceCorrection {
+  id             String             @id @default(uuid())
+  organisationId String             @map("organisation_id")
+  careHomeId     String             @map("care_home_id")
+  shiftId        String             @map("shift_id")
+  /// Whose attendance is being corrected.
+  userId         String             @map("user_id")
+  clockInAt      DateTime           @map("clock_in_at")
+  clockOutAt     DateTime           @map("clock_out_at")
+  breakMinutes   Int                @map("break_minutes")
+  reason         String
+  /// What the record said before, kept for the audit trail.
+  previous       Json?
+  status         StaffRequestStatus @default(PENDING)
+  requestedById  String             @map("requested_by_id")
+  decidedById    String?            @map("decided_by_id")
+  decidedAt      DateTime?          @map("decided_at")
+  decisionNote   String?            @map("decision_note")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([shiftId])
+  @@map("attendance_corrections")
+}
+
+enum TimesheetStatus {
+  OPEN
+  SUBMITTED
+  VERIFIED
+  APPROVED
+  REJECTED
+
+  @@map("timesheet_status")
+}
+
+model Timesheet {
+  id                      String          @id @default(uuid())
+  organisationId          String          @map("organisation_id")
+  careHomeId              String          @map("care_home_id")
+  shiftId                 String          @unique @map("shift_id")
+  userId                  String          @map("user_id")
+  workDate                DateTime        @map("work_date") @db.Date
+  /// Planned, actual and payable time are kept apart.
+  scheduledMinutes        Int             @map("scheduled_minutes")
+  clockInAt               DateTime?       @map("clock_in_at")
+  clockOutAt              DateTime?       @map("clock_out_at")
+  breakMinutes            Int             @default(0) @map("break_minutes")
+  actualMinutes           Int             @default(0) @map("actual_minutes")
+  extraMinutes            Int             @default(0) @map("extra_minutes")
+  overtimeStatus          String          @default("NONE") @map("overtime_status")
+  approvedOvertimeMinutes Int             @default(0) @map("approved_overtime_minutes")
+  overtimeCategoryId      String?         @map("overtime_category_id")
+  payableMinutes          Int             @default(0) @map("payable_minutes")
+  isAbsent                Boolean         @default(false) @map("is_absent")
+  status                  TimesheetStatus @default(OPEN)
+  employeeNote            String?         @map("employee_note")
+  managerComment          String?         @map("manager_comment")
+  submittedAt             DateTime?       @map("submitted_at")
+  verifiedById            String?         @map("verified_by_id")
+  verifiedAt              DateTime?       @map("verified_at")
+  approvedById            String?         @map("approved_by_id")
+  approvedAt              DateTime?       @map("approved_at")
+  exportedAt              DateTime?       @map("exported_at")
+  createdAt               DateTime        @default(now()) @map("created_at")
+  updatedAt               DateTime        @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, workDate])
+  @@index([userId, workDate])
+  @@map("timesheets")
+}
+
+model OvertimeCategory {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  name           String
+  multiplier     Float
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([careHomeId, name])
+  @@index([organisationId])
+  @@map("overtime_categories")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Compliance restructure: official inspection outcomes, compliments and lessons learned
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The published result of an official inspection, such as a CQC visit, kept beside the home's own mock inspections.
+model InspectionOutcome {
+  id               String         @id @default(uuid())
+  organisationId   String         @map("organisation_id")
+  careHomeId       String         @map("care_home_id")
+  reference        String
+  inspectorBody    String         @default("CQC") @map("inspector_body")
+  inspectedAt      DateTime       @map("inspected_at")
+  publishedAt      DateTime?      @map("published_at")
+  overallRating    CqcRatingLevel @map("overall_rating")
+  /// Rating for each key question, where the report gives one.
+  domainRatings    Json           @default("{}") @map("domain_ratings")
+  summary          String?
+  reportUrl        String?        @map("report_url")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  deletedAt        DateTime?      @map("deleted_at")
+  createdBy        Json?          @map("created_by")
+  updatedBy        Json?          @map("updated_by")
+  deletedBy        Json?          @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, inspectedAt])
+  @@map("inspection_outcomes")
+}
+
+/// Positive feedback about a home or its staff.
+model Compliment {
+  id                    String    @id @default(uuid())
+  organisationId        String    @map("organisation_id")
+  careHomeId            String    @map("care_home_id")
+  reference             String
+  providerType          String    @map("provider_type")
+  providerName          String?   @map("provider_name")
+  providerContact       String?   @map("provider_contact")
+  receivedAt            DateTime  @map("received_at")
+  residentId            String?   @map("resident_id")
+  receivedById          String    @map("received_by_id")
+  channel               String
+  nature                String
+  details               String
+  actionsTaken          String?   @map("actions_taken")
+  /// Staff the compliment is about.
+  staffIds              String[]  @default([]) @map("staff_ids")
+  shareWithTeam         Boolean?  @map("share_with_team")
+  staffRecognition      Boolean?  @map("staff_recognition")
+  acknowledged          Boolean   @default(false)
+  acknowledgedAt        DateTime? @map("acknowledged_at")
+  acknowledgementMethod String?   @map("acknowledgement_method")
+  sharedAt              DateTime? @map("shared_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+  createdBy             Json?     @map("created_by")
+  updatedBy             Json?     @map("updated_by")
+  deletedBy             Json?     @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, receivedAt])
+  @@map("compliments")
+}
+
+/// What a team learned from a finished action, so other homes can use it.
+model LessonLearned {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  careHomeId         String?   @map("care_home_id")
+  reference          String
+  title              String
+  whatHappened       String    @map("what_happened")
+  whatWeLearned      String    @map("what_we_learned")
+  whatWeWillChange   String?   @map("what_we_will_change")
+  /// INSPECTION, AUDIT, FEEDBACK or OTHER.
+  sourceGroup        String    @default("OTHER") @map("source_group")
+  correctiveActionId String?   @map("corrective_action_id")
+  sourceReference    String?   @map("source_reference")
+  sourceTitle        String?   @map("source_title")
+  /// HOME (this home only) or ALL_HOMES.
+  shareScope         String    @default("HOME") @map("share_scope")
+  /// DRAFT or SHARED.
+  status             String    @default("DRAFT")
+  ownerId            String    @map("owner_id")
+  sharedAt           DateTime? @map("shared_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+  createdBy          Json?     @map("created_by")
+  updatedBy          Json?     @map("updated_by")
+  deletedBy          Json?     @map("deleted_by")
+
+  @@unique([organisationId, reference])
+  @@index([organisationId, careHomeId, status])
+  @@index([correctiveActionId])
+  @@map("lessons_learned")
 }

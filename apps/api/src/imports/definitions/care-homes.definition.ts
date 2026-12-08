@@ -26,7 +26,7 @@ export const CARE_HOMES_DEFINITION: ImportDefinition = {
     column('operationalBeds', 'Operational beds', false, 'Whole number.', '38'),
     column('currentOccupancy', 'Current occupancy', false, 'Whole number.', '35'),
     column('locationRegistration', 'Location registration number', false, '', '1-123456789'),
-    column('registeredProvider', 'Registered provider', false, '', 'Zion Care Ltd'),
+    column('registeredProvider', 'Registered provider', false, '', 'CarePlus Paradise'),
     column('registrationStatus', 'Registration status', false, REGISTRATION_STATUSES.join(', ') + '. Defaults to PENDING.', 'REGISTERED'),
     column('registrationDate', 'Registration date', false, 'YYYY-MM-DD or DD/MM/YYYY.', '2019-04-01'),
     column('openingDate', 'Opening date', false, 'YYYY-MM-DD or DD/MM/YYYY.', '2015-09-14'),

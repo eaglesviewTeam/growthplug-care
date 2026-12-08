@@ -22,7 +22,7 @@ describe('insights: generation, visibility, lifecycle and benchmarks', () => {
     for (let index = 0; index < count; index++) {
       const row = await database().incident.create({
         data: {
-          organisationId, careHomeId: oak, reference: `INC-E2E-${tag}-${stamp}-${index}`, categoryId, title: 'E2E incident', incidentAt: new Date(Date.now() - (index + 1) * DAY), description: 'E2E', reporterId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id,
+          organisationId, careHomeId: oak, reference: `INC-E2E-${tag}-${stamp}-${index}`, categoryId, title: 'E2E incident', incidentAt: new Date(Date.now() - (index + 1) * DAY), description: 'E2E', reporterId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id,
         },
       });
       created.incidents.push(row.id);
@@ -114,7 +114,7 @@ describe('insights: generation, visibility, lifecycle and benchmarks', () => {
   it('shows a safeguarding trend as a count, only to people who may read safeguarding', async () => {
     for (let index = 0; index < 5; index++) {
       const row = await database().safeguardingCase.create({
-        data: { organisationId, careHomeId: oak, reference: `SG-E2E-${stamp}-${index}`, concernCategory: 'Neglect and acts of omission', individualName: 'E2E Person', raisedAt: new Date(Date.now() - (index + 1) * DAY), description: 'E2E narrative that must never appear', reporterId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id },
+        data: { organisationId, careHomeId: oak, reference: `SG-E2E-${stamp}-${index}`, concernCategory: 'Neglect and acts of omission', individualName: 'E2E Person', raisedAt: new Date(Date.now() - (index + 1) * DAY), description: 'E2E narrative that must never appear', reporterId: (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id },
       });
       created.cases.push(row.id);
     }

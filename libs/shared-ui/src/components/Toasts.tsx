@@ -18,7 +18,8 @@ export function ToastHost() {
   const [messages, setMessages] = useState<ToastMessage[]>([]);
   useEffect(() => {
     const listener: Listener = (message) => {
-      setMessages((current) => [...current, message]);
+      // The same message shown again replaces the one on screen instead of stacking, and at most four show at once.
+      setMessages((current) => [...current.filter((entry) => entry.text !== message.text), message].slice(-4));
       setTimeout(() => setMessages((current) => current.filter((entry) => entry.id !== message.id)), TOAST_MS);
     };
     listeners.add(listener);

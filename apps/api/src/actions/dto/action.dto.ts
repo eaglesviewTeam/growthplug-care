@@ -12,7 +12,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { CORRECTIVE_ACTION_SOURCES, RISK_LEVELS } from '@growthplug-care/shared-types';
+import { ACTION_SOURCE_GROUPS, CORRECTIVE_ACTION_SOURCES, RISK_LEVELS } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 const risk = RISK_LEVELS as unknown as string[];
@@ -31,9 +31,14 @@ export class CreateActionDto {
   @IsDateString() @IsOptional() dueDate?: string;
   @IsString() @IsOptional() @MaxLength(4000) actionPlan?: string;
   @IsString() @IsOptional() @MaxLength(2000) verificationRequirements?: string;
+  /** Why the gap happened. */
+  @IsString() @IsOptional() @MaxLength(2000) rootCause?: string;
+  /** For actions from an inspection or a regulatory breach: the report or notice they came from. */
+  @IsString() @IsOptional() @MaxLength(160) sourceReference?: string;
 }
 
 export class UpdateActionDto {
+  @IsString() @IsOptional() @MaxLength(2000) rootCause?: string;
   @IsString() @MinLength(3) @MaxLength(160) @IsOptional() title?: string;
   @IsString() @IsOptional() @MaxLength(4000) description?: string;
   @IsIn(risk) @IsOptional() priority?: string;
@@ -88,6 +93,8 @@ export class ListActionsDto extends PaginationOptionsDto {
   @IsIn(risk) @IsOptional() readonly priority?: string;
   @IsIn(CORRECTIVE_ACTION_SOURCES as unknown as string[]) @IsOptional() readonly sourceType?: string;
   @IsUUID() @IsOptional() readonly sourceId?: string;
+  /** One Action Center tab: actions raised from inspections, audits or feedback. */
+  @IsIn(Object.keys(ACTION_SOURCE_GROUPS)) @IsOptional() readonly sourceGroup?: string;
   /** Actions I own or am responsible for. */
   @IsBooleanString() @IsOptional() readonly mine?: string;
   @IsBooleanString() @IsOptional() readonly overdue?: string;

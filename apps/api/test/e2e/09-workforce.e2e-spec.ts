@@ -21,7 +21,7 @@ describe('workforce: required training, expiry, registrations, supervision', () 
     staff = await signIn(testApp.baseUrl, 'staff');
     willowManager = await signIn(testApp.baseUrl, 'willowManager');
     oak = await homeId('OAK');
-    priyaId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } })).id;
+    priyaId = (await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } })).id;
   });
   afterAll(async () => {
     await testApp.close();

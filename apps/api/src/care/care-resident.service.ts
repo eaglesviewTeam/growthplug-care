@@ -3,6 +3,7 @@ import { PrismaService } from '@growthplug-care/db';
 import type { PermissionKey, RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
+import { CareScopeService } from './care-scope.service';
 import { RESIDENT_REF_INCLUDE } from './helpers/care.mapper';
 
 /** Finds residents the user may work with, and keeps the access log. Names of people the records refer to come from here too. */
@@ -11,12 +12,13 @@ export class CareResidentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
+    private readonly scope: CareScopeService,
   ) {}
 
   /** A resident in a home where the user holds `key`. Anyone else gets 404 so a resident's existence is not revealed. */
   async require(user: RequestUser, residentId: string, key: PermissionKey, statuses?: readonly string[]) {
     const row = await this.prisma.resident.findFirst({
-      where: { ...scopeToOrganisation(user.organisationId as string, { id: residentId }), ...this.access.homeFilter(user, key), ...(statuses ? { status: { in: [...statuses] as never[] } } : {}) },
+      where: { ...scopeToOrganisation(user.organisationId as string, { id: residentId }), ...this.access.homeFilter(user, key), ...(await this.scope.residents(user)), ...(statuses ? { status: { in: [...statuses] as never[] } } : {}) },
       include: RESIDENT_REF_INCLUDE,
     });
     if (!row) throw new NotFoundException('Resident not found.');

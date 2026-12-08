@@ -19,6 +19,7 @@ import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CareAssessmentsService } from './care-assessments.service';
+import { CareScopeService } from './care-scope.service';
 import { CARED_FOR_RESIDENT_STATUSES, IN_USE_PLAN_STATUSES, MAX_RESIDENTS_ASSESSED, OVERSIGHT_FLAG_DAYS, WEIGHT_LOSS_FLAG } from './constants/care.constants';
 import { OversightItemsQueryDto, OversightQueryDto } from './dto/care-oversight.dto';
 import { residentName } from './helpers/care.mapper';
@@ -63,6 +64,7 @@ export class CareOversightService {
     private readonly access: AccessService,
     private readonly auditLog: AuditService,
     private readonly assessments: CareAssessmentsService,
+    private readonly scope: CareScopeService,
   ) {}
 
   // ── dashboard figures ─────────────────────────────────────────────────────
@@ -247,10 +249,13 @@ export class CareOversightService {
   /** Homes the user may see clinical records in, optionally narrowed to one. */
   private async visibleHomes(user: RequestUser, careHomeId?: string): Promise<HomeRef[]> {
     const scope = this.access.scope(user, 'clinical:view');
-    return this.prisma.careHome.findMany({
+    // Oversight is for those who manage care: homes where the person only delivers it are left out.
+    const restricted = new Set(this.scope.restrictedHomes(user));
+    const homes = await this.prisma.careHome.findMany({
       where: { organisationId: user.organisationId, operatingStatus: { not: 'CLOSED' }, ...(scope.all ? {} : { id: { in: scope.homeIds } }), ...(careHomeId ? { id: careHomeId } : {}) },
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
+    return homes.filter((home) => !restricted.has(home.id));
   }
 }

@@ -50,7 +50,7 @@ describe('foundation: organisations, homes, invitations and permissions', () => 
       expect(list.body.data.map((entry: { code: string }) => entry.code)).toContain('BIR');
     });
 
-    it('keeps the new organisation apart from Zion Care', async () => {
+    it('keeps the new organisation apart from CarePlus Paradise', async () => {
       const codes = (await birch.get('/care-homes', { limit: 100 })).body.data.map((entry: { code: string }) => entry.code);
       expect(codes).not.toContain('OAK');
     });
@@ -61,7 +61,7 @@ describe('foundation: organisations, homes, invitations and permissions', () => 
       const administrator = await signIn(testApp.baseUrl, 'administrator');
       const roles = await administrator.get('/roles', { limit: 100 });
       const staffRole = roles.body.find((role: { key: string }) => role.key === 'staff_member');
-      const email = `new.starter.${Date.now()}@zioncare.test`;
+      const email = `new.starter.${Date.now()}@careplusparadise.test`;
       const invited = await administrator.post('/users', {
         firstName: 'New',
         lastName: 'Starter',
@@ -79,7 +79,7 @@ describe('foundation: organisations, homes, invitations and permissions', () => 
 
     it('requires at least one role and location', async () => {
       const administrator = await signIn(testApp.baseUrl, 'administrator');
-      const result = await administrator.post('/users', { firstName: 'No', lastName: 'Role', email: `no.role.${Date.now()}@zioncare.test`, assignments: [] });
+      const result = await administrator.post('/users', { firstName: 'No', lastName: 'Role', email: `no.role.${Date.now()}@careplusparadise.test`, assignments: [] });
       expect(result.status).toBe(400);
     });
 
@@ -133,7 +133,7 @@ describe('foundation: organisations, homes, invitations and permissions', () => 
       const me = await staff.get('/auth/me');
       expect(me.status).toBe(200);
       expect(JSON.stringify(me.body)).not.toContain('passwordHash');
-      const owner = await database().user.findFirstOrThrow({ where: { email: 'priya.nair@zioncare.test' } });
+      const owner = await database().user.findFirstOrThrow({ where: { email: 'priya.nair@careplusparadise.test' } });
       expect(owner.passwordHash).toBeTruthy();
     });
   });

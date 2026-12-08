@@ -62,7 +62,7 @@ export function CarePlanPanel({ resident, plan, defaultDomain, onClose, onSaved 
       onClose={onClose}
       footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</button></>}
     >
-      <p className="muted small-text" style={{ marginTop: 0 }}>A different person has to approve this before it is used. Write in plain words that any carer can follow.</p>
+      <p className="muted small-text" style={{ marginTop: 0 }}>This has to be approved before it is used. Write in plain words that any carer can follow.</p>
       {resident ? <p><strong>{resident.name}</strong> <span className="muted">{resident.reference}</span></p> : null}
       {!resident && !plan ? <SelectField label="Resident" value={form.residentId} onChange={set('residentId')} options={residents.map((entry) => ({ value: entry.id, label: `${entry.name} (${entry.careHomeName})` }))} placeholder="Choose a resident" error={errors['residentId']} required /> : null}
       <SelectField label="Area of care" value={form.domain} onChange={set('domain')} options={CARE_PLAN_DOMAIN_OPTIONS} placeholder="Choose one" error={errors['domain']} disabled={!!plan} required />

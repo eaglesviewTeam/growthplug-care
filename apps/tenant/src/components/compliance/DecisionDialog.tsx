@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import type { ApprovalSource } from '@growthplug-care/shared-types';
 import { TextAreaField, toast } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
 
 interface DecisionDialogProps {
+  /** The id of whatever is being decided: a review, assessment, evidence record or action. */
   reviewId: string;
+  /** Which kind it is. Each is decided through its own service and keeps its own rules. Defaults to a compliance review. */
+  source?: ApprovalSource;
   mode: 'approve' | 'return';
   title: string;
   onClose: () => void;
@@ -14,7 +18,7 @@ interface DecisionDialogProps {
 }
 
 /** Approve or send back a submitted review. A returned review must say what to fix. */
-export function DecisionDialog({ reviewId, mode, title, onClose, onDecided }: DecisionDialogProps) {
+export function DecisionDialog({ reviewId, source = 'COMPLIANCE_REGISTER', mode, title, onClose, onDecided }: DecisionDialogProps) {
   const [comments, setComments] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,9 +27,12 @@ export function DecisionDialog({ reviewId, mode, title, onClose, onDecided }: De
     if (mode === 'return' && !comments.trim()) return setError('Explain what needs to change.');
     setBusy(true);
     try {
-      if (mode === 'approve') await services.compliance.approve(reviewId, comments || undefined);
+      if (source === 'CQC_ASSESSMENT') await (mode === 'approve' ? services.cqc.approveAssessment(reviewId, comments || undefined) : services.cqc.returnAssessment(reviewId, comments));
+      else if (source === 'EVIDENCE_REVIEW') await services.evidence.verify(reviewId, mode === 'approve' ? 'VERIFIED' : 'REJECTED');
+      else if (source === 'IMPROVEMENT_ACTION') await (mode === 'approve' ? services.actions.verify(reviewId, comments || undefined) : services.actions.reject(reviewId, comments));
+      else if (mode === 'approve') await services.compliance.approve(reviewId, comments || undefined);
       else await services.compliance.returnReview(reviewId, comments);
-      toast(mode === 'approve' ? 'Approved. The status and next review date are updated.' : 'Sent back to the reviewer.');
+      toast(mode === 'approve' ? (source === 'COMPLIANCE_REGISTER' ? 'Approved. The status and next review date are updated.' : 'Approved.') : 'Sent back.');
       onDecided();
       onClose();
     } catch (caught) {

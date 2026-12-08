@@ -8,11 +8,16 @@ export class UploadEvidenceDto {
   @IsString() @IsOptional() @MaxLength(80) category?: string;
   @IsString() @IsOptional() @MaxLength(500) description?: string;
   @IsUUID() @IsOptional() careHomeId?: string;
+  /** Comma-separated care home ids, to file the same evidence against several homes at once. */
+  @IsString() @IsOptional() @MaxLength(4000) careHomeIds?: string;
   @IsIn(EVIDENCE_LINK_TYPES as unknown as string[]) @IsOptional() linkedEntityType?: string;
   @IsUUID() @IsOptional() linkedEntityId?: string;
   @IsDateString() @IsOptional() evidenceDate?: string;
   @IsDateString() @IsOptional() validFrom?: string;
   @IsDateString() @IsOptional() expiryDate?: string;
+  @IsString() @IsOptional() @MaxLength(80) source?: string;
+  /** Comma-separated CQC domains, because the file arrives in a form upload. */
+  @IsString() @IsOptional() @MaxLength(80) domains?: string;
 }
 
 export class VerifyEvidenceDto {

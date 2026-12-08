@@ -3,10 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { CarePlanSummary } from '@growthplug-care/shared-types';
-import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList } from '@growthplug-care/shared-ui';
+import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { CareBanner } from '../../../../components/care/CareBanner';
 import { CarePlanPanel } from '../../../../components/care/CarePlanPanel';
-import { CareTabs } from '../../../../components/care/CareTabs';
 import { CARE_PLAN_DOMAIN_OPTIONS, CARE_PLAN_STATUS_OPTIONS, CARE_PLAN_STATUS_TONES, REVIEW_STATE_OPTIONS, REVIEW_STATE_TONES } from '../../../../constants/care';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -29,7 +28,6 @@ function PlansView() {
         actions={canWrite ? <button type="button" className="btn primary" onClick={() => setWriting(true)}>＋ Write a care plan</button> : undefined}
       />
       <CareBanner />
-      <CareTabs />
       {canView ? (
         <div className="card flush">
           <ListToolbar
@@ -42,10 +40,10 @@ function PlansView() {
               { key: 'reviewState', label: 'reviews', options: REVIEW_STATE_OPTIONS },
             ]}
           >
-            <select aria-label="Whose plans" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
+            <Select aria-label="Whose plans" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
               <option value="">All plans I can see</option>
               <option value="true">Only the ones I wrote</option>
-            </select>
+            </Select>
           </ListToolbar>
           {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
           <DataTable

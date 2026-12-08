@@ -5,6 +5,8 @@ import { CurrentOrganisation, CurrentUser } from '../common/decorators/current-u
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { AddCommentDto } from '../tasks/dto/task.dto';
 import { COMPLIANCE_ASSIGNMENT_ENTITY } from './constants/compliance.constants';
+import { ApprovalsQueueService } from './approvals-queue.service';
+import { ComplianceOverviewService } from './compliance-overview.service';
 import { ComplianceRegisterService } from './compliance-register.service';
 import { ComplianceRequirementsService } from './compliance-requirements.service';
 import { ComplianceReviewsService } from './compliance-reviews.service';
@@ -28,7 +30,9 @@ export class ComplianceController {
     private readonly register: ComplianceRegisterService,
     private readonly requirements: ComplianceRequirementsService,
     private readonly reviews: ComplianceReviewsService,
+    private readonly approvals: ApprovalsQueueService,
     private readonly activity: ActivityService,
+    private readonly overview: ComplianceOverviewService,
   ) {}
 
   // categories
@@ -55,6 +59,13 @@ export class ComplianceController {
   @RequirePermission('compliance', 'view')
   registerList(@CurrentUser() user: RequestUser, @Query() query: RegisterQueryDto) {
     return this.register.register(user, query);
+  }
+
+  /** Counts for the Compliance overview tiles, each limited to what the person can see. */
+  @Get('overview-summary')
+  @RequirePermission('compliance', 'view')
+  overviewSummary(@CurrentUser() user: RequestUser, @Query() query: ScoreQueryDto) {
+    return this.overview.summary(user, query);
   }
 
   @Get('score')
@@ -140,7 +151,7 @@ export class ComplianceController {
   @Get('reviews')
   @RequirePermission('compliance', 'approve')
   queue(@CurrentUser() user: RequestUser, @Query() query: ReviewQueueQueryDto) {
-    return this.reviews.queue(user, query);
+    return this.approvals.queue(user, query);
   }
 
   @Post('reviews/:id/approve')

@@ -22,7 +22,7 @@ describe('incidents: report, escalate, investigate, close', () => {
     compliance = await signIn(testApp.baseUrl, 'complianceManager');
     administrator = await signIn(testApp.baseUrl, 'administrator');
     oak = await homeId('OAK');
-    investigatorId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@zioncare.test' } })).id;
+    investigatorId = (await database().user.findFirstOrThrow({ where: { email: 'david.okafor@careplusparadise.test' } })).id;
     categoryId = (await oakfield.get('/incidents/categories')).body.find((category: { name: string }) => category.name === 'Falls').id;
   });
   afterAll(async () => {

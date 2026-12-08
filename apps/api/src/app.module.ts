@@ -13,6 +13,8 @@ import { IncidentsModule } from './incidents/incidents.module';
 import { SafeguardingModule } from './safeguarding/safeguarding.module';
 import { RisksModule } from './risks/risks.module';
 import { ComplaintsModule } from './complaints/complaints.module';
+import { ComplimentsModule } from './compliments/compliments.module';
+import { LessonsLearnedModule } from './lessons-learned/lessons-learned.module';
 import { DocumentsModule } from './documents/documents.module';
 import { WorkforceModule } from './workforce/workforce.module';
 import { ReportsModule } from './reports/reports.module';
@@ -20,6 +22,7 @@ import { AssistantModule } from './assistant/assistant.module';
 import { ImportsModule } from './imports/imports.module';
 import { ResidentsModule } from './residents/residents.module';
 import { CareModule } from './care/care.module';
+import { RotaModule } from './rota/rota.module';
 import { AssetsModule } from './assets/assets.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { HousekeepingModule } from './housekeeping/housekeeping.module';
@@ -84,6 +87,8 @@ import { UsersModule } from './users/users.module';
     SafeguardingModule,
     RisksModule,
     ComplaintsModule,
+    ComplimentsModule,
+    LessonsLearnedModule,
     DocumentsModule,
     WorkforceModule,
     ReportsModule,
@@ -91,6 +96,7 @@ import { UsersModule } from './users/users.module';
     ImportsModule,
     ResidentsModule,
     CareModule,
+    RotaModule,
     AssetsModule,
     MaintenanceModule,
     HousekeepingModule,

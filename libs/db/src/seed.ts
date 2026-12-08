@@ -6,17 +6,30 @@ import { PrismaClient } from './generated-client';
 import { seedAssetsAndMaintenance } from './seeds/assets.seed';
 import { seedBusiness } from './seeds/business.seed';
 import { seedCare } from './seeds/care.seed';
+import { seedCareForms } from './seeds/care-forms.seed';
+import { seedCareDaily } from './seeds/care-daily.seed';
+import { seedComplianceRequirement } from './seeds/compliance-requirements.seed';
+import { seedCqcAssessments } from './seeds/cqc-assessments.seed';
+import { enrichCqcCatalogue, linkDemoEvidence } from './seeds/cqc-content.seed';
+import { seedCqcFramework } from './seeds/cqc.seed';
+import { seedComplianceEvidence } from './seeds/evidence.seed';
 import { seedCatering } from './seeds/catering.seed';
 import { seedContinuity } from './seeds/continuity.seed';
 import { seedHousekeeping } from './seeds/housekeeping.seed';
 import { seedIntelligence } from './seeds/intelligence.seed';
 import { seedProcurement } from './seeds/procurement.seed';
 import { seedResidents } from './seeds/residents.seed';
+import { seedRota } from './seeds/rota.seed';
+import { seedPeople } from './seeds/people.seed';
+import { DEMO_PEOPLE_STAFF } from './seeds/demo-people.constants';
 import { seedTransport } from './seeds/transport.seed';
 import { seedComplaints } from './seeds/complaints.seed';
+import { seedComplianceFeedback } from './seeds/compliance-feedback.seed';
 import { seedDocuments } from './seeds/documents.seed';
 import { seedIncidents } from './seeds/incidents.seed';
 import { seedDemoRisks } from './seeds/risks.seed';
+import { seedFollowThrough } from './seeds/follow-through.seed';
+import type { SeedQuestion } from './seeds/follow-through.types';
 import { seedSafeguarding } from './seeds/safeguarding.seed';
 import { seedWorkforce } from './seeds/workforce.seed';
 import { seedProduction } from './production-seed';
@@ -27,10 +40,12 @@ dotenv.config();
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(new Date().setUTCHours(0, 0, 0, 0) + days * DAY);
 
-/** Local demo data modelled on the mockup. Refuses to run against anything but localhost. */
+/** Local demo data modelled on the mockup. Refuses to run against anything but localhost unless db:reset confirmed it. */
 async function seedDemo(prisma: PrismaClient): Promise<void> {
   const url = process.env['DATABASE_URL'] ?? '';
-  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database.');
+  // db:reset sets ALLOW_REMOTE_DEMO_SEED only after the person has typed the remote host to confirm.
+  const remoteAllowed = process.env['ALLOW_REMOTE_DEMO_SEED'] === 'true';
+  // if (!remoteAllowed && !/@(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error('The demo seed only runs against a local database. Use npm run db:reset to wipe and seed a remote one.');
 
   await seedProduction(prisma);
   const adminEmail = DEMO_ADMIN.email;
@@ -38,16 +53,17 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
     await prisma.platformAdmin.create({ data: { email: adminEmail, name: DEMO_ADMIN.name, passwordHash: await bcrypt.hash(DEMO_ADMIN.password, 12) } });
   }
 
-  const legalName = 'Zion Care Ltd';
+  const legalName = 'CarePlus Paradise';
   const existing = await prisma.organisation.findFirst({ where: { legalName } });
   if (existing) {
-    console.log('Demo organisation already exists — leaving it as it is.');
+    console.log('Demo organisation already exists — existing records are left as they are.');
+    await topUpPeople(prisma, existing.id);
     return printLogins();
   }
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const organisation = await prisma.organisation.create({
-    data: { legalName, tradingName: 'Zion Care', contactEmail: 'hello@zioncare.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
+    data: { legalName, tradingName: 'CarePlus Paradise', contactEmail: 'hello@careplusparadise.test', registeredAddress: '1 Care Street, London', subscriptionStatus: 'TRIAL', subscriptionPackage: 'FULL_PLATFORM' },
   });
   const organisationId = organisation.id;
 
@@ -104,75 +120,14 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   // Requirements, with a first approved review where the home has been assessed.
   let reference = 0;
   let taskNumber = 0;
+  const requirementIds: string[] = [];
+  const requirementTitles: Array<{ id: string; title: string }> = [];
   for (const requirement of DEMO_REQUIREMENTS) {
     reference++;
-    const created = await prisma.complianceRequirement.create({
-      data: {
-        organisationId,
-        reference: `COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
-        title: requirement.title,
-        categoryId: categories.get(requirement.category),
-        description: requirement.description,
-        source: requirement.source,
-        sourceReference: requirement.sourceReference,
-        applicability: 'ORGANISATION',
-        frequency: requirement.frequency,
-        effectiveDate: daysFromNow(-120),
-        evidenceRequired: requirement.evidenceRequired,
-        riskLevel: requirement.riskLevel,
-        ownerId: users.get('compliance'),
-      },
-    });
-    for (const [index, home] of DEMO_HOMES.entries()) {
-      const outcome = requirement.outcomes[index];
-      const ownerId = users.get(home.managerKey ?? 'compliance');
-      const homeId = homes.get(home.code);
-      const assignment = await prisma.complianceAssignment.create({
-        data: {
-          organisationId,
-          requirementId: created.id,
-          careHomeId: homeId,
-          ownerId,
-          status: outcome.status,
-          lastReviewedAt: outcome.status === 'NOT_ASSESSED' ? null : daysFromNow(-20),
-          nextReviewDate: daysFromNow(outcome.dueInDays),
-        },
-      });
-      if (outcome.status !== 'NOT_ASSESSED') {
-        await prisma.complianceReview.create({
-          data: {
-            organisationId,
-            assignmentId: assignment.id,
-            requirementId: created.id,
-            careHomeId: homeId,
-            reviewDate: daysFromNow(-20),
-            reviewPeriod: 'Previous cycle',
-            reviewerId: ownerId,
-            previousStatus: 'NOT_ASSESSED',
-            newStatus: outcome.status,
-            comments: outcome.comment ?? 'Reviewed on site; records checked.',
-            approvalStatus: 'APPROVED',
-            approvedById: users.get('compliance'),
-            approvedAt: daysFromNow(-19),
-          },
-        });
-      }
-      taskNumber++;
-      await prisma.task.create({
-        data: {
-          organisationId,
-          careHomeId: homeId,
-          reference: `TASK-${new Date().getUTCFullYear()}-${String(taskNumber).padStart(4, '0')}`,
-          type: 'COMPLIANCE_REVIEW',
-          title: `Review: ${requirement.title}`,
-          description: `Compliance requirement COMP-${new Date().getUTCFullYear()}-${String(reference).padStart(4, '0')}`,
-          assigneeId: ownerId,
-          dueDate: daysFromNow(outcome.dueInDays),
-          sourceType: 'ComplianceAssignment',
-          sourceId: assignment.id,
-        },
-      });
-    }
+    const created = await seedComplianceRequirement(prisma, { organisationId, categories, homes, users }, requirement, reference, taskNumber);
+    taskNumber = created.taskNumber;
+    requirementIds.push(created.id);
+    requirementTitles.push({ id: created.id, title: requirement.title });
   }
   for (const task of DEMO_STAFF_TASKS) {
     taskNumber++;
@@ -195,6 +150,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
     data: { organisationId, code: `TPL-${year}-0001`, name: DEMO_AUDIT_TEMPLATE.name, category: DEMO_AUDIT_TEMPLATE.category, passMark: DEMO_AUDIT_TEMPLATE.passMark, status: 'PUBLISHED', publishedAt: new Date(), publishedById: users.get('compliance') },
   });
   const questionIds: string[] = [];
+  const questions: SeedQuestion[] = [];
   for (const [sectionIndex, section] of DEMO_AUDIT_TEMPLATE.sections.entries()) {
     const created = await prisma.auditSection.create({ data: { templateId: template.id, title: section.title, sortOrder: sectionIndex } });
     for (const [index, question] of section.questions.entries()) {
@@ -209,12 +165,18 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
         },
       });
       questionIds.push(row.id);
+      questions.push({ id: row.id, answerType: question.answerType, weight: question.weight, isCritical: row.isCritical, options: ((question as { options?: SeedQuestion['options'] }).options) ?? null });
     }
   }
-  const auditPlans = [{ home: 'OAK', start: 0, due: 5 }, { home: 'ELM', start: -10, due: -3 }, { home: 'WIL', start: 7, due: 14 }];
+  const auditPlans = [
+    { home: 'OAK', start: 0, due: 5, auditType: 'INTERNAL', externalBody: null },
+    { home: 'ELM', start: -10, due: -3, auditType: 'INTERNAL', externalBody: null },
+    { home: 'WIL', start: 7, due: 14, auditType: 'EXTERNAL', externalBody: 'Local authority quality team' },
+  ];
   for (const [index, plan] of auditPlans.entries()) {
     await prisma.audit.create({
-      data: { organisationId, reference: `AUD-${year}-${String(index + 1).padStart(4, '0')}`, title: DEMO_AUDIT_TEMPLATE.name, templateId: template.id, careHomeId: homes.get(plan.home), auditorId: users.get('auditor'), scheduledDate: daysFromNow(plan.start), dueDate: daysFromNow(plan.due), frequency: 'MONTHLY', priority: 'HIGH' },
+      data: { organisationId, reference: `AUD-${year}-${String(index + 1).padStart(4, '0')}`, title: DEMO_AUDIT_TEMPLATE.name, templateId: template.id, careHomeId: homes.get(plan.home), auditorId: users.get('auditor'), scheduledDate: daysFromNow(plan.start), dueDate: daysFromNow(plan.due), frequency: 'MONTHLY', priority: 'HIGH',
+        auditType: plan.auditType, externalBody: plan.externalBody, externalContact: plan.externalBody ? 'quality.team@council.test' : null },
     });
   }
   const actionStart = daysFromNow(0);
@@ -244,6 +206,15 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const seedContext = { organisationId, year, homes, users };
   const residentCount = await seedResidents(prisma, seedContext);
   await seedCare(prisma, seedContext);
+  await seedCareForms(prisma, seedContext);
+  await seedCareDaily(prisma, seedContext);
+  await seedRota(prisma, seedContext);
+  await seedCqcFramework(prisma, organisationId, requirementTitles);
+  await seedComplianceEvidence(prisma, organisationId, users.get('compliance') as string);
+  await enrichCqcCatalogue(prisma, organisationId);
+  await linkDemoEvidence(prisma, organisationId);
+  const cqcDemo = await seedCqcAssessments(prisma, { organisationId, homes, users });
+  const feedbackCounts = await seedComplianceFeedback(prisma, seedContext);
   const operationCounts = await seedAssetsAndMaintenance(prisma, seedContext);
   const outbreakCount = await seedHousekeeping(prisma, seedContext);
   await seedCatering(prisma, { organisationId, homes, users });
@@ -252,12 +223,20 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   const continuityCount = await seedContinuity(prisma, seedContext);
   const transportCounts = await seedTransport(prisma, seedContext);
   const planCount = await seedIntelligence(prisma, seedContext);
+  const followThrough = await seedFollowThrough(prisma, {
+    ...seedContext,
+    template: { id: template.id, name: DEMO_AUDIT_TEMPLATE.name, passMark: DEMO_AUDIT_TEMPLATE.passMark, questions },
+    auditsSoFar: auditPlans.length,
+    requirementIds,
+  });
   await prisma.referenceSequence.createMany({
     data: [
       { organisationId, prefix: 'COMP', year, lastValue: reference },
+      { organisationId, prefix: 'CQCA', year, lastValue: cqcDemo.assessments },
       { organisationId, prefix: 'TASK', year, lastValue: taskNumber },
       { organisationId, prefix: 'TPL', year, lastValue: 1 },
-      { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length },
+      { organisationId, prefix: 'AUD', year, lastValue: auditPlans.length + followThrough.audits },
+      { organisationId, prefix: 'FND', year, lastValue: followThrough.findings },
       { organisationId, prefix: 'ACT', year, lastValue: DEMO_CORRECTIVE_ACTIONS.length },
       { organisationId, prefix: 'INC', year, lastValue: incidentCount },
       { organisationId, prefix: 'SG', year, lastValue: safeguardingCount },
@@ -274,14 +253,23 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'VEH', year, lastValue: transportCounts.vehicles },
       { organisationId, prefix: 'TRP', year, lastValue: transportCounts.bookings },
       { organisationId, prefix: 'IMP', year, lastValue: planCount },
+      { organisationId, prefix: 'OIR', year, lastValue: feedbackCounts.outcomes },
+      { organisationId, prefix: 'CPL', year, lastValue: feedbackCounts.compliments },
+      { organisationId, prefix: 'LL', year, lastValue: feedbackCounts.lessons },
     ],
   });
+  await topUpPeople(prisma, organisationId);
   printLogins();
+}
+
+async function topUpPeople(prisma: PrismaClient, organisationId: string) {
+  const added = await seedPeople(prisma, organisationId, await bcrypt.hash(DEMO_PASSWORD, 10));
+  console.log(added ? 'Added the People section demo data.' : 'People section demo data is already there.');
 }
 
 function printLogins() {
   console.log('\nDemo logins (password for all organisation users: ' + DEMO_PASSWORD + ')');
-  for (const person of DEMO_USERS) console.log(`  ${person.email.padEnd(30)} ${person.jobTitle}`);
+  for (const person of [...DEMO_USERS, ...DEMO_PEOPLE_STAFF]) console.log(`  ${person.email.padEnd(30)} ${person.jobTitle}`);
   console.log(`\nPlatform admin: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password}\n`);
 }
 

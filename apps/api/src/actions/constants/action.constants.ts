@@ -11,3 +11,5 @@ export const REOPENED_ACTION_DUE_DAYS = 14;
 export const ESCALATE_ACTION_AFTER_OVERDUE_DAYS = 7;
 export const REPEAT_ESCALATION_AFTER_DAYS = 6;
 export const ACTION_TITLE_LENGTH = 160;
+/** Priority of the improvement action raised for an inspection item, by the item's rating. */
+export const INSPECTION_RATING_PRIORITY: Record<string, RiskLevel> = { INADEQUATE: 'HIGH', REQUIRES_IMPROVEMENT: 'MEDIUM', GOOD: 'LOW', OUTSTANDING: 'LOW' };

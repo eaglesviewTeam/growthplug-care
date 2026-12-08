@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ImportEntityView } from '@growthplug-care/shared-types';
-import { toast } from '@growthplug-care/shared-ui';
+import { toast, Select } from '@growthplug-care/shared-ui';
 import type { ImportStepProps } from '../../interfaces/import.interface';
 import { services } from '../../lib/api';
 import { messageOf } from '../../lib/validation';
@@ -42,10 +42,10 @@ export function MappingStep({ batch, onChanged }: ImportStepProps) {
           return (
             <div className="field" key={column.key}>
               <label htmlFor={id}>{column.label}{column.required ? ' *' : ''}</label>
-              <select id={id} value={mapping[column.key] ?? ''} disabled={!batch.permissions.canMap} onChange={(event) => setMapping((current) => ({ ...current, [column.key]: event.target.value }))}>
+              <Select id={id} value={mapping[column.key] ?? ''} disabled={!batch.permissions.canMap} onChange={(event) => setMapping((current) => ({ ...current, [column.key]: event.target.value }))}>
                 <option value="">{column.required ? 'Choose a column…' : 'Not in my file'}</option>
                 {batch.sourceColumns.map((header) => <option key={header} value={header}>{header}</option>)}
-              </select>
+              </Select>
               {column.description ? <span className="hint">{column.description}</span> : null}
             </div>
           );

@@ -41,3 +41,14 @@ export const ACTION_VIEW_QUERIES: Record<string, Record<string, string>> = {
   dueToday: { dueToday: 'true' },
   verification: { status: 'SUBMITTED' },
 };
+
+/** The shared description of what the Action Center holds. */
+export const ACTION_CENTER_SUBTITLE = 'Gaps found by CQC assessments, compliance reviews, audits, inspections, incidents, complaints and regulatory breaches, and what is being done about each. A finished action is verified by someone else before it closes.';
+
+/** Wording for each Action Center tab, so they share one list. */
+export const ACTION_LIST_COPY: Record<'ALL' | 'INSPECTION' | 'AUDIT' | 'FEEDBACK', { title: string; empty: string }> = {
+  ALL: { title: 'All actions', empty: 'Actions appear here when an inspection, audit or piece of feedback finds something to put right.' },
+  INSPECTION: { title: 'Inspection actions', empty: 'Actions raised from inspections, CQC assessments, compliance reviews and regulatory breaches appear here.' },
+  AUDIT: { title: 'Audit actions', empty: 'Actions raised from audit findings appear here.' },
+  FEEDBACK: { title: 'Feedback actions', empty: 'Actions raised from complaints, incidents and safeguarding appear here.' },
+};
