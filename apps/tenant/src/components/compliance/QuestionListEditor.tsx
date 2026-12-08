@@ -1,5 +1,6 @@
 'use client';
 
+import { SelectMenu } from '@growthplug-care/shared-ui';
 import type { EditableQuestion, QuestionListEditorProps } from '../../interfaces/framework.interface';
 import { FRAMEWORK_DEFAULT_ITEM_POINTS } from '../../constants/frameworks';
 import { newId } from '../../lib/reorder';
@@ -32,13 +33,16 @@ export function QuestionListEditor({ questions, onChange, evidenceChoices }: Que
                     <label>Extra for evidence<input type="number" min={0} max={100} inputMode="numeric" value={question.evidencePoints ?? ''} onChange={(event) => update(question.key, { evidencePoints: pointsOf(event.target.value) })} /></label>
                   </div>
                   {evidenceChoices.length ? (
-                    <label style={{ display: 'flex', flexDirection: 'column', gap: '.15rem', fontSize: '.8rem', color: 'var(--muted)' }}>
-                      Evidence that answers it
-                      <select value={question.evidenceRequirement ?? ''} onChange={(event) => update(question.key, { evidenceRequirement: event.target.value || null })}>
-                        <option value="">Any evidence</option>
-                        {evidenceChoices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
-                      </select>
-                    </label>
+                    <div className="line-field">
+                      <label htmlFor={`question-evidence-${question.key}`}>Evidence that answers it</label>
+                      <SelectMenu
+                        id={`question-evidence-${question.key}`}
+                        value={question.evidenceRequirement ?? ''}
+                        placeholder="Any evidence"
+                        options={evidenceChoices.map((choice) => ({ value: choice, label: choice }))}
+                        onChange={(value) => update(question.key, { evidenceRequirement: value || null })}
+                      />
+                    </div>
                   ) : null}
                 </div>
                 <div className="line-tools">
