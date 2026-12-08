@@ -10,16 +10,15 @@ import {
   type FrameworkPerformanceRow,
   type RequestUser,
 } from '@growthplug-care/shared-types';
-import PDFDocument from 'pdfkit';
 import { AccessService } from '../access/access.service';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { CqcAssessmentsService } from './cqc-assessments.service';
 import { CqcCatalogueService } from './cqc-catalogue.service';
 import { ComplianceRegisterService } from './compliance-register.service';
+import { renderCqcReport } from './helpers/cqc-report.helper';
 
 const CQC_ACTION_SOURCES = ['CQC_ASSESSMENT', 'INSPECTION', 'REGULATORY_BREACH'] as const;
 const FINISHED_ACTIONS = ['CLOSED', 'CANCELLED', 'VERIFIED'] as const;
-const LABEL: Record<string, string> = { OUTSTANDING: 'Outstanding', GOOD: 'Good', REQUIRES_IMPROVEMENT: 'Requires improvement', INADEQUATE: 'Inadequate' };
 
 /** Builds the CQC Overview and the CQC report from approved assessments, the register and the improvement actions. */
 @Injectable()
@@ -122,43 +121,20 @@ export class CqcOverviewService {
     });
   }
 
-  /** A short PDF of the overview: ratings with their reasons, completion, regulatory position and open actions. */
+  /** The overview as a PDF: ratings with their reasons, inspections, regulatory position and outstanding work. */
   async report(user: RequestUser, query: { careHomeId?: string }): Promise<Buffer> {
-    const [overview, indicative] = await Promise.all([this.overview(user, query), this.register.cqcPerformance(user, query)]);
-    return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: 'CQC report' } });
-      const chunks: Buffer[] = [];
-      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-      const heading = (text: string) => doc.moveDown(0.8).font('Helvetica-Bold').fontSize(13).fillColor('#0b1b4a').text(text).moveDown(0.2);
-      const line = (text: string) => doc.font('Helvetica').fontSize(10).fillColor('#222222').text(text);
-
-      doc.font('Helvetica-Bold').fontSize(20).fillColor('#0b1b4a').text('CQC report');
-      doc.font('Helvetica').fontSize(10).fillColor('#55608a').text(`Generated ${new Date().toISOString().slice(0, 10)} for your organisation. Ratings are indicative and are not a CQC judgement.`);
-
-      heading('Approved inspection');
-      if (overview.latestApproved) {
-        const approved = overview.latestApproved;
-        line(`${approved.name} at ${approved.careHomeName}, approved ${approved.decidedAt.slice(0, 10)} (rating rules version ${approved.methodologyVersion}).`);
-        line(`Overall: ${approved.overall.rating ? LABEL[approved.overall.rating] : 'Not rated'}. ${approved.overall.explanation.join(' ')}`);
-        for (const domain of approved.domains) line(`${domain.domain.replace('_', '-')}: ${domain.rating ? LABEL[domain.rating] : domain.status === 'INSUFFICIENT_EVIDENCE' ? 'Insufficient evidence' : 'Not assessed'}. ${domain.explanation.join(' ')}`);
-      } else line('No inspection has been approved yet.');
-
-      heading('Indication from the compliance register');
-      line(`Based on ${indicative.mappedRequirements} requirement${indicative.mappedRequirements === 1 ? '' : 's'} mapped to CQC domains. This is separate from approved assessments and from the general compliance percentage.`);
-      for (const domain of indicative.domains) line(`${domain.domain.replace('_', '-')}: ${domain.rating ? LABEL[domain.rating] : 'Not rated'}. ${domain.reason}`);
-
-      heading('Inspections');
-      line(`${overview.assessments.total} in total. ${overview.assessments.byStatus.APPROVED} approved, ${overview.assessments.byStatus.PENDING_REVIEW + overview.assessments.byStatus.PENDING_APPROVAL} waiting for review or approval, ${overview.assessments.byStatus.IN_PROGRESS} in progress.${overview.assessments.completionPercent !== null ? ` ${overview.assessments.completionPercent}% of the items in unfinished assessments are answered.` : ''}`);
-
-      heading('Regulatory position');
-      for (const regulation of overview.regulatory) line(`${regulation.reference} ${regulation.title}: ${regulation.position.replace('_', ' ').toLowerCase()} (${regulation.compliant} of ${regulation.requirements} compliant).`);
-
-      heading('Outstanding work');
-      line(`${overview.improvementActions.open} open improvement action${overview.improvementActions.open === 1 ? '' : 's'}, ${overview.improvementActions.overdue} overdue, ${overview.improvementActions.serious} high priority or above.`);
-      line(`${overview.overdue.evidence} piece${overview.overdue.evidence === 1 ? '' : 's'} of evidence past its review date and ${overview.overdue.reviews} overdue review${overview.overdue.reviews === 1 ? '' : 's'} of CQC-mapped requirements.`);
-      doc.end();
+    const [overview, indicative, organisation, home] = await Promise.all([
+      this.overview(user, query),
+      this.register.cqcPerformance(user, query),
+      this.prisma.organisation.findFirst({ where: { id: user.organisationId }, select: { legalName: true, tradingName: true } }),
+      query.careHomeId ? this.prisma.careHome.findFirst({ where: { id: query.careHomeId, ...scopeToOrganisation(user.organisationId) }, select: { name: true } }) : null,
+    ]);
+    return renderCqcReport({
+      organisationName: organisation?.tradingName || organisation?.legalName || 'Your organisation',
+      scopeName: home?.name ?? 'All care homes',
+      generatedAt: new Date(),
+      overview,
+      indicative,
     });
   }
 }
