@@ -1,5 +1,6 @@
 import {
   DEFAULT_CQC_RATING_RULES,
+  PLATFORM_FRAMEWORKS,
   emptyConcerns,
   normaliseQuestions,
   rateAssessment,
@@ -39,20 +40,22 @@ function demoResponses(questionCount: number, wanted: CqcRating, evidenceId: str
 }
 
 /**
- * Demo rating rules, three assessments in different states (approved, in progress, waiting for approval) and a few
+ * Demo rating rules, five inspections in different states (approved, in progress, waiting for review, waiting for
+ * approval, and a one-off practice run) and a few
  * improvement actions from CQC sources. Returns how many references of each kind were used, so the sequences can follow.
  */
 export async function seedCqcAssessments(prisma: PrismaClient, context: Context): Promise<{ assessments: number; actions: number }> {
   const { organisationId, homes, users } = context;
   const year = new Date().getUTCFullYear();
   const methodology = await prisma.cqcRatingMethodology.create({ data: { organisationId, name: 'Default rating rules', version: 1, status: 'ACTIVE', rules: DEFAULT_CQC_RATING_RULES as never, notes: 'Starting rules for the rating engine.', activatedAt: new Date() } });
-  const framework = await prisma.assessmentFramework.findFirst({ where: { organisationId, name: { contains: 'single assessment' } } });
-  const kloeFramework = await prisma.assessmentFramework.findFirst({ where: { organisationId, name: { contains: 'lines of enquiry' } } });
-  if (!framework || !kloeFramework) return { assessments: 0, actions: 0 };
+  // Found by their platform keys, which stay the same when the display names change.
+  const framework = await prisma.assessmentFramework.findFirst({ where: { organisationId, platformKey: PLATFORM_FRAMEWORKS[0].key } });
+  const kloeFramework = await prisma.assessmentFramework.findFirst({ where: { organisationId, platformKey: PLATFORM_FRAMEWORKS[1].key } });
+  if (!framework || !kloeFramework) throw new Error('The CQC platform frameworks must be seeded before the demo inspections.');
   const statements = await prisma.qualityStatement.findMany({ where: { frameworkId: framework.id, status: 'PUBLISHED' }, orderBy: [{ domain: 'asc' }, { sortOrder: 'asc' }] });
   const kloes = await prisma.kloe.findMany({ where: { frameworkId: kloeFramework.id, status: 'PUBLISHED' }, orderBy: [{ domain: 'asc' }, { sortOrder: 'asc' }] });
 
-  const make = async (spec: { reference: number; name: string; home: string; kind: 'QUALITY_STATEMENTS' | 'KLOES'; domains: CqcDomain[]; status: 'APPROVED' | 'IN_PROGRESS' | 'PENDING_REVIEW'; answered: number; type: 'PERIODIC' | 'FOLLOW_UP'; category: 'INTERNAL' | 'CROSS_HOME'; lead: string; reviewer: string; approver: string; submitter?: string; daysAgo: number }) => {
+  const make = async (spec: { reference: number; name: string; home: string; kind: 'QUALITY_STATEMENTS' | 'KLOES'; domains: CqcDomain[]; status: 'APPROVED' | 'IN_PROGRESS' | 'PENDING_REVIEW' | 'PENDING_APPROVAL' | 'DRAFT'; answered: number; type: 'PERIODIC' | 'FOLLOW_UP' | 'ONE_OFF_TRIAL'; category: 'INTERNAL' | 'CROSS_HOME'; connectedTo?: string; members?: string[]; lead: string; reviewer: string; approver: string; submitter?: string; daysAgo: number }) => {
     const careHomeId = homes.get(spec.home) as string;
     const reference = `CQCA-${year}-${String(spec.reference).padStart(4, '0')}`;
     const chosenFramework = spec.kind === 'QUALITY_STATEMENTS' ? framework : kloeFramework;
@@ -81,14 +84,18 @@ export async function seedCqcAssessments(prisma: PrismaClient, context: Context)
     const engineItems: EngineItem[] = itemData.map((item) => ({ domains: item.domains as CqcDomain[], rating: item.rating, score: item.score, overridden: false }));
     const result = rateAssessment({ domains: spec.domains, items: engineItems, concerns: emptyConcerns(), rules: DEFAULT_CQC_RATING_RULES, methodology: { version: methodology.version, name: methodology.name } });
     const decided = spec.status === 'APPROVED';
+    const reviewed = decided || spec.status === 'PENDING_APPROVAL';
+    const unfinished = spec.status === 'IN_PROGRESS' || spec.status === 'DRAFT';
     const row = await prisma.cqcAssessment.create({
       data: {
         organisationId, reference, name: spec.name, careHomeId, frameworkId: chosenFramework.id, frameworkIds: [chosenFramework.id], frameworkKind: spec.kind,
         frameworkVersion: `${chosenFramework.name}, ${itemData.length} items, demo`, domains: spec.domains as never, category: spec.category,
         periodStart: new Date(Date.now() - (spec.daysAgo + 90) * DAY), periodEnd: new Date(Date.now() - spec.daysAgo * DAY), leadId, reviewerId: users.get(spec.reviewer), approverId: users.get(spec.approver), type: spec.type, status: spec.status,
-        result: spec.status === 'IN_PROGRESS' ? undefined : (result as never), approvedResult: decided ? (result as never) : undefined, overallRating: decided ? (result.overall.rating as never) : undefined,
+        result: unfinished ? undefined : (result as never), approvedResult: decided ? (result as never) : undefined, overallRating: decided ? (result.overall.rating as never) : undefined,
         submittedById: spec.submitter ? users.get(spec.submitter) : undefined, submittedAt: spec.submitter ? new Date(Date.now() - (spec.daysAgo - 1) * DAY) : undefined,
-        reviewedById: decided ? users.get(spec.reviewer) : undefined, reviewedAt: decided ? new Date(Date.now() - (spec.daysAgo - 2) * DAY) : undefined,
+        reviewedById: reviewed ? users.get(spec.reviewer) : undefined, reviewedAt: reviewed ? new Date(Date.now() - (spec.daysAgo - 2) * DAY) : undefined,
+        reviewComments: reviewed ? 'Evidence checked against each item. Ready for approval.' : undefined,
+        connectedAssessmentId: spec.connectedTo, memberIds: (spec.members ?? []).map((key) => users.get(key)).filter((id): id is string => !!id),
         decidedById: decided ? users.get(spec.approver) : undefined, decidedAt: decided ? new Date(Date.now() - (spec.daysAgo - 3) * DAY) : undefined,
         decisionComments: decided ? 'Reviewed the evidence behind each domain.' : undefined, items: { create: itemData as never },
       },
@@ -101,6 +108,8 @@ export async function seedCqcAssessments(prisma: PrismaClient, context: Context)
   const oakfield = await make({ reference: 1, name: 'Annual mock inspection', home: 'OAK', kind: 'QUALITY_STATEMENTS', domains: all, status: 'APPROVED', answered: 1, type: 'PERIODIC', category: 'INTERNAL', lead: 'oakfield', reviewer: 'elm', approver: 'compliance', submitter: 'oakfield', daysAgo: 20 });
   await make({ reference: 2, name: 'Cross-home mock inspection', home: 'MIL', kind: 'KLOES', domains: all, status: 'IN_PROGRESS', answered: 0.45, type: 'PERIODIC', category: 'CROSS_HOME', lead: 'compliance', reviewer: 'oakfield', approver: 'compliance', daysAgo: 5 });
   await make({ reference: 3, name: 'Quarterly mock inspection', home: 'ELM', kind: 'QUALITY_STATEMENTS', domains: ['SAFE', 'EFFECTIVE'], status: 'PENDING_REVIEW', answered: 1, type: 'PERIODIC', category: 'INTERNAL', lead: 'elm', reviewer: 'compliance', approver: 'compliance', submitter: 'elm', daysAgo: 3 });
+  await make({ reference: 4, name: 'Well-led follow-up', home: 'OAK', kind: 'QUALITY_STATEMENTS', domains: ['WELL_LED'], status: 'PENDING_APPROVAL', answered: 1, type: 'FOLLOW_UP', category: 'INTERNAL', lead: 'oakfield', reviewer: 'regional', approver: 'compliance', submitter: 'oakfield', daysAgo: 4, connectedTo: oakfield.id, members: ['joseph', 'priya'] });
+  await make({ reference: 5, name: 'Practice run: safe care', home: 'WIL', kind: 'KLOES', domains: ['SAFE'], status: 'DRAFT', answered: 0.3, type: 'ONE_OFF_TRIAL', category: 'INTERNAL', lead: 'willow', reviewer: 'willow', approver: 'compliance', daysAgo: 1 });
 
   const actions = [
     { title: 'Update safeguarding training', home: 'OAK', priority: 'HIGH', owner: 'oakfield', status: 'IN_PROGRESS', source: 'CQC_ASSESSMENT', sourceId: oakfield.id, sourceReference: oakfield.reference, rootCause: 'Refresher dates were not tracked against the training matrix.', plan: 'Book refreshers for every member of staff and add expiry alerts.', due: 21 },
@@ -118,5 +127,5 @@ export async function seedCqcAssessments(prisma: PrismaClient, context: Context)
       },
     });
   }
-  return { assessments: 3, actions: actions.length };
+  return { assessments: 5, actions: actions.length };
 }

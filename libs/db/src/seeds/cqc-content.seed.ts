@@ -25,6 +25,30 @@ const NEW_REGULATIONS = [
   { reference: 'Regulation 20A', title: 'Requirement as to display of performance assessments', domains: ['WELL_LED'], description: 'The latest performance assessment is displayed where people can see it, including on the website.', expectedEvidence: 'Photographs or screenshots of where it is displayed.' },
 ];
 
+/** Items that also count towards a second key question, to show one item feeding several. */
+const EXTRA_STATEMENT_DOMAINS: Record<string, string[]> = { S1: ['WELL_LED'], R4: ['WELL_LED'], E3: ['RESPONSIVE'] };
+const EXTRA_KLOE_DOMAINS: Record<string, string[]> = { S6: ['WELL_LED'], W2: ['SAFE'], E4: ['RESPONSIVE'] };
+
+/** Breach indicators by key question: signs that the regulation behind the item may be breached. */
+const BREACH_INDICATORS: Record<string, string[]> = {
+  SAFE: ['Risk assessments missing or out of date', 'Medicines not given as prescribed', 'Safeguarding concern not referred'],
+  EFFECTIVE: ['Consent not recorded', 'Training out of date for core staff'],
+  CARING: ['People not treated with dignity', 'Privacy not respected during personal care'],
+  RESPONSIVE: ['Care plans not reviewed after a change in need', 'Complaints not answered within the deadline'],
+  WELL_LED: ['Audits not completed or not acted on', 'Notifications not sent to CQC'],
+};
+
+/** Evidence lines every item is checked against, one per line, so a question can point at one of them. */
+const EVIDENCE_LINES = ['Records or audits that show this in practice', 'Feedback from people using the service or their families', 'Observation notes from the walk-round'];
+
+/** Questions in the points-based format, each pointing at the evidence line that proves it. */
+const questionsFor = (opening: string) => [
+  { text: opening, yesPoints: null, noPoints: null, evidencePoints: null, evidenceRequirement: EVIDENCE_LINES[0] },
+  { text: 'What has changed since the last assessment, and what evidence shows it?', yesPoints: null, noPoints: null, evidencePoints: null, evidenceRequirement: EVIDENCE_LINES[0] },
+  { text: 'Would people using the service and staff say the same?', yesPoints: null, noPoints: null, evidencePoints: null, evidenceRequirement: EVIDENCE_LINES[1] },
+  { text: 'Was this seen in practice during the walk-round?', yesPoints: null, noPoints: null, evidencePoints: null, evidenceRequirement: EVIDENCE_LINES[2] },
+];
+
 /** Which statement points to which regulation, for the demo. */
 const STATEMENT_REGULATIONS: Record<string, string> = { S3: 'Regulation 13', S5: 'Regulation 15', S6: 'Regulation 18', S7: 'Regulation 12', S8: 'Regulation 12', E6: 'Regulation 11', C1: 'Regulation 10', R1: 'Regulation 9', R4: 'Regulation 16', W5: 'Regulation 17' };
 
@@ -38,22 +62,33 @@ export async function enrichCqcCatalogue(prisma: PrismaClient, organisationId: s
     await prisma.regulation.updateMany({ where: { organisationId, reference }, data: { description: details.description, expectedEvidence: details.expectedEvidence, domains: details.domains as never, isSample: true } });
   }
   const regulations = await prisma.regulation.findMany({ where: { organisationId }, select: { id: true, reference: true } });
-  const statements = await prisma.qualityStatement.findMany({ where: { organisationId }, select: { id: true, reference: true, title: true } });
+  const statements = await prisma.qualityStatement.findMany({ where: { organisationId }, select: { id: true, reference: true, title: true, domain: true } });
   for (const statement of statements) {
     const regulation = regulations.find((entry) => entry.reference === STATEMENT_REGULATIONS[statement.reference]);
     await prisma.qualityStatement.update({
       where: { id: statement.id },
       data: {
-        assessmentQuestions: [`How does the home show that it meets “${statement.title}”?`, 'What has changed since the last assessment, and what evidence shows it?', 'What would people using the service and staff say about this?'] as never,
-        expectedOutcomes: `People experience care that meets this expectation: ${statement.title.toLowerCase()}.`,
-        evidenceRequirements: 'Records, audits or feedback that show this in practice.',
+        assessmentQuestions: questionsFor(`Does the home show that it meets “${statement.title}”?`) as never,
+        expectedOutcomes: [`People experience care that meets this expectation: ${statement.title.toLowerCase()}.`, 'Staff can explain how they put it into practice.'].join('\n'),
+        evidenceRequirements: EVIDENCE_LINES.join('\n'),
+        domains: [statement.domain, ...(EXTRA_STATEMENT_DOMAINS[statement.reference] ?? [])] as never,
+        breachIndicators: BREACH_INDICATORS[statement.domain] ?? [],
         ...(regulation ? { regulations: { set: [{ id: regulation.id }] } } : {}),
       },
     });
   }
-  const kloes = await prisma.kloe.findMany({ where: { organisationId }, select: { id: true, question: true } });
+  const kloes = await prisma.kloe.findMany({ where: { organisationId }, select: { id: true, reference: true, domain: true } });
   for (const kloe of kloes) {
-    await prisma.kloe.update({ where: { id: kloe.id }, data: { assessmentQuestions: ['What do you do to answer this question in practice?', 'What evidence supports your answer?', 'What would people using the service and staff say about this?'] as never, expectedOutcomes: 'The answer is supported by records and what people tell you.', evidenceRequirements: 'Records, audits or feedback that show this in practice.' } });
+    await prisma.kloe.update({
+      where: { id: kloe.id },
+      data: {
+        assessmentQuestions: questionsFor('Can the home answer this question with what it does in practice?') as never,
+        expectedOutcomes: ['The answer is supported by records and what people tell you.', 'Any gaps already have an improvement action.'].join('\n'),
+        evidenceRequirements: EVIDENCE_LINES.join('\n'),
+        domains: [kloe.domain, ...(EXTRA_KLOE_DOMAINS[kloe.reference] ?? [])] as never,
+        breachIndicators: BREACH_INDICATORS[kloe.domain] ?? [],
+      },
+    });
   }
 }
 

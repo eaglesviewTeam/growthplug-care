@@ -24,6 +24,7 @@ import { seedPeople } from './seeds/people.seed';
 import { DEMO_PEOPLE_STAFF } from './seeds/demo-people.constants';
 import { seedTransport } from './seeds/transport.seed';
 import { seedComplaints } from './seeds/complaints.seed';
+import { seedComplianceFeedback } from './seeds/compliance-feedback.seed';
 import { seedDocuments } from './seeds/documents.seed';
 import { seedIncidents } from './seeds/incidents.seed';
 import { seedDemoRisks } from './seeds/risks.seed';
@@ -167,10 +168,15 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       questions.push({ id: row.id, answerType: question.answerType, weight: question.weight, isCritical: row.isCritical, options: ((question as { options?: SeedQuestion['options'] }).options) ?? null });
     }
   }
-  const auditPlans = [{ home: 'OAK', start: 0, due: 5 }, { home: 'ELM', start: -10, due: -3 }, { home: 'WIL', start: 7, due: 14 }];
+  const auditPlans = [
+    { home: 'OAK', start: 0, due: 5, auditType: 'INTERNAL', externalBody: null },
+    { home: 'ELM', start: -10, due: -3, auditType: 'INTERNAL', externalBody: null },
+    { home: 'WIL', start: 7, due: 14, auditType: 'EXTERNAL', externalBody: 'Local authority quality team' },
+  ];
   for (const [index, plan] of auditPlans.entries()) {
     await prisma.audit.create({
-      data: { organisationId, reference: `AUD-${year}-${String(index + 1).padStart(4, '0')}`, title: DEMO_AUDIT_TEMPLATE.name, templateId: template.id, careHomeId: homes.get(plan.home), auditorId: users.get('auditor'), scheduledDate: daysFromNow(plan.start), dueDate: daysFromNow(plan.due), frequency: 'MONTHLY', priority: 'HIGH' },
+      data: { organisationId, reference: `AUD-${year}-${String(index + 1).padStart(4, '0')}`, title: DEMO_AUDIT_TEMPLATE.name, templateId: template.id, careHomeId: homes.get(plan.home), auditorId: users.get('auditor'), scheduledDate: daysFromNow(plan.start), dueDate: daysFromNow(plan.due), frequency: 'MONTHLY', priority: 'HIGH',
+        auditType: plan.auditType, externalBody: plan.externalBody, externalContact: plan.externalBody ? 'quality.team@council.test' : null },
     });
   }
   const actionStart = daysFromNow(0);
@@ -208,6 +214,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   await enrichCqcCatalogue(prisma, organisationId);
   await linkDemoEvidence(prisma, organisationId);
   const cqcDemo = await seedCqcAssessments(prisma, { organisationId, homes, users });
+  const feedbackCounts = await seedComplianceFeedback(prisma, seedContext);
   const operationCounts = await seedAssetsAndMaintenance(prisma, seedContext);
   const outbreakCount = await seedHousekeeping(prisma, seedContext);
   await seedCatering(prisma, { organisationId, homes, users });
@@ -246,6 +253,9 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
       { organisationId, prefix: 'VEH', year, lastValue: transportCounts.vehicles },
       { organisationId, prefix: 'TRP', year, lastValue: transportCounts.bookings },
       { organisationId, prefix: 'IMP', year, lastValue: planCount },
+      { organisationId, prefix: 'OIR', year, lastValue: feedbackCounts.outcomes },
+      { organisationId, prefix: 'CPL', year, lastValue: feedbackCounts.compliments },
+      { organisationId, prefix: 'LL', year, lastValue: feedbackCounts.lessons },
     ],
   });
   await topUpPeople(prisma, organisationId);
