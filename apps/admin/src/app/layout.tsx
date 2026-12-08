@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { PreferencesBootstrap, ToastHost } from '@growthplug-care/shared-ui';
 import './globals.css';
 
 /** Brand typeface: Plus Jakarta Sans, 400/500 for text, 800 for headings (brand guidelines, Typography). */
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], style: ['normal', 'italic'], variable: '--font-jakarta', display: 'swap' });
+/* Self-hosted (variable weight 200 to 800, Latin) so builds do not depend on reaching Google Fonts. */
+const jakarta = localFont({
+  src: [
+    { path: './fonts/plus-jakarta-sans-latin.woff2', weight: '200 800', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-italic.woff2', weight: '200 800', style: 'italic' },
+  ],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
 
 export const metadata: Metadata = { title: 'GrowthPlug Care – Platform', description: 'Platform operator console' };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
