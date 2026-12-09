@@ -169,7 +169,7 @@ Notes:
 | `GCP_SERVICE_ACCOUNT` | `github-deployer@YOUR_PROJECT_ID.iam.gserviceaccount.com` |
 | `FIREBASE_SERVICE_ACCOUNT` | optional: `firebase-deployer@FIREBASE_PROJECT_ID.iam.gserviceaccount.com` |
 | `GCP_PROJECT_ID` | `YOUR_PROJECT_ID` |
-| `GCP_REGION` | `europe-west2` |
+| `GCP_REGION` | `europe-west1` (Cloud Run custom domains do not work in `europe-west2`) |
 | `GH_PAT` | the token above |
 | `FIREBASE_PROJECT_ID` | `growthplug-care` |
 
