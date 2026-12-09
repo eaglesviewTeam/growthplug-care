@@ -1,9 +1,9 @@
 {
   "projects": {
-    "default": "eaglesview360-b81f9"
+    "default": "growthplug-care"
   },
   "targets": {
-    "eaglesview360-b81f9": {
+    "growthplug-care": {
       "hosting": {
         "tenant": ["growthplug-care"],
         "admin": ["admin-growthplug-care"]

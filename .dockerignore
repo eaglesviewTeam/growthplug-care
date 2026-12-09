@@ -2,6 +2,11 @@ node_modules
 dist
 .nx
 .git
+# Credentials files written by the Google auth step in CI
+gha-creds-*.json
+gcp-key.json
+firebase-key.json
+growthplug-care-infra
 .github
 *.log
 npm-debug.log*
