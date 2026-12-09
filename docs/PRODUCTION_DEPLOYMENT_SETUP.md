@@ -35,6 +35,7 @@ Open [console.cloud.google.com](https://console.cloud.google.com) and check the 
    - Container Registry API
    - Artifact Registry API (gcr.io images are stored here)
    - Cloud Storage
+   - Firebase Management API
    - Firebase Hosting API
    - IAM Service Account Credentials API
    - Security Token Service API
@@ -69,6 +70,8 @@ Do not delete this bucket or put anything else in it.
    - Service Usage Admin
 4. Click **Continue**, then **Done**. Do not create a key.
 5. If the Firebase project (`growthplug-care`) is a different project from this one, switch to it in the project picker, go to **IAM & Admin → IAM → Grant access**, add `github-deployer@YOUR_PROJECT_ID.iam.gserviceaccount.com` and give it **Firebase Hosting Admin**.
+
+**Optional: a separate Firebase deployer (recommended, as Airis does).** Repeat steps 1 to 4 to create a second account, `firebase-deployer`, with only **Firebase Hosting Admin** and **Service Usage Admin**. Add it to the "Grant access" step in B4 as well, then set it as the `FIREBASE_SERVICE_ACCOUNT` secret (section C). The tenant and admin deploys then use it instead of `github-deployer`, so a UI deploy can't touch Cloud Run or secrets. Skip this and `github-deployer` is used for both.
 
 ### B4. Workload Identity Federation (replaces a JSON key)
 
@@ -164,6 +167,7 @@ Notes:
 |---|---|
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | the provider name from B4 |
 | `GCP_SERVICE_ACCOUNT` | `github-deployer@YOUR_PROJECT_ID.iam.gserviceaccount.com` |
+| `FIREBASE_SERVICE_ACCOUNT` | optional: `firebase-deployer@FIREBASE_PROJECT_ID.iam.gserviceaccount.com` |
 | `GCP_PROJECT_ID` | `YOUR_PROJECT_ID` |
 | `GCP_REGION` | `europe-west2` |
 | `GH_PAT` | the token above |
@@ -221,6 +225,7 @@ Notes:
 |---|---|
 | "unable to acquire impersonated credentials" or "condition not met" | The repo in the B4 attribute condition does not match `eaglesviewTeam/growthplug-care` exactly, or the `workloadIdentityUser` binding is missing. |
 | "Unable to get ACTIONS_ID_TOKEN_REQUEST_URL" | The calling workflow lacks `id-token: write`. It is set in `deployment-production.yml`; check the infra `main` has the latest workflows. |
+| Docker push fails with `artifactregistry.repositories.uploadArtifacts denied on .../locations/us/repositories/gcr.io` | `github-deployer` lacks an Artifact Registry role, or the Artifact Registry API is off. Enable the API, then grant **Artifact Registry Administrator** (or **Create-on-push Writer**) to `github-deployer` on the project (IAM & Admin → IAM → edit the account → Add role). Wait a minute, then re-run the failed job. |
 | Terraform cannot write state | `github-deployer` lacks Storage Admin, or `TF_STATE_BUCKET` is wrong. |
 | Terraform fails creating secrets or service accounts on the first run | `github-deployer` needs Secret Manager Admin and Service Account Admin. |
 | Firebase deploy permission denied | `github-deployer` needs Firebase Hosting Admin on the Firebase project. |
