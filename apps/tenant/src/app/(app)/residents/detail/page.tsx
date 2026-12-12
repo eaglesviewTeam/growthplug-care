@@ -42,7 +42,7 @@ function DetailView() {
   }, [id]);
   useEffect(load, [load]);
 
-  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/residents/">Back to residents</Link></p></div>;
+  if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/residents/manage/">Back to residents</Link></p></div>;
   if (!detail) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 80 }} /><div className="skeleton" style={{ height: 240 }} /></div>;
 
   const { permissions } = detail;
@@ -60,7 +60,7 @@ function DetailView() {
         subtitle={`${detail.careHomeName}${detail.ageYears !== null ? ` · ${detail.ageYears} years old` : ''}${detail.roomName ? ` · room ${detail.roomName}` : ''}`}
         actions={
           <>
-            <Link href="/residents/" className="btn">Back</Link>
+            <Link href="/residents/manage/" className="btn">Back</Link>
             {permissions.canEdit ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit profile</button> : null}
             {permissions.canAssign && living ? <button type="button" className="btn" onClick={() => setMoving(true)}>Move room</button> : null}
             {others.map((next) => <button key={next} type="button" className={`btn ${['DISCHARGED', 'DECEASED', 'DECLINED'].includes(next) ? 'danger' : ''}`} onClick={() => setTarget(next)}>{buttonFor(next)}</button>)}

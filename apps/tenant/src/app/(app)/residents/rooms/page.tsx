@@ -51,7 +51,7 @@ function RoomsView() {
       <PageHeader
         title="Rooms and beds"
         subtitle="Who is in which room, and which beds are free. A room's status follows from who lives in it."
-        actions={<><Link href="/residents/" className="btn">Back to residents</Link>{canManage ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Add a room</button> : null}</>}
+        actions={<><Link href="/residents/manage/" className="btn">Manage residents</Link>{canManage ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Add a room</button> : null}</>}
       />
       <OccupancyStrip rows={occupancy} showHomes={!careHomeContext} />
       <div className="card flush">
