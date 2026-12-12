@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CARE_APPROVAL_KINDS, CARE_APPROVAL_KIND_LABELS, type CareApprovalItem, type CareApprovalKind } from '@growthplug-care/shared-types';
 import { CheckboxField, DataTable, PageHeader, Paginator, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { EmergingReviews } from '../../../../components/care/EmergingReviews';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
@@ -14,6 +15,7 @@ export default function CareApprovalsPage() {
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const canConfigure = usePermission('clinical:configure', careHomeId || undefined);
   const [kind, setKind] = useState<CareApprovalKind>('FORM');
+  const [emerging, setEmerging] = useState(false);
   const [selfApproval, setSelfApproval] = useState<boolean | null>(null);
   const list = usePaginatedList<CareApprovalItem>((query) => services.careApprovals.queue({ ...query, kind }), { kind, careHomeId });
 
@@ -35,9 +37,11 @@ export default function CareApprovalsPage() {
     <>
       <PageHeader title="Care approvals" subtitle="Changes waiting for a manager, and plans due their monthly review." />
       <div className="tabs" role="tablist">
-        {CARE_APPROVAL_KINDS.map((value) => <button key={value} type="button" role="tab" aria-selected={kind === value} className={kind === value ? 'on' : undefined} onClick={() => setKind(value)}>{CARE_APPROVAL_KIND_LABELS[value]}</button>)}
+        {CARE_APPROVAL_KINDS.map((value) => <button key={value} type="button" role="tab" aria-selected={kind === value} className={kind === value ? 'on' : undefined} onClick={() => { setKind(value); setEmerging(false); }}>{CARE_APPROVAL_KIND_LABELS[value]}</button>)}
+        <button type="button" role="tab" aria-selected={emerging} className={emerging ? 'on' : undefined} onClick={() => setEmerging(true)}>Emerging reviews</button>
       </div>
-      <div className="card flush">
+      {emerging ? <EmergingReviews /> : null}
+      {!emerging ? <div className="card flush">
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable
           loading={list.loading}
@@ -53,8 +57,8 @@ export default function CareApprovalsPage() {
           ]}
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
-      {selfApproval !== null ? (
+      </div> : null}
+      {selfApproval !== null && !emerging ? (
         <div className="card" style={{ marginTop: '1rem' }}>
           <CheckboxField label="In this home, a manager may approve a care plan they wrote themselves" checked={selfApproval} onChange={toggle} />
           <p className="muted small-text">Off by default, so a second person checks every plan.</p>

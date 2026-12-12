@@ -20,16 +20,18 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log'], gate: '/care',
+    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health'], gate: '/care',
     children: [
       { label: 'Overview', href: '/care', exact: true },
       { label: 'All care plans', href: '/care/plans', anyOf: ['clinical:view'] },
       { label: 'Daily care activities', href: '/care/daily-log', anyOf: ['clinical:view'] },
+      { label: 'Health and wellbeing', href: '/care/health', anyOf: ['clinical:view'] },
     ],
   },
   {
-    ...CARE, label: 'Staff allocation', icon: ClipboardCheck, href: '/care/assignments', alsoActiveFor: ['/care/my-day', '/care/handover'], gate: '/care/handover',
+    ...CARE, label: 'Staff allocation', icon: ClipboardCheck, href: '/care/assignments', alsoActiveFor: ['/care/staff-overview', '/care/my-day', '/care/handover'], gate: '/care/handover',
     children: [
+      { label: 'Overview', href: '/care/staff-overview', anyOf: ['clinical:view'] },
       { label: 'Staff assignment', href: '/care/assignments', anyOf: ['clinical:assign'] },
       { label: 'My activities', href: '/care/my-day', anyOf: ['clinical:create'] },
       { label: 'Handovers', href: '/care/handover', anyOf: ['clinical:view'] },

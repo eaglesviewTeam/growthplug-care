@@ -4,7 +4,7 @@ export const CARE_APPROVAL_KIND_LABELS: Record<CareApprovalKind, string> = {
   FORM: 'Completed forms',
   PLAN: 'Draft care plans',
   CHANGE_REQUEST: 'Change requests',
-  MONTHLY_REVIEW: 'Monthly reviews due',
+  MONTHLY_REVIEW: 'Scheduled reviews',
 };
 
 export interface CareApprovalItem {

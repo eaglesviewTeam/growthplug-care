@@ -39,7 +39,7 @@ export class EvidenceService {
     this.assertFileAllowed(file);
     const careHomeId = await this.resolveHome(user, dto);
     // Carers add photo evidence to the care they record; that is covered by their care permission, not the evidence register's.
-    if (dto.linkedEntityType !== 'CareRecord') this.access.assertHome(user, 'evidence:create', careHomeId);
+    if (dto.linkedEntityType !== 'CareRecord' && dto.linkedEntityType !== 'ShiftClocking') this.access.assertHome(user, 'evidence:create', careHomeId);
 
     const key = `${user.organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
     await this.storage.save(key, file.buffer);
@@ -193,6 +193,13 @@ export class EvidenceService {
       if (!resident || !hasPermission(user.access, 'resident:edit', resident.careHomeId)) throw new NotFoundException('The linked record was not found.');
       await this.recordResidentAccess(user, resident.id, 'EVIDENCE_ADDED');
       return resident.careHomeId;
+    }
+    if (dto.linkedEntityType === 'ShiftClocking') {
+      // Photo evidence of clocking in or out: only the person on the shift may add it.
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the shift this photo is for.');
+      const shift = await this.prisma.rotaShift.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!shift || shift.userId !== user.id) throw new NotFoundException('The linked record was not found.');
+      return shift.careHomeId;
     }
     if (dto.linkedEntityType === 'CareRecord') {
       if (!dto.linkedEntityId) throw new BadRequestException('Choose the resident this evidence is for.');
