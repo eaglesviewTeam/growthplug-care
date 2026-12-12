@@ -12,6 +12,7 @@ import { addDays, daysBetween, isoDay } from '../../../../lib/care-dates';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
+import { PersonLabel } from '../../../../components/PersonLabel';
 
 export default function MyDayPage() {
   const canView = usePermission('clinical:view');
@@ -69,7 +70,7 @@ export default function MyDayPage() {
                     <li key={activity.id} className="row between">
                       <div style={{ flex: 1, minWidth: 180 }}>
                         <div className="cell-title">{activity.dueTime ? `${activity.dueTime} · ` : ''}{activity.title}</div>
-                        <div className="cell-sub">{activity.recordedByName ? `${activity.recordedByName}${activity.note ? `: ${activity.note}` : ''}` : activity.instructions}</div>
+                        <div className="cell-sub">{activity.recordedByName ? <><PersonLabel userId={activity.recordedById} name={activity.recordedByName} />{activity.note ? `: ${activity.note}` : ''}</> : activity.instructions}</div>
                       </div>
                       <div className="row"><StatusFrom map={ACTIVITY_STATE_TONES} value={activity.state} /><button type="button" className="btn small primary" onClick={() => setLogging({ activity, residentName: resident.name, residentId: resident.id, date: day.date })}>{activity.recordedByName ? 'Correct' : 'Record'}</button></div>
                     </li>

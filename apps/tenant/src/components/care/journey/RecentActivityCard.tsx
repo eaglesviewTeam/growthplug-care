@@ -5,6 +5,7 @@ import type { CareDailyLogView } from '@growthplug-care/shared-types';
 import { CARE_ACTIVITY_STATE_LABELS } from '@growthplug-care/shared-types';
 import { formatDate } from '@growthplug-care/shared-ui';
 import { services } from '../../../lib/api';
+import { PersonLabel } from '../../PersonLabel';
 
 const RECENT_ACTIVITY_LIMIT = 15;
 
@@ -22,7 +23,7 @@ export function RecentActivityCard({ residentId }: { residentId: string }) {
           {rows.map((row) => (
             <li key={row.id}>
               <time>{formatDate(row.careDate)}</time>
-              <div><strong>{row.activityTitle}</strong> · {CARE_ACTIVITY_STATE_LABELS[row.outcome]}<div className="cell-sub">{row.recordedByName}{row.note ? ` · ${row.note}` : ''}</div></div>
+              <div><strong>{row.activityTitle}</strong> · {CARE_ACTIVITY_STATE_LABELS[row.outcome]}<div className="cell-sub"><PersonLabel userId={row.recordedById} name={row.recordedByName} />{row.note ? ` · ${row.note}` : ''}</div></div>
             </li>
           ))}
         </ul>

@@ -19,6 +19,7 @@ export interface CareActivityView {
 export interface CareActivityToday extends CareActivityView {
   state: CareActivityState;
   note: string | null;
+  recordedById: string | null;
   recordedByName: string | null;
   recordedAt: string | null;
 }
@@ -41,6 +42,7 @@ export interface CareDailyLogView {
   careDate: string;
   outcome: CareActivityOutcome;
   note: string | null;
+  recordedById: string;
   recordedByName: string;
   recordedAt: string;
 }

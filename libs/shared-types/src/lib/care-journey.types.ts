@@ -33,6 +33,7 @@ export interface CareResponseRef {
   id: string;
   status: CareResponseStatus;
   submittedAt: string;
+  submittedById: string | null;
   submittedByName: string;
 }
 

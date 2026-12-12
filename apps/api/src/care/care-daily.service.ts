@@ -73,7 +73,7 @@ export class CareDailyService {
           .filter((row) => row.residentId === resident.id)
           .map((row) => {
             const log = row.logs[0];
-            return { ...toActivity(row), state: activityState(row.dueTime, date, log?.outcome, clock), note: log?.note ?? null, recordedByName: log?.recordedByName ?? null, recordedAt: log?.recordedAt.toISOString() ?? null };
+            return { ...toActivity(row), state: activityState(row.dueTime, date, log?.outcome, clock), note: log?.note ?? null, recordedById: log?.recordedById ?? null, recordedByName: log?.recordedByName ?? null, recordedAt: log?.recordedAt.toISOString() ?? null };
           }),
       })),
     };
@@ -115,7 +115,7 @@ export class CareDailyService {
     ]);
     const people = await this.prisma.resident.findMany({ where: { id: { in: rows.map((row) => row.residentId) } }, select: { id: true, firstName: true, lastName: true } });
     const names = new Map(people.map((row) => [row.id, residentName(row)]));
-    const data = rows.map((row) => ({ id: row.id, residentId: row.residentId, residentName: names.get(row.residentId) ?? 'Unknown', activityTitle: row.activity.title, careDate: row.careDate.toISOString().slice(0, 10), outcome: row.outcome, note: row.note, recordedByName: row.recordedByName, recordedAt: row.recordedAt.toISOString() }));
+    const data = rows.map((row) => ({ id: row.id, residentId: row.residentId, residentName: names.get(row.residentId) ?? 'Unknown', activityTitle: row.activity.title, careDate: row.careDate.toISOString().slice(0, 10), outcome: row.outcome, note: row.note, recordedById: row.recordedById, recordedByName: row.recordedByName, recordedAt: row.recordedAt.toISOString() }));
     return Pagination.of(data, total, query) as unknown as Paginated<CareDailyLogView>;
   }
 

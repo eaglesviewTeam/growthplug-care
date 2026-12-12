@@ -11,6 +11,7 @@ import { usePermission } from '../../../../../lib/usePermission';
 import { isoDay } from '../../../../../lib/care-dates';
 import { services } from '../../../../../lib/api';
 import { messageOf } from '../../../../../lib/validation';
+import { PersonLabel } from '../../../../../components/PersonLabel';
 
 function addDays(day: string, amount: number): string {
   return new Date(Date.parse(day) + amount * 86_400_000).toISOString().slice(0, 10);
@@ -64,7 +65,7 @@ function Chart() {
       {chart?.asNeededRecords.length ? (
         <div className="card" style={{ marginTop: '1rem' }}>
           <h3 style={{ marginTop: 0 }}>As-needed doses</h3>
-          {chart.asNeededRecords.map((record) => <p key={record.id} className="small-text"><strong>{record.medicationName}</strong> · {formatDateTime(record.recordedAt)} · {record.recordedByName} · {record.note}{record.effect ? ` (effect: ${record.effect})` : ''}{record.isSuperseded ? ' · corrected' : ''}</p>)}
+          {chart.asNeededRecords.map((record) => <p key={record.id} className="small-text"><strong>{record.medicationName}</strong> · {formatDateTime(record.recordedAt)} · <PersonLabel userId={record.recordedById} name={record.recordedByName} /> · {record.note}{record.effect ? ` (effect: ${record.effect})` : ''}{record.isSuperseded ? ' · corrected' : ''}</p>)}
         </div>
       ) : null}
     </>

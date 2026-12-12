@@ -8,6 +8,7 @@ import { ACTIVITY_STATE_TONES } from '../../../../constants/care-daily';
 import { isoDay } from '../../../../lib/care-dates';
 import { services } from '../../../../lib/api';
 import { useCareHomeStore } from '../../../../store/care-home.store';
+import { PersonLabel } from '../../../../components/PersonLabel';
 
 /** How the day is going: who is caring for whom, and what has been recorded. For earlier days, change the date. */
 export default function StaffAllocationOverviewPage() {
@@ -59,7 +60,7 @@ export default function StaffAllocationOverviewPage() {
           columns={[
             { key: 'activity', header: 'Activity', render: (row) => <><div className="cell-title">{row.activityTitle}</div><div className="cell-sub">{row.residentName}</div></> },
             { key: 'outcome', header: 'Outcome', render: (row) => <StatusFrom map={ACTIVITY_STATE_TONES} value={row.outcome} /> },
-            { key: 'who', header: 'Recorded by', render: (row) => <>{row.recordedByName}<div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },
+            { key: 'who', header: 'Recorded by', render: (row) => <><PersonLabel userId={row.recordedById} name={row.recordedByName} /><div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },
           ]}
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />

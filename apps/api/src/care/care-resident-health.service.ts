@@ -111,6 +111,6 @@ export class CareResidentHealthService {
 
   private async noteViews(rows: ResidentCareNote[]): Promise<CareNoteView[]> {
     const names = await this.names(rows.map((row) => row.residentId));
-    return rows.map((row) => ({ id: row.id, careHomeId: row.careHomeId, residentId: row.residentId, residentName: names.get(row.residentId) ?? 'Resident', category: row.category as CareNoteCategory, body: row.body, recordedByName: row.recordedByName, recordedAt: row.recordedAt.toISOString() }));
+    return rows.map((row) => ({ id: row.id, careHomeId: row.careHomeId, residentId: row.residentId, residentName: names.get(row.residentId) ?? 'Resident', category: row.category as CareNoteCategory, body: row.body, recordedById: row.recordedById, recordedByName: row.recordedByName, recordedAt: row.recordedAt.toISOString() }));
   }
 }

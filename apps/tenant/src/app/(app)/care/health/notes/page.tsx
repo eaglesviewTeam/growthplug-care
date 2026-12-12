@@ -10,6 +10,7 @@ import { services } from '../../../../../lib/api';
 import { usePermission } from '../../../../../lib/usePermission';
 import { messageOf } from '../../../../../lib/validation';
 import { useCareHomeStore } from '../../../../../store/care-home.store';
+import { PersonLabel } from '../../../../../components/PersonLabel';
 
 /** Notes written about how residents are, newest first. A note cannot be changed once saved. */
 export default function CareNotesPage() {
@@ -41,7 +42,7 @@ export default function CareNotesPage() {
           columns={[
             { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title">{row.residentName}</div><div className="cell-sub">{CARE_NOTE_CATEGORY_LABELS[row.category]}</div></> },
             { key: 'note', header: 'Note', render: (row) => <span style={{ whiteSpace: 'pre-wrap' }}>{row.body}</span> },
-            { key: 'who', header: 'Written', render: (row) => <>{row.recordedByName}<div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },
+            { key: 'who', header: 'Written', render: (row) => <><PersonLabel userId={row.recordedById} name={row.recordedByName} /><div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },
           ]}
         />
       </div>

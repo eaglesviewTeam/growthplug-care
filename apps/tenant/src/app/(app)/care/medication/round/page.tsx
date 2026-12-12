@@ -10,6 +10,7 @@ import { DOSE_STATUS_TONES } from '../../../../../constants/medication-administr
 import { services } from '../../../../../lib/api';
 import { messageOf } from '../../../../../lib/validation';
 import { useCareHomeStore } from '../../../../../store/care-home.store';
+import { PersonLabel } from '../../../../../components/PersonLabel';
 
 /** The medication round: what is due, what is late or missed, and what has been done. */
 export default function MedicationRoundPage() {
@@ -53,7 +54,7 @@ export default function MedicationRoundPage() {
             { key: 'due', header: 'Due', render: (row) => formatDateTime(row.dueAt) },
             { key: 'resident', header: 'Resident', render: (row) => <Link href={`/care/medication/chart/?id=${row.residentId}`}>{row.residentName}</Link> },
             { key: 'medicine', header: 'Medicine', render: (row) => <><div className="cell-title">{row.medicationName}</div><div className="cell-sub">{[row.dose, row.route].filter(Boolean).join(' · ')}{row.requiresWitness ? ' · second check needed' : ''}</div></> },
-            { key: 'status', header: 'Status', render: (row) => <><StatusFrom map={DOSE_STATUS_TONES} value={row.status} />{row.record ? <div className="cell-sub">{row.record.recordedByName}{row.record.witnessName ? `, checked by ${row.record.witnessName}` : ''}{row.record.isLate ? ' · late' : ''}{row.record.correctsId ? ' · corrected' : ''}</div> : null}</> },
+            { key: 'status', header: 'Status', render: (row) => <><StatusFrom map={DOSE_STATUS_TONES} value={row.status} />{row.record ? <div className="cell-sub"><PersonLabel userId={row.record.recordedById} name={row.record.recordedByName} />{row.record.witnessName ? `, checked by ${row.record.witnessName}` : ''}{row.record.isLate ? ' · late' : ''}{row.record.correctsId ? ' · corrected' : ''}</div> : null}</> },
             { key: 'action', header: '', render: (row) => !data ? null : row.record ? (data.permissions.canWitness ? <button type="button" className="btn small" onClick={() => setRecording({ dose: row, correcting: true })}>Correct</button> : null) : data.permissions.canRecord && row.status !== 'UPCOMING' ? <button type="button" className="btn small primary" onClick={() => setRecording({ dose: row, correcting: false })}>Record</button> : null },
           ]}
         />
