@@ -34,7 +34,7 @@ export default function WorkforcePage() {
   return (
     <>
       <PageHeader
-        title="Workforce & training"
+        title="Staff directory"
         subtitle="Training, registrations, competencies, supervision and appraisal for every member of staff."
         actions={canRecord ? <button type="button" className="btn primary" onClick={() => setRecording(true)}>＋ Record training for several people</button> : undefined}
       />

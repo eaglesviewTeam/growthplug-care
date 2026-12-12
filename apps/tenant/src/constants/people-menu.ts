@@ -65,8 +65,9 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...SCHEDULE, label: 'My work', icon: UserCheck, href: '/rota/my-schedule', alsoActiveFor: ['/rota/clock', '/rota/my-timesheets'], gate: '/rota/my-schedule',
+    ...SCHEDULE, label: 'My work', icon: UserCheck, href: '/rota/today', alsoActiveFor: ['/rota/my-schedule', '/rota/clock', '/rota/my-timesheets'], gate: '/rota/my-schedule',
     children: [
+      { label: 'Today', href: '/rota/today', anyOf: ['rota:submit'] },
       { label: 'My schedule', href: '/rota/my-schedule', anyOf: ['rota:submit'] },
       { label: 'Clock in and out', href: '/rota/clock', anyOf: ['rota:submit'] },
       { label: 'My timesheets', href: '/rota/my-timesheets', anyOf: ['rota:submit'] },
