@@ -1,5 +1,5 @@
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
-import { CARE_FORM_AUDIENCES, CARE_FORM_FREQUENCIES } from '@growthplug-care/shared-types';
+import { IsBoolean, IsIn, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { CARE_FORM_AUDIENCES, CARE_FORM_FREQUENCIES, type CareFormAnswers } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,4 +28,8 @@ export class UpdateFormAssignmentDto {
   @Matches(DATE_ONLY) @IsOptional() startsOn?: string | null;
   @Matches(DATE_ONLY) @IsOptional() endsOn?: string | null;
   @IsBoolean() @IsOptional() isActive?: boolean;
+}
+
+export class SubmitStaffFormDto {
+  @IsObject() answers: CareFormAnswers;
 }

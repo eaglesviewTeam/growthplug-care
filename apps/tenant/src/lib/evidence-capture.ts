@@ -1,4 +1,4 @@
-import { CARE_RECORD_LINK, LOCATION_TIMEOUT_MS } from '../constants/evidence-capture';
+import { CARE_RECORD_LINK, LOCATION_TIMEOUT_MS, STAFF_FORM_LINK } from '../constants/evidence-capture';
 import type { StagedEvidence, UploadStagedTarget } from '../interfaces/evidence-capture.interface';
 import { services } from './api';
 
@@ -48,3 +48,5 @@ export async function uploadStagedEvidence(items: StagedEvidence[], target: Uplo
 
 /** Evidence recorded alongside care for a resident. */
 export const careRecordTarget = (residentId: string, title?: string): UploadStagedTarget => ({ linkedEntityType: CARE_RECORD_LINK, linkedEntityId: residentId, category: 'Care evidence', title });
+
+export const staffFormTarget = (responseId: string, title?: string): UploadStagedTarget => ({ linkedEntityType: STAFF_FORM_LINK, linkedEntityId: responseId, category: 'Form evidence', title });

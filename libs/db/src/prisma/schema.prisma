@@ -3928,6 +3928,26 @@ model CareFormResponse {
   @@map("care_form_responses")
 }
 
+/// A form completed by or about a member of staff, kept exactly as it was answered.
+model StaffFormResponse {
+  id              String   @id @default(uuid())
+  organisationId  String   @map("organisation_id")
+  careHomeId      String?  @map("care_home_id")
+  assignmentId    String?  @map("assignment_id")
+  staffUserId     String   @map("staff_user_id")
+  formKey         String   @map("form_key")
+  formName        String   @map("form_name")
+  formVersion     Int      @map("form_version")
+  definition      Json
+  answers         Json
+  submittedById   String   @map("submitted_by_id")
+  submittedByName String   @map("submitted_by_name")
+  submittedAt     DateTime @default(now()) @map("submitted_at")
+
+  @@index([organisationId, staffUserId, formKey, submittedAt])
+  @@map("staff_form_responses")
+}
+
 model ResidentDiagnosis {
   id             String    @id @default(uuid())
   organisationId String    @map("organisation_id")

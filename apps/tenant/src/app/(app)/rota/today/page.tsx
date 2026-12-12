@@ -15,12 +15,14 @@ export default function MyWorkTodayPage() {
   const canCare = usePermission('clinical:create');
   const [shifts, setShifts] = useState<RotaShiftView[]>([]);
   const [unread, setUnread] = useState<CareHandoverView[]>([]);
+  const [formsDue, setFormsDue] = useState(0);
   const [day, setDay] = useState<CareDay | null>(null);
 
   useEffect(() => {
     services.rota.myShifts({ from: today, to: today, limit: 20 }).then((result) => setShifts(result.data)).catch(() => setShifts([]));
     if (!canCare) return;
     services.rota.handovers({ unread: 'true', limit: 50 }).then((result) => setUnread(result.data)).catch(() => setUnread([]));
+    services.careForms.staffForms.mine().then((rows) => setFormsDue(rows.filter((row) => row.state === 'DUE' || row.state === 'OVERDUE').length)).catch(() => setFormsDue(0));
     services.careDaily.myDay(today).then(setDay).catch(() => setDay(null));
   }, [today, canCare]);
 
@@ -34,6 +36,7 @@ export default function MyWorkTodayPage() {
         <KpiCard label="Shifts today" value={shifts.length} />
         {canCare ? <KpiCard label="Unread handovers" value={unread.length} tone={unread.length ? 'a' : 'g'} href="/care/handover/" /> : null}
         {canCare ? <KpiCard label="Activities left" value={left} tone={overdue ? 'r' : 'g'} detail={overdue ? `${overdue} overdue` : undefined} href="/care/my-day/" /> : null}
+        {canCare ? <KpiCard label="Forms to fill in" value={formsDue} tone={formsDue ? 'a' : 'g'} href="/care/forms/staff/" /> : null}
       </div>
       <div className="card row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
         <Link href="/rota/clock/" className="btn primary">Clock in or out</Link>

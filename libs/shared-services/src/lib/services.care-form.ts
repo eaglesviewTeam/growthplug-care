@@ -1,4 +1,4 @@
-import type { CareFormAssignmentHistoryEntry, CareFormAssignmentView, CareFormCategoryView, CareFormDetail, CareFormHistory, CareFormSummary, ListQuery, Paginated } from '@growthplug-care/shared-types';
+import type { CareFormAssignmentHistoryEntry, CareFormAssignmentView, CareFormCategoryView, CareFormDetail, CareFormHistory, CareFormSummary, CareFormAnswers, CareFormDefinition, StaffFormDue, ListQuery, Paginated } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { CARE_FORM_ENDPOINTS as E } from './api-endpoints.care-form';
 
@@ -17,6 +17,11 @@ export function createCareFormServices(api: ApiClient) {
       update: (id: string, data: Payload) => api.patch<CareFormAssignmentView>(E.assignment(id), data),
       remove: (id: string) => api.delete(E.assignment(id)),
       history: (id: string) => api.get<CareFormAssignmentHistoryEntry[]>(E.assignmentHistory(id)),
+    },
+    staffForms: {
+      mine: () => api.get<StaffFormDue[]>(E.myStaffForms),
+      sheet: (assignmentId: string) => api.get<{ key: string; name: string; version: number; definition: CareFormDefinition }>(E.staffFormSheet(assignmentId)),
+      submit: (assignmentId: string, answers: CareFormAnswers) => api.post<{ id: string }>(E.staffFormResponses(assignmentId), { answers }),
     },
     history: (id: string) => api.get<CareFormHistory>(E.history(id)),
     publish: (id: string) => api.post<CareFormDetail>(E.publish(id)),

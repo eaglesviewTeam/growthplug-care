@@ -7,3 +7,4 @@ export const LOCATION_TIMEOUT_MS = 6000;
 export const RESIDENT_PHOTO_CATEGORY = 'Photo';
 /** Evidence a carer adds to the care they record, such as a photo of a wound or a signed chart. */
 export const CARE_RECORD_LINK = 'CareRecord';
+export const STAFF_FORM_LINK = 'StaffForm';

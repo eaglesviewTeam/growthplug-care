@@ -43,3 +43,25 @@ CREATE INDEX "care_form_assignments_organisation_id_audience_form_key_idx" ON "c
 
 -- CreateIndex
 CREATE INDEX "care_form_assignments_resident_id_idx" ON "care_form_assignments"("resident_id");
+
+-- CreateTable
+CREATE TABLE "staff_form_responses" (
+    "id" TEXT NOT NULL,
+    "organisation_id" TEXT NOT NULL,
+    "care_home_id" TEXT,
+    "assignment_id" TEXT,
+    "staff_user_id" TEXT NOT NULL,
+    "form_key" TEXT NOT NULL,
+    "form_name" TEXT NOT NULL,
+    "form_version" INTEGER NOT NULL,
+    "definition" JSONB NOT NULL,
+    "answers" JSONB NOT NULL,
+    "submitted_by_id" TEXT NOT NULL,
+    "submitted_by_name" TEXT NOT NULL,
+    "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "staff_form_responses_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "staff_form_responses_organisation_id_staff_user_id_form_key_submitted_at_idx" ON "staff_form_responses"("organisation_id", "staff_user_id", "form_key", "submitted_at");

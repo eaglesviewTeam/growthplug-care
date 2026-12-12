@@ -39,7 +39,7 @@ export class EvidenceService {
     this.assertFileAllowed(file);
     const careHomeId = await this.resolveHome(user, dto);
     // Carers add photo evidence to the care they record; that is covered by their care permission, not the evidence register's.
-    if (dto.linkedEntityType !== 'CareRecord' && dto.linkedEntityType !== 'ShiftClocking') this.access.assertHome(user, 'evidence:create', careHomeId);
+    if (dto.linkedEntityType !== 'CareRecord' && dto.linkedEntityType !== 'ShiftClocking' && dto.linkedEntityType !== 'StaffForm') this.access.assertHome(user, 'evidence:create', careHomeId);
 
     const key = `${user.organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
     await this.storage.save(key, file.buffer);
@@ -200,6 +200,13 @@ export class EvidenceService {
       const shift = await this.prisma.rotaShift.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
       if (!shift || shift.userId !== user.id) throw new NotFoundException('The linked record was not found.');
       return shift.careHomeId;
+    }
+    if (dto.linkedEntityType === 'StaffForm') {
+      // Files for a form a member of staff has just filled in: only the person who submitted it may add them.
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the form this file is for.');
+      const response = await this.prisma.staffFormResponse.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!response || response.submittedById !== user.id) throw new NotFoundException('The linked record was not found.');
+      return response.careHomeId;
     }
     if (dto.linkedEntityType === 'CareRecord') {
       if (!dto.linkedEntityId) throw new BadRequestException('Choose the resident this evidence is for.');

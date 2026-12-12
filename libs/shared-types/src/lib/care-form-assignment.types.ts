@@ -42,3 +42,18 @@ export interface CareFormAssignmentHistoryEntry {
   byName: string | null;
   at: string;
 }
+
+export const STAFF_FORM_STATES = ['OVERDUE', 'DUE', 'UPCOMING', 'COMPLETE'] as const;
+export type StaffFormState = (typeof STAFF_FORM_STATES)[number];
+export const STAFF_FORM_STATE_LABELS: Record<StaffFormState, string> = { OVERDUE: 'Overdue', DUE: 'Due today', UPCOMING: 'Not due yet', COMPLETE: 'Done' };
+
+/** A form a member of staff is expected to fill in, with when they last did and when it is next due. */
+export interface StaffFormDue {
+  assignmentId: string;
+  formKey: string;
+  formName: string;
+  frequency: CareFormFrequency;
+  lastCompletedAt: string | null;
+  nextDueOn: string | null;
+  state: StaffFormState;
+}
