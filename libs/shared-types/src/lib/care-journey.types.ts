@@ -103,3 +103,11 @@ export interface CareResponseDetail extends CareResponseRef {
   decisionNote: string | null;
   canDecide: boolean;
 }
+
+/** A medicine on the home's list, with who it is for. This lists what is prescribed; it does not record doses given. */
+export interface MedicationRegisterRow extends MedicationView {
+  residentId: string;
+  residentName: string;
+  careHomeId: string;
+  careHomeName: string | null;
+}

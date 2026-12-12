@@ -2,6 +2,7 @@
 const resident = (residentId: string) => `/care/residents/${residentId}`;
 
 export const CARE_JOURNEY_ENDPOINTS = {
+  medicationList: '/care/medications',
   journey: (residentId: string) => `${resident(residentId)}/journey`,
   form: (residentId: string, formKey: string) => `${resident(residentId)}/forms/${formKey}`,
   responses: (residentId: string, formKey: string) => `${resident(residentId)}/forms/${formKey}/responses`,

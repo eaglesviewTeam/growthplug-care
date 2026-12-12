@@ -24,6 +24,7 @@ import { CareDailyService } from './care-daily.service';
 import { CareScopeService } from './care-scope.service';
 import { CareJourneyService } from './care-journey.service';
 import { CareMedicalService } from './care-medical.service';
+import { CareMedicationRegisterService } from './care-medication-register.service';
 import { CareService } from './care.service';
 import { CareNotesController } from './care-notes.controller';
 import { CARE_NOTE_PROVIDERS } from './care-notes.providers';
@@ -31,7 +32,7 @@ import { CareNotesService } from './care-notes.service';
 
 @Module({
   controllers: [CareController, CareFormsController, CareFormAssignmentsController, CareStaffFormsController, CareJourneyController, CareDailyController, CareHandoverController, CareApprovalsController, CareNotesController, CareCronController],
-  providers: [...CARE_NOTE_PROVIDERS, CareNotesService, CareScopeService, CareApprovalsService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareFormAssignmentsService, CareStaffFormsService, CareJourneyService, CareMedicalService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
+  providers: [...CARE_NOTE_PROVIDERS, CareNotesService, CareScopeService, CareApprovalsService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareFormAssignmentsService, CareStaffFormsService, CareJourneyService, CareMedicalService, CareMedicationRegisterService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
   exports: [CareService, CareSchedulerService],
 })
 export class CareModule {}

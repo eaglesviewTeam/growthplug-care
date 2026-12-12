@@ -20,12 +20,13 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health'], gate: '/care',
+    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health', '/care/medication'], gate: '/care',
     children: [
       { label: 'Overview', href: '/care', exact: true },
       { label: 'All care plans', href: '/care/plans', anyOf: ['clinical:view'] },
       { label: 'Daily care activities', href: '/care/daily-log', anyOf: ['clinical:view'] },
       { label: 'Health and wellbeing', href: '/care/health', anyOf: ['clinical:view'] },
+      { label: 'Medication', href: '/care/medication', anyOf: ['clinical:view'] },
     ],
   },
   {
