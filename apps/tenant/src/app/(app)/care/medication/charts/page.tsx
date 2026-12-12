@@ -31,7 +31,7 @@ export default function MedicationChartsPage() {
 
   return (
     <>
-      <PageHeader title="Medication charts" subtitle="Choose a resident to see each dose due and what was done, day by day. Opening a chart is logged." />
+      <PageHeader title="MAR charts" subtitle="Choose a resident to see each dose due and what was done, day by day. Opening a chart is logged." />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card flush">
         <DataTable

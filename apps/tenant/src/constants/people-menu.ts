@@ -31,8 +31,8 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ...CARE, label: 'Medication', icon: Pill, href: '/care/medication/round', alsoActiveFor: ['/care/medication', '/care/medication/chart', '/care/medication/charts', '/care/medication/prn', '/care/medication/stock', '/care/medication/reviews'], gate: '/care',
     children: [
       { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'] },
-      { label: 'Medication charts', href: '/care/medication/charts', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
-      { label: 'As needed and topicals', href: '/care/medication/prn', anyOf: ['medication:view'] },
+      { label: 'MAR charts', href: '/care/medication/charts', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
+      { label: 'PRN and topicals', href: '/care/medication/prn', anyOf: ['medication:view'] },
       { label: 'Stock and controlled drugs', href: '/care/medication/stock', anyOf: ['medication:view'] },
       { label: 'Reviews and errors', href: '/care/medication/reviews', anyOf: ['medication:view'] },
       { label: 'Medicines list', href: '/care/medication', exact: true, anyOf: ['clinical:view'] },
@@ -49,10 +49,11 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Staff allocation', icon: ClipboardCheck, href: '/care/assignments', alsoActiveFor: ['/care/staff-overview', '/care/my-day', '/care/handover'], gate: '/care/handover',
+    ...CARE, label: 'Staff allocation', icon: ClipboardCheck, href: '/care/assignments', alsoActiveFor: ['/care/staff-overview', '/care/daily-records', '/care/my-day', '/care/handover'], gate: '/care/handover',
     children: [
       { label: 'Overview', href: '/care/staff-overview', anyOf: ['clinical:view'] },
       { label: 'Staff assignment', href: '/care/assignments', anyOf: ['clinical:assign'] },
+      { label: 'Daily records', href: '/care/daily-records', anyOf: ['clinical:view'] },
       { label: 'My activities', href: '/care/my-day', anyOf: ['clinical:create'] },
       { label: 'Handovers', href: '/care/handover', anyOf: ['clinical:view'] },
     ],
@@ -61,19 +62,31 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ...CARE, label: 'Forms', icon: ClipboardList, href: '/care/forms', exact: true, alsoActiveFor: ['/care/forms/residents', '/care/forms/staff', '/care/forms/platform', '/care/forms/detail'], gate: '/care/forms',
     children: [
       { label: 'Company forms', href: '/care/forms', exact: true, alsoActiveFor: ['/care/forms/detail'] },
-      { label: 'Forms for residents', href: '/care/forms/residents', anyOf: ['clinical:view'] },
-      { label: 'Forms for staff', href: '/care/forms/staff', anyOf: ['clinical:view'] },
+      { label: 'Assigned: residents', href: '/care/forms/residents', anyOf: ['clinical:view'] },
+      { label: 'Assigned: staff', href: '/care/forms/staff', anyOf: ['clinical:view'] },
       { label: 'Platform forms', href: '/care/forms/platform', anyOf: ['clinical:view'] },
     ],
   },
   { ...CARE, label: 'Approvals', icon: UserCheck, href: '/care/approvals', alsoActiveFor: ['/care/responses'], gate: '/care/approvals' },
+  {
+    ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks', '/workforce/reviews', '/workforce/wellbeing'], gate: '/workforce',
+    children: [
+      { label: 'Staff directory', href: '/workforce', exact: true, alsoActiveFor: ['/workforce/detail'] },
+      { label: 'Pre-employment and checks', href: '/workforce/checks', anyOf: ['workforce:view'] },
+      { label: 'Supervisions and appraisals', href: '/workforce/reviews', anyOf: ['workforce:view'] },
+      { label: 'Absence and wellbeing', href: '/workforce/wellbeing', anyOf: ['workforce:view'] },
+      { label: 'Compliance due', href: '/workforce/outstanding', anyOf: ['workforce:view'] },
+      { label: 'Training courses', href: '/workforce/courses', anyOf: ['workforce:view'] },
+    ],
+  },
+  { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
   { ...SCHEDULE, label: 'Shift overview', icon: LayoutGrid, href: '/rota/overview', exact: true, gate: '/rota/overview' },
   {
     ...SCHEDULE, label: 'Staff schedule', icon: CalendarDays, href: '/rota', exact: true, alsoActiveFor: ['/rota/gaps', '/rota/requests'], gate: '/rota',
     children: [
       { label: 'Schedule', href: '/rota', exact: true, anyOf: ['rota:view'] },
-      { label: 'Gaps and cover', href: '/rota/gaps', anyOf: ['rota:view'] },
       { label: 'Leave and requests', href: '/rota/requests', anyOf: ['rota:view'] },
+      { label: 'Gaps and cover', href: '/rota/gaps', anyOf: ['rota:view'] },
     ],
   },
   {
@@ -94,6 +107,4 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   { ...SCHEDULE, label: 'Schedule setup', icon: Settings, href: '/rota/setup', gate: '/rota/setup' },
-  { ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks'], gate: '/workforce' },
-  { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
 ];

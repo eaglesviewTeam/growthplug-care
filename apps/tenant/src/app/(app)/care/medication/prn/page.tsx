@@ -26,7 +26,7 @@ export default function PrnAndTopicalsPage() {
   const giving = data?.asNeeded.find((row) => row.id === givingId);
   return (
     <>
-      <PageHeader title="As needed and topicals" subtitle="Medicines given when a resident needs them. Each dose is checked against the gap and daily limit set for it." />
+      <PageHeader title="PRN and topicals" subtitle="Medicines given when a resident needs them. Each dose is checked against the gap and daily limit set for it." />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card flush">
         <h3 style={{ margin: '1rem 1rem 0' }}>As needed (PRN)</h3>
