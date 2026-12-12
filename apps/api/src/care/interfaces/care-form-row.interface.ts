@@ -6,6 +6,10 @@ export interface CareFormRow {
   categoryId: string;
   category: { name: string; sortOrder: number };
   stage: string;
+  stages: string[];
+  approvalRequired: boolean;
+  approverType: string;
+  approverId: string | null;
   applicability: string;
   status: string;
   version: number;

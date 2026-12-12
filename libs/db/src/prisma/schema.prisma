@@ -865,37 +865,37 @@ model Region {
 }
 
 model CareHome {
-  id                   String                 @id @default(uuid())
-  organisationId       String                 @map("organisation_id")
-  regionId             String?                @map("region_id")
-  name                 String
-  code                 String
-  locationRegistration String?                @map("location_registration")
-  registeredProvider   String?                @map("registered_provider")
-  homeManagerId        String?                @map("home_manager_id")
-  deputyManagerId      String?                @map("deputy_manager_id")
-  address              String?
-  postcode             String?
-  phone                String?
-  email                String?
-  homeType             String?                @map("home_type")
-  serviceType          String?                @map("service_type")
-  registeredBeds       Int                    @default(0) @map("registered_beds")
-  operationalBeds      Int                    @default(0) @map("operational_beds")
-  currentOccupancy     Int                    @default(0) @map("current_occupancy")
-  registrationDate     DateTime?              @map("registration_date")
-  registrationStatus   HomeRegistrationStatus @default(PENDING) @map("registration_status")
-  openingDate          DateTime?              @map("opening_date")
-  operatingStatus      HomeOperatingStatus    @default(OPEN) @map("operating_status")
-  allowCarePlanSelfApproval Boolean            @default(false) @map("allow_care_plan_self_approval")
-  logoUrl              String?                @map("logo_url")
-  timezone             String?
-  createdAt            DateTime               @default(now()) @map("created_at")
-  updatedAt            DateTime               @updatedAt @map("updated_at")
-  deletedAt            DateTime?              @map("deleted_at")
-  createdBy            Json?                  @map("created_by")
-  updatedBy            Json?                  @map("updated_by")
-  deletedBy            Json?                  @map("deleted_by")
+  id                        String                 @id @default(uuid())
+  organisationId            String                 @map("organisation_id")
+  regionId                  String?                @map("region_id")
+  name                      String
+  code                      String
+  locationRegistration      String?                @map("location_registration")
+  registeredProvider        String?                @map("registered_provider")
+  homeManagerId             String?                @map("home_manager_id")
+  deputyManagerId           String?                @map("deputy_manager_id")
+  address                   String?
+  postcode                  String?
+  phone                     String?
+  email                     String?
+  homeType                  String?                @map("home_type")
+  serviceType               String?                @map("service_type")
+  registeredBeds            Int                    @default(0) @map("registered_beds")
+  operationalBeds           Int                    @default(0) @map("operational_beds")
+  currentOccupancy          Int                    @default(0) @map("current_occupancy")
+  registrationDate          DateTime?              @map("registration_date")
+  registrationStatus        HomeRegistrationStatus @default(PENDING) @map("registration_status")
+  openingDate               DateTime?              @map("opening_date")
+  operatingStatus           HomeOperatingStatus    @default(OPEN) @map("operating_status")
+  allowCarePlanSelfApproval Boolean                @default(false) @map("allow_care_plan_self_approval")
+  logoUrl                   String?                @map("logo_url")
+  timezone                  String?
+  createdAt                 DateTime               @default(now()) @map("created_at")
+  updatedAt                 DateTime               @updatedAt @map("updated_at")
+  deletedAt                 DateTime?              @map("deleted_at")
+  createdBy                 Json?                  @map("created_by")
+  updatedBy                 Json?                  @map("updated_by")
+  deletedBy                 Json?                  @map("deleted_by")
 
   organisation          Organisation             @relation(fields: [organisationId], references: [id])
   region                Region?                  @relation(fields: [regionId], references: [id])
@@ -2494,9 +2494,9 @@ model CarePlan {
   updatedBy      Json?          @map("updated_by")
   deletedBy      Json?          @map("deleted_by")
 
-  careHome CareHome     @relation(fields: [careHomeId], references: [id])
-  resident Resident     @relation(fields: [residentId], references: [id])
-  reviews  CareReview[]
+  careHome   CareHome       @relation(fields: [careHomeId], references: [id])
+  resident   Resident       @relation(fields: [residentId], references: [id])
+  reviews    CareReview[]
   activities CareActivity[]
 
   @@unique([organisationId, reference])
@@ -3851,6 +3851,12 @@ model CareForm {
   name                String
   description         String?
   stage               String
+  /// Every part of the care journey the form belongs to; `stage` is the first of them.
+  stages              String[]       @default([])
+  /// Whether a completed form waits for approval, and who gives it: MANAGER, SUPERVISOR (the submitter's reporting manager) or PERSON.
+  approvalRequired    Boolean        @default(true) @map("approval_required")
+  approverType        String         @default("MANAGER") @map("approver_type")
+  approverId          String?        @map("approver_id")
   applicability       String         @default("EVERY_RESIDENT")
   status              CareFormStatus @default(DRAFT)
   version             Int            @default(0)
@@ -3907,6 +3913,8 @@ model CareFormResponse {
   definition      Json
   answers         Json
   status          CareResponseStatus @default(PENDING)
+  /// Who may decide it, worked out when it was submitted. Empty means any clinical lead.
+  approverIds     String[]           @default([]) @map("approver_ids")
   submittedById   String             @map("submitted_by_id")
   submittedByName String             @map("submitted_by_name")
   submittedAt     DateTime           @default(now()) @map("submitted_at")
@@ -4071,18 +4079,18 @@ model RotaShift {
 }
 
 model CareHandover {
-  id             String   @id @default(uuid())
-  organisationId String   @map("organisation_id")
-  careHomeId     String   @map("care_home_id")
-  residentId     String?  @map("resident_id")
-  shiftId        String?  @map("shift_id")
-  note           String
+  id                  String   @id @default(uuid())
+  organisationId      String   @map("organisation_id")
+  careHomeId          String   @map("care_home_id")
+  residentId          String?  @map("resident_id")
+  shiftId             String?  @map("shift_id")
+  note                String
   /// Everyone the person handing over cared for on the shift, so the next shift can open their last activities.
   attendedResidentIds String[] @default([]) @map("attended_resident_ids")
-  isImportant    Boolean  @default(false) @map("is_important")
-  authorId       String   @map("author_id")
-  authorName     String   @map("author_name")
-  createdAt      DateTime @default(now()) @map("created_at")
+  isImportant         Boolean  @default(false) @map("is_important")
+  authorId            String   @map("author_id")
+  authorName          String   @map("author_name")
+  createdAt           DateTime @default(now()) @map("created_at")
 
   reads CareHandoverRead[]
 
@@ -4171,19 +4179,19 @@ model StaffingRequirement {
 }
 
 model RotaSettings {
-  careHomeId          String   @id @map("care_home_id")
-  organisationId      String   @map("organisation_id")
-  maximumWeeklyHours  Int      @default(48) @map("maximum_weekly_hours")
-  minimumRestHours    Int      @default(11) @map("minimum_rest_hours")
-  lateGraceMinutes    Int      @default(10) @map("late_grace_minutes")
-  overtimeThreshold   Int      @default(15) @map("overtime_threshold_minutes")
-  paidBreaks          Boolean  @default(false) @map("paid_breaks")
-  geolocationEnabled  Boolean  @default(false) @map("geolocation_enabled")
-  latitude            Float?
-  longitude           Float?
-  geofenceMetres      Int      @default(200) @map("geofence_metres")
-  otherAbsenceTypes   String[] @default([]) @map("other_absence_types")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  careHomeId         String   @id @map("care_home_id")
+  organisationId     String   @map("organisation_id")
+  maximumWeeklyHours Int      @default(48) @map("maximum_weekly_hours")
+  minimumRestHours   Int      @default(11) @map("minimum_rest_hours")
+  lateGraceMinutes   Int      @default(10) @map("late_grace_minutes")
+  overtimeThreshold  Int      @default(15) @map("overtime_threshold_minutes")
+  paidBreaks         Boolean  @default(false) @map("paid_breaks")
+  geolocationEnabled Boolean  @default(false) @map("geolocation_enabled")
+  latitude           Float?
+  longitude          Float?
+  geofenceMetres     Int      @default(200) @map("geofence_metres")
+  otherAbsenceTypes  String[] @default([]) @map("other_absence_types")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   @@index([organisationId])
   @@map("rota_settings")
@@ -4400,24 +4408,24 @@ model OvertimeCategory {
 
 /// The published result of an official inspection, such as a CQC visit, kept beside the home's own mock inspections.
 model InspectionOutcome {
-  id               String         @id @default(uuid())
-  organisationId   String         @map("organisation_id")
-  careHomeId       String         @map("care_home_id")
-  reference        String
-  inspectorBody    String         @default("CQC") @map("inspector_body")
-  inspectedAt      DateTime       @map("inspected_at")
-  publishedAt      DateTime?      @map("published_at")
-  overallRating    CqcRatingLevel @map("overall_rating")
+  id             String         @id @default(uuid())
+  organisationId String         @map("organisation_id")
+  careHomeId     String         @map("care_home_id")
+  reference      String
+  inspectorBody  String         @default("CQC") @map("inspector_body")
+  inspectedAt    DateTime       @map("inspected_at")
+  publishedAt    DateTime?      @map("published_at")
+  overallRating  CqcRatingLevel @map("overall_rating")
   /// Rating for each key question, where the report gives one.
-  domainRatings    Json           @default("{}") @map("domain_ratings")
-  summary          String?
-  reportUrl        String?        @map("report_url")
-  createdAt        DateTime       @default(now()) @map("created_at")
-  updatedAt        DateTime       @updatedAt @map("updated_at")
-  deletedAt        DateTime?      @map("deleted_at")
-  createdBy        Json?          @map("created_by")
-  updatedBy        Json?          @map("updated_by")
-  deletedBy        Json?          @map("deleted_by")
+  domainRatings  Json           @default("{}") @map("domain_ratings")
+  summary        String?
+  reportUrl      String?        @map("report_url")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      Json?          @map("created_by")
+  updatedBy      Json?          @map("updated_by")
+  deletedBy      Json?          @map("deleted_by")
 
   @@unique([organisationId, reference])
   @@index([organisationId, careHomeId, inspectedAt])

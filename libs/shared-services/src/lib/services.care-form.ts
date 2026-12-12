@@ -1,4 +1,4 @@
-import type { CareFormCategoryView, CareFormDetail, CareFormSummary, ListQuery, Paginated } from '@growthplug-care/shared-types';
+import type { CareFormCategoryView, CareFormDetail, CareFormHistory, CareFormSummary, ListQuery, Paginated } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { CARE_FORM_ENDPOINTS as E } from './api-endpoints.care-form';
 
@@ -11,6 +11,7 @@ export function createCareFormServices(api: ApiClient) {
     get: (id: string) => api.get<CareFormDetail>(E.form(id)),
     create: (data: Payload) => api.post<CareFormDetail>(E.forms, data),
     update: (id: string, data: Payload) => api.patch<CareFormDetail>(E.form(id), data),
+    history: (id: string) => api.get<CareFormHistory>(E.history(id)),
     publish: (id: string) => api.post<CareFormDetail>(E.publish(id)),
     customise: (id: string, careHomeId: string) => api.post<CareFormDetail>(E.customise(id), { careHomeId }),
     hide: (id: string) => api.post<CareFormDetail>(E.hide(id)),

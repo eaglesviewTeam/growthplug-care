@@ -10,7 +10,7 @@ export const CARE_FORM_STAGE_LABELS: Record<CareFormStage, string> = {
   ASSESSMENT: 'Assessment areas',
 };
 
-export const CARE_QUESTION_TYPES = ['SHORT_TEXT', 'LONG_TEXT', 'NUMBER', 'DATE', 'YES_NO', 'SINGLE_CHOICE', 'MULTIPLE_CHOICE'] as const;
+export const CARE_QUESTION_TYPES = ['SHORT_TEXT', 'LONG_TEXT', 'NUMBER', 'DATE', 'YES_NO', 'SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'EVIDENCE'] as const;
 export type CareQuestionType = (typeof CARE_QUESTION_TYPES)[number];
 export const CARE_QUESTION_TYPE_LABELS: Record<CareQuestionType, string> = {
   SHORT_TEXT: 'Short answer',
@@ -20,6 +20,7 @@ export const CARE_QUESTION_TYPE_LABELS: Record<CareQuestionType, string> = {
   YES_NO: 'Yes or no',
   SINGLE_CHOICE: 'Choose one',
   MULTIPLE_CHOICE: 'Choose any',
+  EVIDENCE: 'Photo or document upload',
 };
 
 /** Whether a form is expected for every resident, or only for those it is switched on for. */
@@ -28,6 +29,15 @@ export type CareFormApplicability = (typeof CARE_FORM_APPLICABILITIES)[number];
 export const CARE_FORM_APPLICABILITY_LABELS: Record<CareFormApplicability, string> = {
   EVERY_RESIDENT: 'Every resident',
   WHEN_SELECTED: 'Only residents it is switched on for',
+};
+
+/** Who approves a completed form that needs approval. */
+export const CARE_FORM_APPROVER_TYPES = ['MANAGER', 'SUPERVISOR', 'PERSON'] as const;
+export type CareFormApproverType = (typeof CARE_FORM_APPROVER_TYPES)[number];
+export const CARE_FORM_APPROVER_LABELS: Record<CareFormApproverType, string> = {
+  MANAGER: 'Any clinical lead',
+  SUPERVISOR: 'The supervisor of whoever fills it in',
+  PERSON: 'A particular person',
 };
 
 export const CARE_FORM_STATUSES = ['DRAFT', 'PUBLISHED', 'HIDDEN'] as const;
@@ -77,6 +87,12 @@ export interface CareFormSummary {
   categoryId: string;
   categoryName: string;
   stage: CareFormStage;
+  /** Every part of the care journey the form belongs to. */
+  stages: CareFormStage[];
+  approvalRequired: boolean;
+  approverType: CareFormApproverType;
+  approverId: string | null;
+  approverName: string | null;
   applicability: CareFormApplicability;
   status: CareFormStatus;
   version: number;
@@ -90,6 +106,20 @@ export interface CareFormSummary {
 export interface CareFormDetail extends CareFormSummary {
   draft: CareFormDefinition;
   permissions: { canEdit: boolean; canCustomise: boolean; canRemove: boolean };
+}
+
+/** Who made a form, how it changed and who has filled it in. */
+export interface CareFormHistory {
+  createdAt: string;
+  createdByName: string | null;
+  publishedAt: string | null;
+  publishedByName: string | null;
+  currentVersion: number;
+  /** Each published version that has been filled in, newest first. */
+  versions: { version: number; fills: number; firstUsedAt: string }[];
+  fills: { id: string; residentId: string; residentName: string; version: number; status: string; submittedByName: string; submittedAt: string }[];
+  /** Changes made to the form, newest first. */
+  changes: { action: string; byName: string | null; at: string }[];
 }
 
 export interface CareFormDefault {

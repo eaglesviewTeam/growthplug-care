@@ -41,6 +41,8 @@ export interface ResidentFormState {
   name: string;
   categoryName: string;
   stage: CareFormStage;
+  /** Every stage of the journey the form belongs to. */
+  stages: CareFormStage[];
   applicability: CareFormApplicability;
   applies: boolean;
   approved: CareResponseRef | null;

@@ -1,5 +1,19 @@
 import type { CareFormCategoryView, CareFormSection, CareQuestion } from '@growthplug-care/shared-types';
 
+/** The settings shared by creating and editing a form: where it sits in the care journey and who approves it. */
+export interface FormSettingsValue {
+  stages: string[];
+  approvalRequired: boolean;
+  approverType: string;
+  approverId: string;
+}
+
+export interface FormSettingsFieldsProps {
+  value: FormSettingsValue;
+  onChange: (value: FormSettingsValue) => void;
+  disabled?: boolean;
+}
+
 export interface NewFormPanelProps {
   careHomeId: string;
   categories: CareFormCategoryView[];

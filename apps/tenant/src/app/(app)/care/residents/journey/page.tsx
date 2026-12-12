@@ -41,7 +41,7 @@ function JourneyView() {
       {permissions.canManage ? <div className="row"><button type="button" className="btn small" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show only forms that apply' : 'Choose which forms apply'}</button></div> : null}
       <ol className="stack" style={{ listStyle: 'none', padding: 0 }}>
         {journey.steps.map((step, index) => {
-          const forms = journey.forms.filter((form) => form.stage === step.key && (showAll || form.applies));
+          const forms = journey.forms.filter((form) => form.stages.includes(step.key as never) && (showAll || form.applies));
           return (
             <li key={step.key} className="card">
               <div className="row between"><h3 style={{ margin: 0 }}>{index + 1}. {step.label}</h3><StatusFrom map={STEP_STATE_TONES} value={step.state} /></div>

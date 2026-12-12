@@ -3,6 +3,7 @@ export const CARE_FORM_ENDPOINTS = {
   forms: '/care/forms',
   form: (id: string) => `/care/forms/${id}`,
   publish: (id: string) => `/care/forms/${id}/publish`,
+  history: (id: string) => `/care/forms/${id}/history`,
   customise: (id: string) => `/care/forms/${id}/customise`,
   hide: (id: string) => `/care/forms/${id}/hide`,
   show: (id: string) => `/care/forms/${id}/show`,
