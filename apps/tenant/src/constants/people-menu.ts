@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardCheck, ClipboardList, Clock, GraduationCap, HeartPulse, LayoutGrid, Settings, UserCheck, Users } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, ClipboardList, Clock, GraduationCap, HeartPulse, LayoutGrid, Pill, Settings, Stethoscope, UserCheck, Users } from 'lucide-react';
 import type { SectionMenuEntry } from '../interfaces/navigation.interface';
 
 const CARE = { group: 'Residents and care', groupIcon: Users };
@@ -7,8 +7,7 @@ const WORKFORCE = { group: 'Workforce and HR', groupIcon: GraduationCap };
 
 /**
  * The People menu. Each line is one thing a person goes to do; where a line has several related pages they are the
- * tabs across the top of the page, so the sidebar stays short. Medication and Health and wellbeing join the first
- * group when their pages are built.
+ * tabs across the top of the page, so the sidebar stays short. The order follows "GrowthPlug Care: People (New Structure)".
  */
 export const PEOPLE_MENU: SectionMenuEntry[] = [
   {
@@ -20,15 +19,26 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health', '/care/health/categories', '/care/medication', '/care/assessments'], gate: '/care',
+    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/assessments'], gate: '/care',
     children: [
       { label: 'Overview', href: '/care', exact: true },
       { label: 'All care plans', href: '/care/plans', anyOf: ['clinical:view'] },
       { label: 'Daily care activities', href: '/care/daily-log', anyOf: ['clinical:view'] },
-      { label: 'Health and wellbeing', href: '/care/health', anyOf: ['clinical:view'] },
-      { label: 'Medication', href: '/care/medication', exact: true, anyOf: ['clinical:view'] },
-      { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
       { label: 'Assessment wording', href: '/care/assessments/wording', anyOf: ['clinical:configure'] },
+    ],
+  },
+  {
+    ...CARE, label: 'Medication', icon: Pill, href: '/care/medication/round', alsoActiveFor: ['/care/medication', '/care/medication/chart'], gate: '/care',
+    children: [
+      { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
+      { label: 'Medicines list', href: '/care/medication', exact: true, anyOf: ['clinical:view'] },
+    ],
+  },
+  {
+    ...CARE, label: 'Health and wellbeing', icon: Stethoscope, href: '/care/health', alsoActiveFor: ['/care/health/categories'], gate: '/care',
+    children: [
+      { label: 'Observations', href: '/care/health', exact: true, anyOf: ['clinical:view'] },
+      { label: 'Reading kinds', href: '/care/health/categories', anyOf: ['clinical:configure'] },
     ],
   },
   {

@@ -98,5 +98,5 @@ export const SHIFT_OVERVIEW_PERIODS = [
 export const SCHEDULE_SETUP_TABS = [
   { value: 'staffing', label: 'Minimum staffing' },
   { value: 'templates', label: 'Shift templates' },
-  { value: 'rules', label: 'Working-time rules' },
+  { value: 'rules', label: 'Working time and clocking' },
 ] as const;
