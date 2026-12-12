@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PageHeader } from '@growthplug-care/shared-ui';
 import { RequirementsCard } from '../../../../components/rota/RequirementsCard';
+import { ResourcePlanningCard } from '../../../../components/rota/ResourcePlanningCard';
 import { RotaSettingsCard } from '../../../../components/rota/RotaSettingsCard';
 import { TemplatesCard } from '../../../../components/rota/TemplatesCard';
 import { SCHEDULE_SETUP_TABS } from '../../../../constants/rota';
@@ -23,6 +24,7 @@ export default function RotaSetupPage() {
           {tab === 'staffing' ? <RequirementsCard careHomeId={careHomeId} /> : null}
           {tab === 'templates' ? <TemplatesCard careHomeId={careHomeId} /> : null}
           {tab === 'rules' ? <RotaSettingsCard careHomeId={careHomeId} /> : null}
+          {tab === 'planning' ? <ResourcePlanningCard careHomeId={careHomeId} /> : null}
         </>
       )}
     </>

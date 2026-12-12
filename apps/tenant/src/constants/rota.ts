@@ -99,4 +99,8 @@ export const SCHEDULE_SETUP_TABS = [
   { value: 'staffing', label: 'Minimum staffing' },
   { value: 'templates', label: 'Shift templates' },
   { value: 'rules', label: 'Working time and clocking' },
+  { value: 'planning', label: 'Resource planning' },
 ] as const;
+
+/** How many days ahead the resource planning forecast looks. */
+export const RESOURCE_PLANNING_DAYS = 14;
