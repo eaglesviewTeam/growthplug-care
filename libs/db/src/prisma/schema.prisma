@@ -4095,6 +4095,116 @@ model MedicationAdministration {
   @@map("medication_administrations")
 }
 
+/// How much of a resident's medicine is in the home. The balance only changes through MedicationStockMovement rows.
+model MedicationStock {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  medicationId   String   @unique @map("medication_id")
+  isControlled   Boolean  @default(false) @map("is_controlled")
+  quantity       Int      @default(0)
+  unit           String   @default("tablets")
+  reorderLevel   Int?     @map("reorder_level")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  createdBy      Json?    @map("created_by")
+
+  @@index([organisationId, careHomeId])
+  @@index([residentId])
+  @@map("medication_stock")
+}
+
+/// One change to a stock balance. Rows are only ever added; a mistake is put right with an ADJUSTED row.
+model MedicationStockMovement {
+  id             String   @id @default(uuid())
+  stockId        String   @map("stock_id")
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  medicationId   String   @map("medication_id")
+  kind           String
+  /// Signed: positive when stock comes in, negative when it goes out.
+  change         Int
+  balanceAfter   Int      @map("balance_after")
+  reason         String?
+  recordedById   String   @map("recorded_by_id")
+  recordedByName String   @map("recorded_by_name")
+  recordedAt     DateTime @default(now()) @map("recorded_at")
+  witnessId      String?  @map("witness_id")
+  witnessName    String?  @map("witness_name")
+
+  @@index([stockId, recordedAt])
+  @@index([organisationId, careHomeId])
+  @@map("medication_stock_movements")
+}
+
+/// A medicine given wrongly, missed or mishandled, reported so a senior can review it.
+model MedicationError {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  residentId     String?   @map("resident_id")
+  medicationId   String?   @map("medication_id")
+  kind           String
+  severity       String
+  occurredAt     DateTime  @map("occurred_at")
+  description    String
+  actionTaken    String?   @map("action_taken")
+  status         String    @default("OPEN")
+  reportedById   String    @map("reported_by_id")
+  reportedByName String    @map("reported_by_name")
+  reviewedById   String?   @map("reviewed_by_id")
+  reviewedByName String?   @map("reviewed_by_name")
+  reviewNote     String?   @map("review_note")
+  reviewedAt     DateTime? @map("reviewed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([organisationId, careHomeId, status])
+  @@index([residentId])
+  @@map("medication_errors")
+}
+
+/// A visit or appointment for a resident: the GP, hospital, dentist and so on.
+model ResidentAppointment {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  title          String
+  kind           String
+  startsAt       DateTime @map("starts_at")
+  location       String?
+  withWhom       String?  @map("with_whom")
+  notes          String?
+  status         String   @default("SCHEDULED")
+  outcome        String?
+  createdBy      Json     @map("created_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([organisationId, careHomeId, startsAt])
+  @@index([residentId, startsAt])
+  @@map("resident_appointments")
+}
+
+/// A free-text note about how a resident is, written by whoever cares for them. Rows are only ever added.
+model ResidentCareNote {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  category       String
+  body           String
+  recordedById   String   @map("recorded_by_id")
+  recordedByName String   @map("recorded_by_name")
+  recordedAt     DateTime @default(now()) @map("recorded_at")
+
+  @@index([residentId, recordedAt])
+  @@index([organisationId, careHomeId, recordedAt])
+  @@map("resident_care_notes")
+}
+
 /// Remembers that the seniors were told about a missed dose, so they are told once.
 /// A note that a GP reviewed a resident's medicine list. Staff write it down; the GP has no login. Rows are only ever added.
 model MedicationGpReview {

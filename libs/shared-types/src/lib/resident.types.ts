@@ -170,6 +170,33 @@ export interface RoomOccupantView {
   residentId: string;
   displayName: string;
   status: ResidentStatus;
+  /** The newest photo of this person, so a room card can show a face. */
+  photoEvidenceId?: string | null;
+}
+
+/** One stay in a room. A stay with no end date is still going. */
+export interface RoomStayView {
+  residentId: string;
+  displayName: string;
+  from: string;
+  to: string | null;
+  days: number;
+  reason: string | null;
+}
+
+/** One recorded change to a room, from the audit log. */
+export interface RoomChangeView {
+  action: string;
+  byName: string;
+  at: string;
+}
+
+/** Who has lived in a room, for how long, and what has been changed about it. */
+export interface RoomHistoryView {
+  roomId: string;
+  roomName: string;
+  stays: RoomStayView[];
+  changes: RoomChangeView[];
 }
 
 export interface RoomView {

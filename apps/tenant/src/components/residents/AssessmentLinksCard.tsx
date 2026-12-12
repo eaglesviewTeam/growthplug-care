@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { AssessmentSummary } from '@growthplug-care/shared-types';
+import type { AssessmentSummary, CareJourney } from '@growthplug-care/shared-types';
 import { formatDate } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -11,8 +11,11 @@ import { usePermission } from '../../lib/usePermission';
 export function AssessmentLinksCard({ residentId, careHomeId }: { residentId: string; careHomeId: string }) {
   const canView = usePermission('clinical:view', careHomeId);
   const [rows, setRows] = useState<AssessmentSummary[] | null>(null);
+  const [journey, setJourney] = useState<CareJourney | null>(null);
   useEffect(() => {
-    if (canView) services.care.assessments.list({ residentId, limit: 50 }).then((result) => setRows(result.data)).catch(() => setRows([]));
+    if (!canView) return;
+    services.care.assessments.list({ residentId, limit: 50 }).then((result) => setRows(result.data)).catch(() => setRows([]));
+    services.careJourney.get(residentId).then(setJourney).catch(() => setJourney(null));
   }, [canView, residentId]);
   if (!canView) return null;
   return (
@@ -21,6 +24,16 @@ export function AssessmentLinksCard({ residentId, careHomeId }: { residentId: st
         <h3 style={{ margin: 0 }}>Assessments</h3>
         <Link className="btn small" href={`/care/residents/journey/?id=${residentId}`}>Open care journey</Link>
       </div>
+      {journey?.forms.some((form) => form.latest) ? (
+        <ul className="timeline">
+          {journey.forms.filter((form) => form.latest).map((form) => (
+            <li key={form.key}>
+              <time>{formatDate(form.latest?.submittedAt ?? '')}</time>
+              <div><Link href={`/care/responses/?id=${form.latest?.id}`}><strong>{form.name}</strong></Link><div className="cell-sub">{form.latest?.submittedByName}</div></div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {rows === null ? <div className="skeleton" style={{ height: 44 }} /> : !rows.length ? <p className="muted" style={{ marginBottom: 0 }}>No assessments yet. Start them from the care journey.</p> : (
         <ul className="timeline" style={{ marginBottom: 0 }}>
           {rows.map((row) => (

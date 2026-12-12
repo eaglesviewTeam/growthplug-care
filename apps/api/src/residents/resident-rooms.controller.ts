@@ -16,6 +16,12 @@ export class ResidentRoomsController {
     return this.rooms.list(user, query);
   }
 
+  @Get(':id/history')
+  @RequirePermission('resident', 'view')
+  history(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.rooms.history(user, id);
+  }
+
   @Post()
   @RequirePermission('resident', 'assign')
   create(@CurrentUser() user: RequestUser, @Body() dto: CreateRoomDto) {

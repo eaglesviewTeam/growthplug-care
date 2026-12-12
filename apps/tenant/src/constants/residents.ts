@@ -105,3 +105,10 @@ export const TRANSITION_BUTTON_LABELS: Record<ResidentStatus, string> = {
 
 /** Returning from leave or hospital is admitting again, but without the room and date questions. */
 export const RETURN_BUTTON_LABEL = 'Back from leave or hospital';
+
+/** How a recorded change to a room reads in its history. */
+export const ROOM_CHANGE_LABELS: Record<string, string> = {
+  'room.created': 'Room added',
+  'room.updated': 'Room details changed',
+  'room.removed': 'Room removed',
+};

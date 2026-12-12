@@ -25,10 +25,12 @@
    child takes it and its section just reads as the current one. */
 .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .nav-subgroup { display: flex; flex-direction: column; gap: .1rem; }
-.nav-subhead { display: flex; align-items: center; gap: .6rem; min-height: 38px; padding: 0 .7rem; font-size: .84rem; font-weight: 600; color: var(--sb-sub); }
+.nav-subhead { display: flex; align-items: center; gap: .45rem; margin: .6rem 0 .2rem 0; font-size: .8rem; font-weight: 700; color: var(--sb-sub); }
+/* A section made of headed groups (Operations) lines up with the People groups: headings at the left edge, their pages indented beneath. */
+.nav-children:has(.nav-subgroup) { margin-left: 0; }
 .nav-subhead.current { color: var(--sb-current); font-weight: 800; }
-.nav-subchildren { display: flex; flex-direction: column; gap: .1rem; margin-left: 1.2rem; }
-.nav-subchildren a { min-height: 34px; gap: .5rem; padding: 0 .6rem; font-size: .8rem; }
+.nav-subchildren { display: flex; flex-direction: column; gap: .1rem; margin-left: 1.1rem; }
+.nav-subchildren a { min-height: 38px; gap: .6rem; padding: 0 .7rem; font-size: .84rem; }
 .nav .nav-parent.current { color: var(--sb-current); font-weight: 800; }
 .nav a.on, .nav .nav-parent.on, .nav-children a.on { background: linear-gradient(100deg, #1a52e8, #7a1fb8); color: #fff; font-weight: 800; }
 .nav .count { margin-left: auto; background: #ee1230; color: white; border-radius: 10px; font-size: .72rem; padding: 0 .45rem; font-weight: 800; }
@@ -130,3 +132,8 @@
 :root[data-theme='dark'] .main { background: var(--bg); }
 :root[data-theme='dark'] .connection-state { color: var(--green); }
 :root[data-theme='dark'] .notification-link { border-color: var(--border); background: var(--surface); }
+
+/* Staff photos in lists, headers and the account menu. */
+.person-avatar { flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--brand-gradient); color: #fff; font-weight: 700; vertical-align: middle; margin-right: .5rem; overflow: hidden; }
+.person-cell { display: flex; align-items: center; min-width: 0; }
+.user-button .person-avatar, .sidebar-user .person-avatar { margin-right: 0; }

@@ -64,3 +64,5 @@ export const PERSON_RECORD_TITLES: Record<PersonRecordKind, string> = {
   supervision: 'Record a supervision',
   appraisal: 'Record an appraisal',
 };
+
+export const WELLBEING_PAGE_HINT = 'A person is flagged after three sickness absences in a year, or when their last wellbeing check-in is more than four months old. Leave is not counted as sickness.';

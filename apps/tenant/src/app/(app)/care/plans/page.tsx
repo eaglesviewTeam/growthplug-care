@@ -6,6 +6,7 @@ import { Suspense, useState } from 'react';
 import type { CarePlanSummary, CareResidentRef } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
 import { CareBanner } from '../../../../components/care/CareBanner';
+import { CarePlanUsageView } from '../../../../components/care/CarePlanUsageView';
 import { CarePlanPanel } from '../../../../components/care/CarePlanPanel';
 import { CARE_PLAN_DOMAIN_OPTIONS, CARE_PLAN_STATUS_OPTIONS, CARE_PLAN_STATUS_TONES, REVIEW_STATE_OPTIONS, REVIEW_STATE_TONES } from '../../../../constants/care';
 import { services } from '../../../../lib/api';
@@ -18,7 +19,7 @@ function PlansView() {
   const canView = usePermission('clinical:view');
   const canWrite = usePermission('clinical:edit');
   const [writing, setWriting] = useState(false);
-  const [view, setView] = useState<'plans' | 'residents'>('plans');
+  const [view, setView] = useState<'plans' | 'residents' | 'usage'>('plans');
   const [residentFilters, setResidentFilters] = useState<Record<string, string>>({ search: '', careHomeId: careHomeContext });
   const residentList = usePaginatedList<CareResidentRef>((query) => services.care.residents(query), residentFilters);
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', status: '', domain: '', reviewState: '', mine: '', careHomeId: careHomeContext });
@@ -35,7 +36,9 @@ function PlansView() {
       <div className="seg" role="group" aria-label="How to look at care plans">
         <button type="button" className={view === 'plans' ? 'on' : undefined} onClick={() => setView('plans')}>Plans</button>
         <button type="button" className={view === 'residents' ? 'on' : undefined} onClick={() => setView('residents')}>Residents</button>
+        <button type="button" className={view === 'usage' ? 'on' : undefined} onClick={() => setView('usage')}>Where each plan is used</button>
       </div>
+      {canView && view === 'usage' ? <CarePlanUsageView careHomeId={careHomeContext} /> : null}
       {view === 'residents' ? (
         <div className="card flush">
           <ListToolbar values={residentFilters} onChange={setResidentFilters} searchPlaceholder="Search by name or reference…" />

@@ -10,7 +10,7 @@ export function WorkforceTabs() {
   const canView = usePermission('workforce:view');
   const canConfigure = useOrganisationPermission('workforce:configure');
   const tabs = [
-    ...(canView ? [{ href: '/workforce', label: 'Staff directory' }, { href: '/workforce/checks', label: 'Pre-employment checks' }, { href: '/workforce/outstanding', label: 'Compliance due' }] : []),
+    ...(canView ? [{ href: '/workforce', label: 'Staff directory' }, { href: '/workforce/checks', label: 'Pre-employment and checks' }, { href: '/workforce/reviews', label: 'Supervisions and appraisals' }, { href: '/workforce/wellbeing', label: 'Absence and wellbeing' }, { href: '/workforce/outstanding', label: 'Compliance due' }] : []),
     ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training courses' }] : []),
     { href: '/workforce/me', label: 'My training' },
   ];

@@ -39,7 +39,7 @@ export function toUserView(row: any, regionNames: Map<string, string> = new Map(
     reportingManager: row.reportingManager ?? null,
     employmentStatus: row.employmentStatus,
     accountStatus: row.accountStatus,
-    profileImageUrl: row.profileImageUrl,
+    profileImageUrl: row.profileImageUrl ? `/users/${row.id}/avatar` : null,
     mfaEnabled: row.mfaEnabled,
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
     activatedAt: row.activatedAt?.toISOString() ?? null,
