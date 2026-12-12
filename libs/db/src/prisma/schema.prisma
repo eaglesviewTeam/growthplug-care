@@ -2575,6 +2575,26 @@ model ResidentAssessment {
   @@map("resident_assessments")
 }
 
+/// A kind of reading a home chooses to record beyond the built-in ones, with the range it expects.
+model CareReadingCategory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  /// Empty means every care home in the organisation.
+  careHomeId     String?   @map("care_home_id")
+  name           String
+  unit           String?
+  isNumeric      Boolean   @default(true) @map("is_numeric")
+  normalMin      Float?    @map("normal_min")
+  normalMax      Float?    @map("normal_max")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([organisationId, careHomeId])
+  @@map("care_reading_categories")
+}
+
 model CareObservation {
   id             String          @id @default(uuid())
   organisationId String          @map("organisation_id")
@@ -2592,6 +2612,9 @@ model CareObservation {
   flagReason     String?         @map("flag_reason")
   /// An optional note the carer adds to any reading.
   note           String?
+  /// Set when the reading is one of the home's own kinds, kept with its name so history survives a rename.
+  categoryId     String?         @map("category_id")
+  categoryName   String?         @map("category_name")
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
 

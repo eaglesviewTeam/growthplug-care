@@ -128,6 +128,7 @@ export function toObservationView(row: any): ObservationView {
     valueSecondary: row.valueSecondary,
     valueText: row.valueText,
     note: row.note ?? null,
+    categoryName: row.categoryName ?? null,
     isFlagged: row.isFlagged,
     flagReason: row.flagReason,
   };

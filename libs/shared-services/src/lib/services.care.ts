@@ -10,6 +10,7 @@ import type {
   CarePlanSummary,
   CareStats,
   ListQuery,
+  ReadingCategoryView,
   ObservationsRecorded,
   ObservationView,
   Paginated,
@@ -46,6 +47,12 @@ export function createCareServices(api: ApiClient) {
       list: (query?: ListQuery) => api.get<Paginated<AssessmentSummary>>(E.assessments, query),
       get: (id: string) => api.get<AssessmentDetail>(E.assessment(id)),
       record: (data: Payload) => api.post<AssessmentDetail>(E.assessments, data),
+    },
+    readingCategories: {
+      list: (careHomeId?: string) => api.get<ReadingCategoryView[]>(E.readingCategories, careHomeId ? { careHomeId } : undefined),
+      create: (data: Payload) => api.post<ReadingCategoryView[]>(E.readingCategories, data),
+      update: (id: string, data: Payload) => api.patch<ReadingCategoryView[]>(E.readingCategory(id), data),
+      remove: (id: string) => api.delete(E.readingCategory(id)),
     },
     observations: {
       list: (query?: ListQuery) => api.get<Paginated<ObservationView>>(E.observations, query),

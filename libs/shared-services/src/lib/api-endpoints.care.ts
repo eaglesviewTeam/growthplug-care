@@ -17,4 +17,6 @@ export const CARE_ENDPOINTS = {
   assessments: '/care/assessments',
   assessment: (id: string) => `/care/assessments/${id}`,
   observations: '/care/observations',
+  readingCategories: '/care/reading-categories',
+  readingCategory: (id: string) => `/care/reading-categories/${id}`,
 } as const;

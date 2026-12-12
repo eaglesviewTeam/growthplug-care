@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CareResidentRef, ObservationView } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
+import Link from 'next/link';
 import { ResidentPicker } from '../../../../components/care/ResidentPicker';
 import { RecordObservationsPanel } from '../../../../components/care/RecordObservationsPanel';
 import { OBSERVATION_TYPE_OPTIONS } from '../../../../constants/care';
@@ -21,7 +22,7 @@ export default function HealthObservationsPage() {
   const typeLabel = (value: string) => OBSERVATION_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value;
   return (
     <>
-      <PageHeader title="Health and wellbeing" subtitle="Readings carers have taken. A reading outside the usual range is flagged for a clinical lead." actions={canRecord ? <button type="button" className="btn primary" onClick={() => setPicking(true)}>Record readings</button> : undefined} />
+      <PageHeader title="Health and wellbeing" subtitle="Readings carers have taken. A reading outside the usual range is flagged for a clinical lead." actions={<><Link href="/care/health/categories/" className="btn">Kinds of reading</Link>{canRecord ? <button type="button" className="btn primary" onClick={() => setPicking(true)}>Record readings</button> : null}</>} />
       {picking && canRecord ? <div style={{ marginBottom: '1rem' }}><ResidentPicker onObservation={(resident) => { setRecording(resident); setPicking(false); }} onAssessment={() => undefined} /></div> : null}
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} filters={[{ key: 'type', label: 'kinds of reading', options: OBSERVATION_TYPE_OPTIONS }, { key: 'flagged', label: 'readings', options: [{ value: 'true', label: 'Flagged only' }] }]} />
@@ -32,7 +33,7 @@ export default function HealthObservationsPage() {
           rowKey={(row) => row.id}
           emptyTitle="No readings yet"
           columns={[
-            { key: 'type', header: 'Reading', render: (row) => <><div className="cell-title">{typeLabel(row.type)}</div>{row.note ? <div className="cell-sub">{row.note}</div> : null}</> },
+            { key: 'type', header: 'Reading', render: (row) => <><div className="cell-title">{row.categoryName ?? typeLabel(row.type)}</div>{row.note ? <div className="cell-sub">{row.note}</div> : null}</> },
             { key: 'value', header: 'Value', render: (row) => (row.valueText ?? `${row.valueNumber ?? ''}${row.valueSecondary !== null ? `/${row.valueSecondary}` : ''} ${row.unit ?? ''}`.trim()) },
             { key: 'flag', header: '', render: (row) => (row.isFlagged ? <span className="badge a">Flagged</span> : null) },
             { key: 'who', header: 'Recorded', render: (row) => <>{row.recordedByName}<div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },

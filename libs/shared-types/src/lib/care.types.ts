@@ -476,6 +476,8 @@ export interface ObservationView {
   valueText: string | null;
   /** The carer's optional note on this reading. */
   note: string | null;
+  /** The home's own kind of reading, when it is one. */
+  categoryName: string | null;
   isFlagged: boolean;
   flagReason: string | null;
 }
@@ -568,4 +570,17 @@ export interface CareStats {
   assessmentsOverdue: number;
   flaggedObservations: number;
   residentsWithoutPlan: number;
+}
+
+/** A kind of reading a home records beyond the built-in ones. A value outside the normal range is flagged. */
+export interface ReadingCategoryView {
+  id: string;
+  careHomeId: string | null;
+  careHomeName: string | null;
+  name: string;
+  unit: string | null;
+  isNumeric: boolean;
+  normalMin: number | null;
+  normalMax: number | null;
+  isActive: boolean;
 }

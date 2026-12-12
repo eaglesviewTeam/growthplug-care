@@ -89,3 +89,27 @@ CREATE UNIQUE INDEX "staff_checks_user_id_check_type_key" ON "staff_checks"("use
 
 -- CreateIndex
 CREATE INDEX "staff_checks_organisation_id_check_type_status_idx" ON "staff_checks"("organisation_id", "check_type", "status");
+
+-- AlterTable
+ALTER TABLE "care_observations" ADD COLUMN "category_id" TEXT, ADD COLUMN "category_name" TEXT;
+
+-- CreateTable
+CREATE TABLE "care_reading_categories" (
+    "id" TEXT NOT NULL,
+    "organisation_id" TEXT NOT NULL,
+    "care_home_id" TEXT,
+    "name" TEXT NOT NULL,
+    "unit" TEXT,
+    "is_numeric" BOOLEAN NOT NULL DEFAULT true,
+    "normal_min" DOUBLE PRECISION,
+    "normal_max" DOUBLE PRECISION,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "deleted_at" TIMESTAMP(3),
+
+    CONSTRAINT "care_reading_categories_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "care_reading_categories_organisation_id_care_home_id_idx" ON "care_reading_categories"("organisation_id", "care_home_id");
