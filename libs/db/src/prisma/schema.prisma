@@ -4056,6 +4056,8 @@ model RotaShift {
   status         RotaShiftStatus @default(DRAFT)
   requiredSkills String[]        @default([]) @map("required_skills")
   residentIds    String[]        @default([]) @map("resident_ids")
+  /// How many people this shift needs; it counts as filled once that many are rostered.
+  staffRequired  Int             @default(1) @map("staff_required")
   notes          String?
   seriesId       String?         @map("series_id")
   publishedAt    DateTime?       @map("published_at")

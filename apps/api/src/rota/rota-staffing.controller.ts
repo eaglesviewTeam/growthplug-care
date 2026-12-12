@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
-import { AvailabilityDto, CreateAbsenceDto, CreateShiftRequestDto, DecideStaffRequestDto, ListStaffRequestsDto, RotaHomeRangeDto, RotaSettingsDto, ShiftTemplateDto, StaffingRequirementDto } from './dto/rota-staffing.dto';
+import { AvailabilityDto, CreateAbsenceDto, CreateShiftRequestDto, DecideStaffRequestDto, ListStaffRequestsDto, RotaHomeRangeDto, RotaOverviewQueryDto, RotaSettingsDto, ShiftTemplateDto, StaffingRequirementDto } from './dto/rota-staffing.dto';
 import { RotaHomeDto } from './dto/rota-shift.dto';
 import { RotaAbsencesService } from './rota-absences.service';
 import { RotaFlagsService } from './rota-flags.service';
@@ -23,7 +23,7 @@ export class RotaStaffingController {
 
   @Get('overview')
   @RequirePermission('rota', 'view')
-  overview(@CurrentUser() user: RequestUser, @Query() query: RotaHomeRangeDto) {
+  overview(@CurrentUser() user: RequestUser, @Query() query: RotaOverviewQueryDto) {
     return this.dashboard.overview(user, query);
   }
 

@@ -8,7 +8,7 @@ type Range = { careHomeId: string; from: string; to: string };
 /** Typed calls for staffing: setup, gaps, absence and requests. */
 export function createRotaStaffingServices(api: ApiClient) {
   return {
-    overview: (range: Range) => api.get<RotaOverview>(E.overview, range),
+    overview: (range: Partial<Range> & { from: string; to: string }) => api.get<RotaOverview>(E.overview, range),
     settings: (careHomeId: string) => api.get<RotaSettingsView>(E.settings, { careHomeId }),
     saveSettings: (careHomeId: string, data: Payload) => api.put<RotaSettingsView>(E.saveSettings(careHomeId), data),
     templates: (careHomeId: string) => api.get<ShiftTemplateView[]>(E.templates, { careHomeId }),

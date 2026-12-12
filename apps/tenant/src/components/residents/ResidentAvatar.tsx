@@ -26,7 +26,6 @@ export function ResidentAvatar({ name, photoEvidenceId, size = 72 }: ResidentAva
 
   const style = { width: size, height: size, fontSize: size / 3 };
   return url
-    // eslint-disable-next-line @next/next/no-img-element
     ? <img src={url} alt={`Photo of ${name}`} className="resident-card-photo" style={{ ...style, objectFit: 'cover' }} />
     : <span className="resident-card-photo" style={style} aria-hidden="true">{initialsOf(name)}</span>;
 }

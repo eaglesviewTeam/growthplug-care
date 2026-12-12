@@ -27,6 +27,8 @@ export interface RotaShiftView {
   status: RotaShiftStatus;
   requiredSkills: string[];
   residentIds: string[];
+  /** How many people the shift needs. */
+  staffRequired: number;
   notes: string | null;
 }
 

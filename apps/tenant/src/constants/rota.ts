@@ -28,7 +28,7 @@ export const ROTA_PAGES: { label: string; href: string; permission: PermissionKe
   { label: 'Clock in and out', href: '/rota/clock/', permission: 'rota:submit' },
   { label: 'My schedule', href: '/rota/my-schedule/', permission: 'rota:submit' },
 ];
-export const EMPTY_SHIFT = { careHomeId: '', date: '', repeatUntil: '', weekdays: [] as string[], userIds: [] as string[], userId: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '', residentIds: [] as string[], departmentId: '', notes: '' };
+export const EMPTY_SHIFT = { careHomeId: '', date: '', repeatUntil: '', weekdays: [] as string[], userIds: [] as string[], userId: '', shiftType: 'EARLY', startTime: '07:00', endTime: '15:00', breakMinutes: '30', requiredSkills: '', residentIds: [] as string[], staffRequired: '1', departmentId: '', notes: '' };
 export const ABSENCE_TYPE_OPTIONS = Object.entries(ABSENCE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 export const REQUEST_STATUS_OPTIONS = Object.entries(STAFF_REQUEST_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 export const REQUEST_STATUS_TONES = {

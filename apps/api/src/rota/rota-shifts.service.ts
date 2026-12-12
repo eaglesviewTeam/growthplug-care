@@ -47,17 +47,18 @@ export class RotaShiftsService {
     if (!dates.length || dates.length > ROTA_MAXIMUM_RANGE_DAYS) throw new BadRequestException(`Choose between 1 and ${ROTA_MAXIMUM_RANGE_DAYS} days.`);
     const seriesId = dates.length > 1 ? randomUUID() : null;
     const people = dto.userIds?.length ? dto.userIds : [null];
+    const derived = await this.derivedFromResidents(dto, people.filter((id): id is string => !!id));
     const skipped: string[] = [];
     let created = 0;
     for (const userId of people) {
       for (const date of dates) {
         const period = shiftPeriod(date, dto.startTime, dto.endTime);
-        const problem = userId ? await this.eligibility.blocker(user.organisationId as string, dto.careHomeId, userId, { date, ...period }, dto.requiredSkills ?? []) : null;
+        const problem = userId ? await this.eligibility.blocker(user.organisationId as string, dto.careHomeId, userId, { date, ...period }, derived.requiredSkills) : null;
         if (problem) {
           skipped.push(`${date}: ${problem}`);
           continue;
         }
-        await this.prisma.rotaShift.create({ data: { ...this.data(dto), ...period, organisationId: user.organisationId as string, careHomeId: dto.careHomeId, userId, shiftDate: new Date(date), seriesId, createdById: user.id } });
+        await this.prisma.rotaShift.create({ data: { ...this.data(dto), ...derived, ...period, organisationId: user.organisationId as string, careHomeId: dto.careHomeId, userId, shiftDate: new Date(date), seriesId, createdById: user.id } });
         created++;
       }
     }
@@ -139,8 +140,23 @@ export class RotaShiftsService {
     return Pagination.of(await this.views.many(rows), total, query) as unknown as Paginated<RotaShiftView>;
   }
 
+  /**
+   * Skills and residents are not typed in. The skills come from the home's minimum staffing for that kind of shift, set up
+   * under Schedule setup, and the residents are those the rostered carers are assigned to under Staff allocation.
+   */
+  private async derivedFromResidents(dto: CreateShiftsDto, userIds: string[]): Promise<{ requiredSkills: string[]; residentIds: string[] }> {
+    const [requirements, assignments] = await Promise.all([
+      this.prisma.staffingRequirement.findMany({ where: { careHomeId: dto.careHomeId, shiftType: dto.shiftType, ...(dto.departmentId ? { departmentId: dto.departmentId } : {}) }, select: { requiredSkills: true } }),
+      userIds.length ? this.prisma.careAssignment.findMany({ where: { careHomeId: dto.careHomeId, userId: { in: userIds }, startsOn: { lte: new Date(dto.date) }, OR: [{ endsOn: null }, { endsOn: { gte: new Date(dto.date) } }] }, select: { residentId: true } }) : Promise.resolve([]),
+    ]);
+    return {
+      requiredSkills: [...new Set([...(dto.requiredSkills ?? []), ...requirements.flatMap((row) => row.requiredSkills)].map((skill) => skill.trim()).filter(Boolean))],
+      residentIds: [...new Set([...(dto.residentIds ?? []), ...assignments.map((row) => row.residentId)])],
+    };
+  }
+
   private data(dto: ShiftDetailsDto) {
-    return { departmentId: dto.departmentId ?? null, startTime: dto.startTime, endTime: dto.endTime, breakMinutes: dto.breakMinutes, shiftType: dto.shiftType, requiredSkills: (dto.requiredSkills ?? []).map((skill) => skill.trim()).filter(Boolean), residentIds: dto.residentIds ?? [], notes: dto.notes?.trim() || null };
+    return { departmentId: dto.departmentId ?? null, startTime: dto.startTime, endTime: dto.endTime, breakMinutes: dto.breakMinutes, shiftType: dto.shiftType, requiredSkills: (dto.requiredSkills ?? []).map((skill) => skill.trim()).filter(Boolean), residentIds: dto.residentIds ?? [], staffRequired: dto.staffRequired ?? 1, notes: dto.notes?.trim() || null };
   }
 
   private async checkDetails(user: RequestUser, careHomeId: string, dto: ShiftDetailsDto) {
