@@ -28,6 +28,11 @@ interface RecordAssessmentPanelProps {
 
 let cachedTypes: AssessmentDefinition[] | null = null;
 
+/** Forget the question sets, so the next assessment picks up reworded questions. */
+export function clearAssessmentTypesCache(): void {
+  cachedTypes = null;
+}
+
 /** Asks the questions for one assessment and shows the result as the answers come in. */
 export function RecordAssessmentPanel({ resident, defaultType = 'FALLS', onClose, onSaved, onWritePlan }: RecordAssessmentPanelProps) {
   const [types, setTypes] = useState<AssessmentDefinition[]>(cachedTypes ?? []);
