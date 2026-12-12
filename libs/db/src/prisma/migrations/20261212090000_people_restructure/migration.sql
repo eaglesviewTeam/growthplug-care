@@ -65,3 +65,27 @@ CREATE TABLE "staff_form_responses" (
 
 -- CreateIndex
 CREATE INDEX "staff_form_responses_organisation_id_staff_user_id_form_key_submitted_at_idx" ON "staff_form_responses"("organisation_id", "staff_user_id", "form_key", "submitted_at");
+
+-- CreateTable
+CREATE TABLE "staff_checks" (
+    "id" TEXT NOT NULL,
+    "organisation_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "check_type" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "completed_on" DATE,
+    "expires_on" DATE,
+    "reference" TEXT,
+    "note" TEXT,
+    "recorded_by_id" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "staff_checks_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "staff_checks_user_id_check_type_key" ON "staff_checks"("user_id", "check_type");
+
+-- CreateIndex
+CREATE INDEX "staff_checks_organisation_id_check_type_status_idx" ON "staff_checks"("organisation_id", "check_type", "status");

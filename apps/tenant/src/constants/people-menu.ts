@@ -74,6 +74,6 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   { ...SCHEDULE, label: 'Schedule setup', icon: Settings, href: '/rota/setup', gate: '/rota/setup' },
-  { ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding'], gate: '/workforce' },
+  { ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks'], gate: '/workforce' },
   { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
 ];

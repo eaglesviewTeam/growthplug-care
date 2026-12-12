@@ -2149,6 +2149,26 @@ model StaffRegistration {
   @@map("staff_registrations")
 }
 
+/// One check made on a member of staff before or as they start work, such as their right to work or DBS.
+model StaffCheck {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  userId         String    @map("user_id")
+  checkType      String    @map("check_type")
+  status         String
+  completedOn    DateTime? @map("completed_on") @db.Date
+  expiresOn      DateTime? @map("expires_on") @db.Date
+  reference      String?
+  note           String?
+  recordedById   String    @map("recorded_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([userId, checkType])
+  @@index([organisationId, checkType, status])
+  @@map("staff_checks")
+}
+
 model StaffCompetency {
   id             String    @id @default(uuid())
   organisationId String    @map("organisation_id")

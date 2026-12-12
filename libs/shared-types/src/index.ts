@@ -66,3 +66,4 @@ export * from './lib/business.types';
 export * from './lib/insight.types';
 export * from './lib/intelligence.types';
 export * from './lib/compliance-overview.types';
+export * from './lib/staff-check.types';
