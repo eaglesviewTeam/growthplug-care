@@ -104,6 +104,8 @@
 .card, .panel { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
 .card { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
 .cardPhoto { aspect-ratio: 4 / 3; border-radius: 0; }
+/* The photos are tall portraits; keep the crop near the top so heads stay in frame. */
+.cardPhoto img { object-position: center 6%; }
 .cardBody { display: grid; align-content: start; gap: 10px; padding: 24px 24px 28px; }
 .cardBody h3 { font-size: 21px; letter-spacing: -.02em; }
 .cardBody p { font-size: 15.5px; color: var(--muted); }
