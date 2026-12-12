@@ -41,6 +41,8 @@ export function toRow({ user, placement, assessment }: AssessedPerson): Workforc
     competenciesOverdue: assessment.competenciesOverdue + assessment.competenciesNotCompetent,
     supervisionState: assessment.supervisionState,
     appraisalState: assessment.appraisalState,
+    nextSupervisionDue: iso(assessment.nextSupervisionDue),
+    nextAppraisalDue: iso(assessment.nextAppraisalDue),
     state: assessment.state,
   };
 }

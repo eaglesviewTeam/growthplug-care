@@ -109,6 +109,19 @@ export interface WorkforceHomeRef {
   name: string;
 }
 
+/** One person's absence over the last year and when they last did the wellbeing check-in. */
+export interface StaffWellbeingRow {
+  userId: string;
+  name: string;
+  jobTitle: string | null;
+  sicknessEpisodes: number;
+  absenceDays: number;
+  lastAbsenceEndedOn: string | null;
+  lastCheckInAt: string | null;
+  /** Three or more sickness absences in the year, or none recorded for a wellbeing check-in in a long time. */
+  needsAttention: boolean;
+}
+
 /** One row of the workforce register. */
 export interface WorkforceRow {
   id: string;
@@ -131,6 +144,8 @@ export interface WorkforceRow {
   competenciesOverdue: number;
   supervisionState: DatedItemState;
   appraisalState: DatedItemState;
+  nextSupervisionDue: string | null;
+  nextAppraisalDue: string | null;
   state: WorkforceComplianceState;
 }
 

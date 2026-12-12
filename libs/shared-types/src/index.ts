@@ -73,3 +73,4 @@ export * from './lib/staff-check.types';
 export * from './lib/medication-stock.types';
 export * from './lib/medication-error.types';
 export * from './lib/resident-health.types';
+export * from './lib/care-daily-records.types';
