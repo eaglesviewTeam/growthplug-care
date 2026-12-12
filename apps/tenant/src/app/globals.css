@@ -8,3 +8,6 @@
   .main, .content { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
   body { background: Canvas !important; color: CanvasText !important; }
 }
+
+html { scroll-padding-top: 84px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
