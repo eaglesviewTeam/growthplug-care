@@ -201,7 +201,7 @@
 .feature p { font-size: 15px; color: var(--muted); }
 .auditCard { display: grid; grid-row: span 2; grid-template-rows: 1fr auto; overflow: hidden; padding: 0; }
 .auditPhoto { min-height: 200px; border-radius: 0; }
-.auditPhoto img { object-position: center 30%; }
+.auditPhoto img { object-position: center top; }
 .auditBody { display: grid; gap: 12px; padding: 24px; }
 .auditRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .auditScore { font-size: 44px; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--green); }
