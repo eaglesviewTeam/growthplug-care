@@ -21,3 +21,8 @@ export interface SchedulePanelProps {
   onClose: () => void;
   onSaved: () => void;
 }
+
+export interface GpReviewCardProps {
+  residentId: string;
+  careHomeId?: string;
+}

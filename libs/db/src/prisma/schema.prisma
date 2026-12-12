@@ -4096,6 +4096,23 @@ model MedicationAdministration {
 }
 
 /// Remembers that the seniors were told about a missed dose, so they are told once.
+/// A note that a GP reviewed a resident's medicine list. Staff write it down; the GP has no login. Rows are only ever added.
+model MedicationGpReview {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  careHomeId     String   @map("care_home_id")
+  residentId     String   @map("resident_id")
+  reviewedOn     DateTime @map("reviewed_on") @db.Date
+  gpName         String   @map("gp_name")
+  note           String?
+  recordedBy     Json     @map("recorded_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([residentId, reviewedOn])
+  @@index([organisationId, careHomeId])
+  @@map("medication_gp_reviews")
+}
+
 model MedicationMissedAlert {
   id         String   @id @default(uuid())
   scheduleId String   @map("schedule_id")

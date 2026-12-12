@@ -29,8 +29,8 @@ export function AssignFormPanel({ audience, assignment, careHomeId, onClose, onS
       services.careForms.assignments.history(assignment.id).then(setHistory).catch(() => undefined);
       return;
     }
-    services.careForms.list({ ...OPTIONS_QUERY, status: 'PUBLISHED', ...(careHomeId ? { careHomeId } : {}) }).then((result) => setForms(result.data.map((row) => ({ value: row.key, label: row.name })))).catch(() => undefined);
-  }, [assignment, careHomeId]);
+    services.careForms.list({ ...OPTIONS_QUERY, status: 'PUBLISHED', ...(careHomeId ? { careHomeId } : {}) }).then((result) => setForms(result.data.filter((row) => (row.applicability === 'STAFF') === (audience === 'STAFF')).map((row) => ({ value: row.key, label: row.name })))).catch(() => undefined);
+  }, [assignment, careHomeId, audience]);
 
   useEffect(() => {
     if (assignment || scope !== 'ONE') return;

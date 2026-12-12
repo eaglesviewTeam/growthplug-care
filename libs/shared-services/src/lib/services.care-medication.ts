@@ -1,4 +1,4 @@
-import type { DoseRecordView, MedicationChart, MedicationDueResponse, MedicationScheduleView } from '@growthplug-care/shared-types';
+import type { DoseRecordView, MedicationChart, MedicationDueResponse, MedicationGpReviewView, MedicationScheduleView } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { CARE_MEDICATION_ENDPOINTS as E } from './api-endpoints.care-medication';
 
@@ -15,6 +15,8 @@ export function createCareMedicationServices(api: ApiClient) {
     record: (body: Payload) => api.post<{ record: DoseRecordView; warnings: string[] }>(E.doses, body),
     correct: (id: string, body: Payload) => api.post<DoseRecordView>(E.correct(id), body),
     chartPdf: (residentId: string, from: string, to: string) => api.download(`${E.chart(residentId)}.pdf?from=${from}&to=${to}`),
+    gpReviews: (residentId: string) => api.get<MedicationGpReviewView[]>(E.gpReviews(residentId)),
+    recordGpReview: (residentId: string, body: Payload) => api.post<MedicationGpReviewView>(E.gpReviews(residentId), body),
     chart: (residentId: string, from: string, to: string) => api.get<MedicationChart>(E.chart(residentId), { from, to }),
   };
 }
