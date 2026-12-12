@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { RESIDENT_RESUSCITATION_LABELS, type ActivityView, type ResidentDetail, type ResidentStatus } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, formatDate, formatDateTime } from '@growthplug-care/shared-ui';
+import { AssessmentLinksCard } from '../../../../components/residents/AssessmentLinksCard';
+import { ResidentAvatar } from '../../../../components/residents/ResidentAvatar';
+import { CarePlanPanel } from '../../../../components/care/CarePlanPanel';
 import { AccessHistoryCard } from '../../../../components/residents/AccessHistoryCard';
 import { ContactsCard } from '../../../../components/residents/ContactsCard';
 import { EntriesCard } from '../../../../components/residents/EntriesCard';
@@ -26,11 +29,14 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 function DetailView() {
+  const router = useRouter();
   const id = useSearchParams().get('id') ?? '';
   const [detail, setDetail] = useState<ResidentDetail | null>(null);
   const [problem, setProblem] = useState('');
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [writingPlan, setWritingPlan] = useState(false);
+  const canWritePlan = usePermission('clinical:edit', detail?.careHomeId);
   const [target, setTarget] = useState<ResidentStatus | null>(null);
   const [activity, setActivity] = useState<ActivityView[]>([]);
   const canAddEvidence = usePermission('evidence:create', detail?.careHomeId);
@@ -62,13 +68,14 @@ function DetailView() {
           <>
             <Link href="/residents/manage/" className="btn">Back</Link>
             {permissions.canEdit ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit profile</button> : null}
+            {living && canWritePlan ? <button type="button" className="btn" onClick={() => setWritingPlan(true)}>Care plan</button> : null}
             {permissions.canAssign && living ? <button type="button" className="btn" onClick={() => setMoving(true)}>Move room</button> : null}
             {others.map((next) => <button key={next} type="button" className={`btn ${['DISCHARGED', 'DECEASED', 'DECLINED'].includes(next) ? 'danger' : ''}`} onClick={() => setTarget(next)}>{buttonFor(next)}</button>)}
             {primary ? <button type="button" className="btn primary" onClick={() => setTarget(primary)}>{buttonFor(primary)}</button> : null}
           </>
         }
       />
-      <div className="card"><ResidentStepper status={detail.status} /></div>
+      <div className="card"><div className="row" style={{ gap: '1rem', alignItems: 'center' }}><ResidentAvatar name={detail.displayName} photoEvidenceId={detail.photoEvidenceId} size={88} /><div className="grow"><ResidentStepper status={detail.status} /></div></div></div>
 
       <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', margin: '1rem 0' }}>
         {detail.allergies.length ? <span className="badge r">Allergies: {detail.allergies.join(', ')}</span> : <span className="badge n">No allergies recorded</span>}
@@ -133,6 +140,7 @@ function DetailView() {
               </ul>
             )}
           </div>
+          <AssessmentLinksCard residentId={detail.id} careHomeId={detail.careHomeId} />
           <ResidentEvidence residentId={detail.id} canAdd={canAddEvidence && permissions.canEdit} />
           {permissions.canSeeAccessHistory ? <AccessHistoryCard residentId={detail.id} /> : null}
           <div className="card">
@@ -146,6 +154,7 @@ function DetailView() {
         </div>
       </div>
       {editing ? <ResidentProfilePanel resident={detail} onClose={() => setEditing(false)} onSaved={setDetail} /> : null}
+      {writingPlan ? <CarePlanPanel resident={{ id: detail.id, name: detail.displayName, reference: detail.reference }} onClose={() => setWritingPlan(false)} onSaved={(plan) => router.push(`/care/plans/detail/?id=${plan.id}`)} /> : null}
       {moving ? <MoveRoomPanel resident={detail} onClose={() => setMoving(false)} onDone={(saved) => { setDetail(saved); load(); }} /> : null}
       {target ? <TransitionPanel resident={detail} target={target} onClose={() => setTarget(null)} onDone={(saved) => { setDetail(saved); load(); }} /> : null}
     </>

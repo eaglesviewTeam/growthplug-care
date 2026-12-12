@@ -46,6 +46,8 @@ export interface CareHandoverView {
   careHomeId: string;
   residentId: string | null;
   residentName: string | null;
+  /** The residents the author cared for on the shift. */
+  attendedResidents: { id: string; name: string }[];
   note: string;
   isImportant: boolean;
   authorName: string;

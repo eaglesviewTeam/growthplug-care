@@ -4075,6 +4075,8 @@ model CareHandover {
   residentId     String?  @map("resident_id")
   shiftId        String?  @map("shift_id")
   note           String
+  /// Everyone the person handing over cared for on the shift, so the next shift can open their last activities.
+  attendedResidentIds String[] @default([]) @map("attended_resident_ids")
   isImportant    Boolean  @default(false) @map("is_important")
   authorId       String   @map("author_id")
   authorName     String   @map("author_name")

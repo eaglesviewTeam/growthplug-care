@@ -1,10 +1,12 @@
-import { IsBoolean, IsBooleanString, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsBooleanString, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 export class CreateHandoverDto {
   @IsUUID() careHomeId: string;
   @IsUUID() @IsOptional() residentId?: string;
   @IsString() @MinLength(3) @MaxLength(4000) note: string;
+  /** The residents cared for on the shift. */
+  @IsArray() @ArrayMaxSize(100) @IsUUID('all', { each: true }) @IsOptional() attendedResidentIds?: string[];
   @IsBoolean() @IsOptional() isImportant?: boolean;
 }
 
