@@ -71,3 +71,13 @@ export interface TransitionCopy {
 }
 
 export type TransitionCopyMap = Record<ResidentStatus, TransitionCopy>;
+
+/** One line of a bulk room upload, checked before anything is saved. */
+export interface BulkRoomRow {
+  line: number;
+  name: string;
+  floor: string;
+  roomType: string;
+  capacity: number;
+  problem: string;
+}

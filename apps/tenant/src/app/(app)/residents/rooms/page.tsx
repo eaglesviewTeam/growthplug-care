@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { ROOM_STATUSES, ROOM_STATUS_LABELS, type OccupancyRow, type RoomView } from '@growthplug-care/shared-types';
 import { ConfirmDialog, DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { OccupancyStrip } from '../../../../components/residents/OccupancyStrip';
+import { BulkRoomsPanel } from '../../../../components/residents/BulkRoomsPanel';
 import { RoomPanel } from '../../../../components/residents/RoomPanel';
 import { ROOM_STATUS_TONES } from '../../../../constants/residents';
 import { services } from '../../../../lib/api';
@@ -21,6 +22,7 @@ function RoomsView() {
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', roomStatus: '', careHomeId: careHomeContext });
   const [occupancy, setOccupancy] = useState<OccupancyRow[]>([]);
   const [editing, setEditing] = useState<RoomView | 'new' | null>(null);
+  const [bulk, setBulk] = useState(false);
   const [removing, setRemoving] = useState<RoomView | null>(null);
   const list = usePaginatedList<RoomView>((query) => services.residents.rooms(query), filters);
 
@@ -51,7 +53,7 @@ function RoomsView() {
       <PageHeader
         title="Rooms and beds"
         subtitle="Who is in which room, and which beds are free. A room's status follows from who lives in it."
-        actions={<><Link href="/residents/manage/" className="btn">Manage residents</Link>{canManage ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Add a room</button> : null}</>}
+        actions={<><Link href="/residents/manage/" className="btn">Manage residents</Link>{canManage ? <button type="button" className="btn" onClick={() => setBulk(true)}>Add many rooms</button> : null}{canManage ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Add a room</button> : null}</>}
       />
       <OccupancyStrip rows={occupancy} showHomes={!careHomeContext} />
       <div className="card flush">
@@ -82,6 +84,7 @@ function RoomsView() {
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
       </div>
       {editing ? <RoomPanel room={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={reloadAll} /> : null}
+      {bulk ? <BulkRoomsPanel onClose={() => setBulk(false)} onSaved={reloadAll} /> : null}
       <ConfirmDialog open={!!removing} title="Remove this room?" message={removing ? `Room ${removing.name} will no longer be listed. Its history is kept.` : ''} confirmLabel="Remove" danger onConfirm={remove} onCancel={() => setRemoving(null)} />
     </>
   );
