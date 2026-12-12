@@ -9,6 +9,7 @@ export const CARE_ENDPOINTS = {
   residents: '/care/residents',
   residentSummary: (residentId: string) => `/care/residents/${residentId}/summary`,
   plans: '/care/plans',
+  planUsage: '/care/plans/usage',
   plan: (id: string) => `/care/plans/${id}`,
   submitPlan: (id: string) => `/care/plans/${id}/submit`,
   approvePlan: (id: string) => `/care/plans/${id}/approve`,

@@ -9,6 +9,7 @@ import {
   type CarePlanDomain,
   type CarePlanStatus,
   type CarePlanSummary,
+  type CarePlanUsage,
   type CareReviewOutcome,
   type Paginated,
   type RequestUser,
@@ -81,6 +82,32 @@ export class CarePlansService {
     ]);
     const names = await this.residents.userNames(rows.flatMap((row) => [row.authorId, row.approvedById]));
     return Pagination.of(rows.map((row) => toPlanSummary(row, names, now)), total, query) as unknown as Paginated<CarePlanSummary>;
+  }
+
+  /** Each kind of plan (area of care and title) and the residents it is in use for, who wrote each and when it is next reviewed. */
+  async usage(user: RequestUser, careHomeId?: string): Promise<CarePlanUsage[]> {
+    const rows = await this.prisma.carePlan.findMany({
+      where: {
+        ...scopeToOrganisation(user.organisationId, {}),
+        ...this.access.homeFilter(user, 'clinical:view'),
+        ...(await this.scope.records(user)),
+        ...(careHomeId ? { careHomeId } : {}),
+        status: { in: ['ACTIVE', 'UNDER_REVIEW', 'DRAFT'] },
+      } as never,
+      include: PLAN_INCLUDE,
+      orderBy: [{ domain: 'asc' }, { title: 'asc' }],
+      take: 2000,
+    });
+    const names = await this.residents.userNames(rows.map((row) => row.authorId));
+    const groups = new Map<string, CarePlanUsage>();
+    for (const row of rows) {
+      const key = `${row.domain}|${row.title.trim().toLowerCase()}`;
+      const group = groups.get(key) ?? { domain: row.domain, title: row.title.trim(), residentCount: 0, residents: [] };
+      group.residents.push({ planId: row.id, residentId: row.residentId, residentName: `${row.resident.firstName} ${row.resident.lastName}`.trim(), residentReference: row.resident.reference, status: row.status as CarePlanStatus, reviewDate: row.reviewDate ? row.reviewDate.toISOString().slice(0, 10) : null, authorName: names.get(row.authorId) ?? 'Unknown' });
+      group.residentCount = new Set(group.residents.map((resident) => resident.residentId)).size;
+      groups.set(key, group);
+    }
+    return [...groups.values()].sort((a, b) => b.residentCount - a.residentCount || a.title.localeCompare(b.title));
   }
 
   async get(user: RequestUser, id: string): Promise<CarePlanDetail> {
