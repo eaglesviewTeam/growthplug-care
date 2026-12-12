@@ -70,3 +70,6 @@ export * from './lib/insight.types';
 export * from './lib/intelligence.types';
 export * from './lib/compliance-overview.types';
 export * from './lib/staff-check.types';
+export * from './lib/medication-stock.types';
+export * from './lib/medication-error.types';
+export * from './lib/resident-health.types';
