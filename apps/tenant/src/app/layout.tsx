@@ -14,6 +14,14 @@ const jakarta = localFont({
   display: 'swap',
 });
 
+/** Used only for the italic accent words on the landing page headings. Self-hosted, Latin only. */
+const fraunces = localFont({
+  src: [{ path: './fonts/fraunces-latin-italic.woff2', weight: '400 500', style: 'italic' }],
+  variable: '--font-fraunces',
+  preload: false,
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: 'GrowthPlug Care',
   description: 'Enabling New Possibilities',
@@ -23,7 +31,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={jakarta.variable}>
+    <html lang="en-GB" className={`${jakarta.variable} ${fraunces.variable}`}>
       <body>
         <PreferencesBootstrap />
         {children}

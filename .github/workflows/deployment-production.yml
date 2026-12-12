@@ -22,6 +22,11 @@ on:
         type: string
         default: ''
 
+# id-token lets the called workflows sign in to Google Cloud with Workload Identity Federation.
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   branch-check:
     name: Safety Check | PRODUCTION

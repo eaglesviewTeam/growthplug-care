@@ -33,7 +33,7 @@ workflow, which should require a reviewer.
       roles, add the Schedule Coordinator, HR Administrator and Payroll Administrator roles, bring care plan review dates forward to
       monthly, and carers then see care records only for residents assigned to them (assign carers first).
 - [ ] The production GitHub environment requires a reviewer, and `GH_PAT`, `GCP_SERVICE_KEY`, `FIREBASE_SERVICE_KEY` are set.
-- [ ] `.firebaserc` points at the right project and sites (it currently names the shared `eaglesview360-b81f9` project:
+- [ ] `.firebaserc` points at the right project and sites (it currently names the shared `growthplug-care` project:
       confirm that is intended).
 - [ ] The `develop` and `main` branches exist, and `main` is protected.
 

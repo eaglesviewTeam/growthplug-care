@@ -24,3 +24,6 @@
 .day-calendar td button:hover { border-color: var(--border); }
 .day-calendar td button.today { border-color: var(--primary); }
 .day-calendar td button.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+
+html { scroll-padding-top: 84px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
