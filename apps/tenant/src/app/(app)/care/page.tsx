@@ -81,12 +81,11 @@ function CareView() {
 
           {overview && overview.homes.length > 1 ? (
             <div className="card flush" style={{ marginTop: '1rem' }}>
-              <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>By care home</h3></div>
+              <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>By care home</h3><div className="cell-sub">Use the care home selector at the top to look at one home.</div></div>
               <DataTable
                 loading={false}
                 rows={overview.homes}
                 rowKey={(row) => row.careHomeId}
-                onRowClick={(row) => setFilters({ ...filters, careHomeId: row.careHomeId })}
                 columns={[
                   { key: 'home', header: 'Care home', render: (row) => <><div className="cell-title">{row.careHomeName}</div><div className="cell-sub">{row.residentCount} residents</div></> },
                   { key: 'reviews', header: 'Reviews overdue', render: (row) => row.counts.reviewsOverdue },

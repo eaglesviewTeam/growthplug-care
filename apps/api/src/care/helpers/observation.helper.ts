@@ -11,6 +11,7 @@ export interface ObservationEntryInput {
   valueNumber?: number | null;
   valueSecondary?: number | null;
   valueText?: string | null;
+  note?: string | null;
 }
 
 export interface WeightReading {

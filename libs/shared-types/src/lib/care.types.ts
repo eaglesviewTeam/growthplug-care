@@ -474,6 +474,8 @@ export interface ObservationView {
   valueNumber: number | null;
   valueSecondary: number | null;
   valueText: string | null;
+  /** The carer's optional note on this reading. */
+  note: string | null;
   isFlagged: boolean;
   flagReason: string | null;
 }

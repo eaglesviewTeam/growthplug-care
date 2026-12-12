@@ -92,6 +92,7 @@ export class CareObservationsService {
             valueNumber: entry.valueNumber,
             valueSecondary: entry.valueSecondary,
             valueText: note ?? null,
+            note: entry.note?.trim() || null,
             isFlagged: flag.isFlagged,
             flagReason: flag.flagReason,
           },

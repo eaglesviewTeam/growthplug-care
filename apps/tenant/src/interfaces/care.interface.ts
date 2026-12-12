@@ -46,6 +46,7 @@ export interface ObservationDraft {
   primary: string;
   secondary: string;
   text: string;
+  note: string;
 }
 
 export interface AssessmentChoice {

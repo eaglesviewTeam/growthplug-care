@@ -77,6 +77,8 @@ export interface ResidentSummary {
   /** True when a DoLS authorisation ends within 30 days or has already ended. */
   dolsExpiringSoon: boolean;
   hasEmergencyContact: boolean;
+  /** The evidence file holding their photo, when one has been added. */
+  photoEvidenceId: string | null;
 }
 
 export interface ResidentContactView {
@@ -119,7 +121,7 @@ export interface ResidentAccessEntryView {
 }
 
 export interface ReadinessItem {
-  key: 'preAdmissionAssessment' | 'nextOfKin' | 'generalPractitioner' | 'mentalCapacity';
+  key: 'preAdmissionAssessment' | 'nextOfKin' | 'generalPractitioner' | 'mentalCapacity' | 'supportingDocument';
   label: string;
   met: boolean;
 }

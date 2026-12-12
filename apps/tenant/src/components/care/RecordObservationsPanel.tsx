@@ -5,7 +5,10 @@ import { SideSlider, toast } from '@growthplug-care/shared-ui';
 import type { ObservationType, ObservationsRecorded } from '@growthplug-care/shared-types';
 import { OBSERVATION_FIELD_SETS, OBSERVATION_TYPE_OPTIONS } from '../../constants/care';
 import type { ObservationDraft, ObservationFieldSet } from '../../interfaces/care.interface';
+import type { StagedEvidence } from '../../interfaces/evidence-capture.interface';
 import { services } from '../../lib/api';
+import { careRecordTarget, uploadStagedEvidence } from '../../lib/evidence-capture';
+import { EvidenceCapture } from '../evidence/EvidenceCapture';
 import { messageOf } from '../../lib/validation';
 
 interface RecordObservationsPanelProps {
@@ -14,7 +17,7 @@ interface RecordObservationsPanelProps {
   onSaved: (result: ObservationsRecorded) => void;
 }
 
-const EMPTY: ObservationDraft = { primary: '', secondary: '', text: '' };
+const EMPTY: ObservationDraft = { primary: '', secondary: '', text: '', note: '' };
 const keyOf = (set: ObservationFieldSet) => `${set.type}:${set.unit ?? ''}`;
 
 /** The local date and time in the form a datetime-local input uses. */
@@ -32,6 +35,7 @@ export function RecordObservationsPanel({ resident, onClose, onSaved }: RecordOb
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [savedCount, setSavedCount] = useState(0);
+  const [evidence, setEvidence] = useState<StagedEvidence[]>([]);
   const fieldSets = OBSERVATION_FIELD_SETS[type];
   const draft = (set: ObservationFieldSet) => drafts[keyOf(set)] ?? EMPTY;
   const change = (set: ObservationFieldSet, patch: Partial<ObservationDraft>) => setDrafts((current) => ({ ...current, [keyOf(set)]: { ...(current[keyOf(set)] ?? EMPTY), ...patch } }));
@@ -47,6 +51,7 @@ export function RecordObservationsPanel({ resident, onClose, onSaved }: RecordOb
             ...(set.unit ? { unit: set.unit } : {}),
             ...(set.choices || set.text ? { valueText: value.text.trim() } : { valueNumber: Number(value.primary) }),
             ...(set.secondary && value.secondary ? { valueSecondary: Number(value.secondary) } : {}),
+            ...(value.note.trim() ? { note: value.note.trim() } : {}),
           };
         }),
     [drafts, fieldSets],
@@ -59,10 +64,13 @@ export function RecordObservationsPanel({ resident, onClose, onSaved }: RecordOb
     setError('');
     try {
       const result = await services.care.observations.record({ residentId: resident.id, recordedAt: new Date(when).toISOString(), entries });
+      const failed = await uploadStagedEvidence(evidence, careRecordTarget(resident.id, `${OBSERVATION_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? 'Readings'} evidence`));
+      if (failed) toast(`${failed} file${failed === 1 ? '' : 's'} could not be added.`, 'error');
       toast(result.flaggedCount ? `Saved. ${result.flaggedCount} reading${result.flaggedCount === 1 ? '' : 's'} flagged for a clinical lead.` : 'Saved.');
       onSaved(result);
       if (another) {
         setDrafts({});
+        setEvidence([]);
         setSavedCount((count) => count + 1);
         setWhen(localNow());
       } else {
@@ -131,8 +139,13 @@ export function RecordObservationsPanel({ resident, onClose, onSaved }: RecordOb
               ) : null}
             </div>
           )}
+          <div className="field" style={{ marginTop: '.6rem' }}>
+            <label htmlFor={`${keyOf(set)}-note`}>Note <span className="muted small-text">(optional)</span></label>
+            <textarea id={`${keyOf(set)}-note`} rows={2} value={draft(set).note} maxLength={1000} onChange={(event) => change(set, { note: event.target.value })} style={{ width: '100%' }} />
+          </div>
         </fieldset>
       ))}
+      <EvidenceCapture label="Photo or file as evidence" items={evidence} onChange={setEvidence} />
     </SideSlider>
   );
 }

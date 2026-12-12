@@ -1252,6 +1252,10 @@ model Evidence {
 
   /// Where it came from: Upload, Policies, Audits, Training and so on.
   source     String?
+  /// When and where a photo was taken, so a carer's evidence can be audited.
+  capturedAt DateTime?      @map("captured_at")
+  latitude   Float?
+  longitude  Float?
   /// Set when the evidence is a record in another part of the app rather than an uploaded file.
   recordType String?        @map("record_type")
   recordId   String?        @map("record_id")
@@ -2566,6 +2570,8 @@ model CareObservation {
   valueText      String?         @map("value_text")
   isFlagged      Boolean         @default(false) @map("is_flagged")
   flagReason     String?         @map("flag_reason")
+  /// An optional note the carer adds to any reading.
+  note           String?
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
 
