@@ -170,6 +170,8 @@ export interface RoomOccupantView {
   residentId: string;
   displayName: string;
   status: ResidentStatus;
+  /** The newest photo of this person, so a room card can show a face. */
+  photoEvidenceId?: string | null;
 }
 
 export interface RoomView {

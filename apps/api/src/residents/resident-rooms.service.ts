@@ -16,6 +16,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { CreateRoomDto, ListRoomsDto, UpdateRoomDto } from './dto/room.dto';
+import { RESIDENT_PHOTO_CATEGORY } from './constants/resident.constants';
 import { displayName } from './helpers/resident.mapper';
 import { checkCanSetRoomStatus, deriveRoomStatus } from './helpers/room-status.helper';
 
@@ -197,8 +198,14 @@ export class ResidentRoomsService {
       where: { organisationId, roomId: { in: rows.map((row) => row.id) }, status: { in: HOLDING_STATUSES as never[] } },
       select: { id: true, roomId: true, status: true, firstName: true, lastName: true, preferredName: true },
     });
+    const photoRows = residents.length ? await this.prisma.evidence.findMany({
+      where: { organisationId, deletedAt: null, linkedEntityType: 'Resident', linkedEntityId: { in: residents.map((resident) => resident.id) }, category: RESIDENT_PHOTO_CATEGORY, mimeType: { startsWith: 'image/' } },
+      select: { id: true, linkedEntityId: true },
+      orderBy: { createdAt: 'asc' },
+    }) : [];
+    const photos = new Map(photoRows.map((photo) => [photo.linkedEntityId as string, photo.id]));
     return rows.map((row) => {
-      const here = residents.filter((resident) => resident.roomId === row.id).map((resident) => ({ residentId: resident.id, displayName: displayName(resident), status: resident.status as ResidentStatus }));
+      const here = residents.filter((resident) => resident.roomId === row.id).map((resident) => ({ residentId: resident.id, displayName: displayName(resident), status: resident.status as ResidentStatus, photoEvidenceId: photos.get(resident.id) ?? null }));
       return {
         id: row.id,
         careHomeId: row.careHomeId,
