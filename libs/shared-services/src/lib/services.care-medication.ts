@@ -14,6 +14,7 @@ export function createCareMedicationServices(api: ApiClient) {
     saveSchedule: (body: Payload) => api.put<MedicationScheduleView>(E.schedules, body),
     record: (body: Payload) => api.post<{ record: DoseRecordView; warnings: string[] }>(E.doses, body),
     correct: (id: string, body: Payload) => api.post<DoseRecordView>(E.correct(id), body),
+    chartPdf: (residentId: string, from: string, to: string) => api.download(`${E.chart(residentId)}.pdf?from=${from}&to=${to}`),
     chart: (residentId: string, from: string, to: string) => api.get<MedicationChart>(E.chart(residentId), { from, to }),
   };
 }

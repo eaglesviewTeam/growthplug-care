@@ -1,12 +1,14 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import type { MedicationAdministration, MedicationSchedule } from '@growthplug-care/db';
-import { hasPermission } from '@growthplug-care/shared-types';
+import { REPEATED_REFUSAL_LIMIT, hasPermission } from '@growthplug-care/shared-types';
 import type { DoseOutcome, DoseReason, DoseRecordView, DueDose, MedicationChart, MedicationDueResponse, RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { ChartQueryDto, CorrectDoseDto, DueDosesQueryDto, RecordDoseDto } from './dto/medication-administration.dto';
+import { renderMedicationChartPdf } from './helpers/medication-chart-pdf.helper';
 import { toDoseRecord } from './helpers/medication-administration.mapper';
 import { doseStatus, dueSlots, hasRepeatedRefusals, isOutsideWindow, isTooEarly, localDay, prnWarnings } from './helpers/medication-schedule.helper';
 import { CareMedicationSchedulesService } from './care-medication-schedules.service';
@@ -23,6 +25,7 @@ export class CareMedicationAdministrationService {
     private readonly access: AccessService,
     private readonly auditLog: AuditService,
     private readonly schedules: CareMedicationSchedulesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** What is due on a day, with what has been done about each dose. */
@@ -90,7 +93,21 @@ export class CareMedicationAdministrationService {
       data: { organisationId: user.organisationId as string, careHomeId: schedule.careHomeId, residentId: schedule.residentId, medicationId: schedule.medicationId, scheduleId: schedule.id, dueAt, outcome, reason: dto.reason ?? null, note: dto.note?.trim() || null, doseGiven: outcome === 'GIVEN' ? dto.doseGiven?.trim() || null : null, effect: dto.effect?.trim() || null, recordedById: user.id, recordedByName: user.name, witnessId: witness?.id ?? null, witnessName: witness?.name ?? null, isLate, isLateEntry, deviceInfo: dto.deviceInfo ?? null },
     });
     await this.auditLog.record(user, { action: `care.medication.${outcome.toLowerCase()}`, entityType: ENTITY, entityId: row.id, careHomeId: row.careHomeId, metadata: { residentId: row.residentId, medicationId: row.medicationId, dueAt: dueAt?.toISOString() ?? null, isLate, isLateEntry, witness: witness?.name ?? null } });
+    await this.alertSeniors(schedule, outcome, isLate);
     return { record: toDoseRecord(row, new Set()), warnings };
+  }
+
+  /** Refusals, doses not given and late doses go to the seniors on the home. Three refusals in a row are raised as their own notice. */
+  private async alertSeniors(schedule: MedicationSchedule, outcome: DoseOutcome, isLate: boolean): Promise<void> {
+    const kind = outcome === 'REFUSED' ? 'refused' : outcome === 'NOT_GIVEN' ? 'not given' : isLate ? 'late' : null;
+    if (!kind) return;
+    const link = `/care/medication/chart/?id=${schedule.residentId}`;
+    const seniors = await this.access.usersWithPermission(schedule.organisationId, 'medication:approve', schedule.careHomeId);
+    // Notices never name the resident; the link opens their chart.
+    await this.notifications.notify(schedule.organisationId, seniors, { type: `care.medication_${kind.replace(' ', '_')}`, title: `A dose was ${kind}`, body: '', link, careHomeId: schedule.careHomeId });
+    if (outcome !== 'REFUSED' || schedule.isAsNeeded) return;
+    const recent = await this.prisma.medicationAdministration.findMany({ where: { scheduleId: schedule.id, correctsId: null, dueAt: { not: null } }, orderBy: { dueAt: 'desc' }, take: REPEATED_REFUSAL_LIMIT, select: { outcome: true } });
+    if (hasRepeatedRefusals(recent.map((row) => row.outcome as DoseOutcome))) await this.notifications.notify(schedule.organisationId, seniors, { type: 'care.medication_repeated_refusals', title: 'A medicine has been refused several times in a row', body: '', link, careHomeId: schedule.careHomeId });
   }
 
   /** A correction is a new entry. The old one stays, marked as replaced. */
@@ -142,6 +159,20 @@ export class CareMedicationAdministrationService {
     const superseded = new Set(asNeeded.map((row) => row.correctsId).filter((value): value is string => !!value));
     await this.auditLog.record(user, { action: 'care.medication.chart_viewed', entityType: ENTITY, entityId: residentId, careHomeId: resident.careHomeId, metadata: { from: query.from, to: query.to } });
     return { residentId, residentName: `${resident.firstName} ${resident.lastName}`.trim(), from: query.from, to: query.to, timezone: zones.get(resident.careHomeId) ?? DEFAULT_TIMEZONE, doses, asNeededRecords: asNeeded.map((row) => ({ ...toDoseRecord(row, superseded), medicationName: views.get(row.scheduleId ?? '')?.medicationName ?? 'Medicine' })) };
+  }
+
+  /** The chart as a PDF. Needs the export permission, and is logged. */
+  async chartPdf(user: RequestUser, residentId: string, query: ChartQueryDto): Promise<Buffer> {
+    const resident = await this.prisma.resident.findFirst({ where: scopeToOrganisation(user.organisationId as string, { id: residentId }), select: { careHomeId: true } });
+    if (!resident) throw new NotFoundException('That resident was not found.');
+    this.access.assertHome(user, 'medication:export', resident.careHomeId);
+    const chart = await this.chart(user, residentId, query);
+    const [home, organisation] = await Promise.all([
+      this.prisma.careHome.findFirst({ where: { id: resident.careHomeId }, select: { name: true } }),
+      this.prisma.organisation.findFirst({ where: { id: user.organisationId as string }, select: { legalName: true, tradingName: true } }),
+    ]);
+    await this.auditLog.record(user, { action: 'care.medication.chart_exported', entityType: ENTITY, entityId: residentId, careHomeId: resident.careHomeId, metadata: { from: query.from, to: query.to } });
+    return renderMedicationChartPdf({ organisationName: organisation?.tradingName ?? organisation?.legalName ?? 'Organisation', homeName: home?.name ?? null, chart, printedBy: user.name, printedAt: new Date() });
   }
 
   /** Who can check a dose with the carer at a home, apart from the carer. */

@@ -5,6 +5,8 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import type { MedicationChart } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextField, formatDateTime } from '@growthplug-care/shared-ui';
 import { CHART_DAYS, DOSE_STATUS_TONES } from '../../../../../constants/medication-administration';
+import { downloadMedicationChart } from '../../../../../lib/download';
+import { usePermission } from '../../../../../lib/usePermission';
 import { isoDay } from '../../../../../lib/care-dates';
 import { services } from '../../../../../lib/api';
 import { messageOf } from '../../../../../lib/validation';
@@ -20,6 +22,7 @@ function Chart() {
   const [chart, setChart] = useState<MedicationChart | null>(null);
   const [error, setError] = useState('');
   const from = addDays(to, -(CHART_DAYS - 1));
+  const canExport = usePermission('medication:export', chart?.doses[0]?.careHomeId);
 
   useEffect(() => {
     if (!residentId) return;
@@ -41,7 +44,7 @@ function Chart() {
 
   return (
     <>
-      <PageHeader title={chart ? `Medication chart: ${chart.residentName}` : 'Medication chart'} subtitle="Each dose due, and what was done. Viewing this chart is logged." actions={<TextField label="Up to" type="date" value={to} onChange={setTo} />} />
+      <PageHeader title={chart ? `Medication chart: ${chart.residentName}` : 'Medication chart'} subtitle="Each dose due, and what was done. Viewing this chart is logged." actions={<><TextField label="Up to" type="date" value={to} onChange={setTo} />{canExport ? <button type="button" className="btn" onClick={() => downloadMedicationChart(residentId, from, to).catch((failure) => setError(messageOf(failure)))}>Download PDF</button> : null}</>} />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card flush" style={{ overflowX: 'auto' }}>
         <table className="table">

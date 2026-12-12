@@ -24,8 +24,9 @@ function build(overrides: { clockedIn?: boolean; existing?: unknown[]; schedule?
   };
   const access = { assertHome: jest.fn(), usersWithPermission: jest.fn().mockResolvedValue(overrides.witnesses ?? ['witness']) };
   const audit = { record: jest.fn() };
-  const service = new CareMedicationAdministrationService(prisma as never, access as never, audit as never, {} as never);
-  return { service, prisma, created, audit };
+  const notifications = { notify: jest.fn() };
+  const service = new CareMedicationAdministrationService(prisma as never, access as never, audit as never, {} as never, notifications as never);
+  return { service, prisma, created, audit, notifications };
 }
 
 const given = { scheduleId: 'sch', dueAt: '2026-12-13T08:00:00.000Z', outcome: 'GIVEN' };
@@ -81,6 +82,30 @@ describe('recording a dose', () => {
     await expect(service.record(user, { ...given, isLateEntry: true }, NOW)).rejects.toBeInstanceOf(ForbiddenException);
     await service.record(manager, { ...given, isLateEntry: true }, NOW);
     expect(created[0]).toMatchObject({ isLateEntry: true, recordedById: 'manager' });
+  });
+});
+
+describe('telling the seniors', () => {
+  it('raises a refusal without naming the resident', async () => {
+    const { service, notifications } = build();
+    await service.record(user, { ...given, outcome: 'REFUSED', reason: 'DOES_NOT_WANT' }, NOW);
+    expect(notifications.notify).toHaveBeenCalledWith('org', ['witness'], expect.objectContaining({ title: 'A dose was refused', body: '' }));
+  });
+  it('says nothing for a dose given on time', async () => {
+    const { service, notifications } = build();
+    await service.record(user, given, NOW);
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+  it('raises a late dose', async () => {
+    const { service, notifications } = build();
+    await service.record(user, { ...given, note: 'Late back from an appointment' }, new Date('2026-12-13T10:00:00Z'));
+    expect(notifications.notify).toHaveBeenCalledWith('org', ['witness'], expect.objectContaining({ title: 'A dose was late' }));
+  });
+  it('raises a second notice at three refusals in a row', async () => {
+    const { service, prisma, notifications } = build();
+    prisma.medicationAdministration.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ outcome: 'REFUSED' }, { outcome: 'REFUSED' }, { outcome: 'REFUSED' }]);
+    await service.record(user, { ...given, outcome: 'REFUSED', reason: 'DOES_NOT_WANT' }, NOW);
+    expect(notifications.notify).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -4095,6 +4095,17 @@ model MedicationAdministration {
   @@map("medication_administrations")
 }
 
+/// Remembers that the seniors were told about a missed dose, so they are told once.
+model MedicationMissedAlert {
+  id         String   @id @default(uuid())
+  scheduleId String   @map("schedule_id")
+  dueAt      DateTime @map("due_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([scheduleId, dueAt])
+  @@map("medication_missed_alerts")
+}
+
 enum CareActivityOutcome {
   DONE
   NOT_DONE

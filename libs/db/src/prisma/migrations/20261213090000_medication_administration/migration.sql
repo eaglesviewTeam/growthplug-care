@@ -69,3 +69,16 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER medication_administrations_append_only
 BEFORE UPDATE OR DELETE ON "medication_administrations"
 FOR EACH ROW EXECUTE FUNCTION medication_administrations_block_change();
+
+-- CreateTable
+CREATE TABLE "medication_missed_alerts" (
+    "id" TEXT NOT NULL,
+    "schedule_id" TEXT NOT NULL,
+    "due_at" TIMESTAMP(3) NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "medication_missed_alerts_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "medication_missed_alerts_schedule_id_due_at_key" ON "medication_missed_alerts"("schedule_id", "due_at");

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
@@ -60,5 +60,13 @@ export class CareMedicationAdministrationController {
   @RequirePermission('medication', 'view')
   chart(@CurrentUser() user: RequestUser, @Param('residentId') residentId: string, @Query() query: ChartQueryDto) {
     return this.administration.chart(user, residentId, query);
+  }
+
+  @Get('residents/:residentId/chart.pdf')
+  @RequirePermission('medication', 'export')
+  @Header('Content-Type', 'application/pdf')
+  @Header('Content-Disposition', 'attachment; filename="medication-chart.pdf"')
+  async chartPdf(@CurrentUser() user: RequestUser, @Param('residentId') residentId: string, @Query() query: ChartQueryDto) {
+    return new StreamableFile(await this.administration.chartPdf(user, residentId, query));
   }
 }

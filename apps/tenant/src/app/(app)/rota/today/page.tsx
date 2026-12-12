@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { CareDay, CareHandoverView, RotaShiftView } from '@growthplug-care/shared-types';
+import type { CareDay, DueDose, CareHandoverView, RotaShiftView } from '@growthplug-care/shared-types';
 import { KpiCard, PageHeader, formatDate } from '@growthplug-care/shared-ui';
 import { ShiftList } from '../../../../components/rota/ShiftList';
 import { isoDay } from '../../../../lib/care-dates';
@@ -13,6 +13,8 @@ import { usePermission } from '../../../../lib/usePermission';
 export default function MyWorkTodayPage() {
   const today = isoDay(new Date());
   const canCare = usePermission('clinical:create');
+  const canMedicate = usePermission('medication:create');
+  const [doses, setDoses] = useState<DueDose[]>([]);
   const [shifts, setShifts] = useState<RotaShiftView[]>([]);
   const [unread, setUnread] = useState<CareHandoverView[]>([]);
   const [formsDue, setFormsDue] = useState(0);
@@ -25,6 +27,9 @@ export default function MyWorkTodayPage() {
     services.careForms.staffForms.mine().then((rows) => setFormsDue(rows.filter((row) => row.state === 'DUE' || row.state === 'OVERDUE').length)).catch(() => setFormsDue(0));
     services.careDaily.myDay(today).then(setDay).catch(() => setDay(null));
   }, [today, canCare]);
+  useEffect(() => {
+    if (canMedicate) services.careMedication.due().then((result) => setDoses(result.doses.filter((dose) => dose.status === 'DUE' || dose.status === 'LATE' || dose.status === 'MISSED'))).catch(() => setDoses([]));
+  }, [canMedicate]);
 
   const activities = day?.residents.flatMap((entry) => entry.activities) ?? [];
   const left = activities.filter((activity) => activity.state === 'DUE' || activity.state === 'OVERDUE').length;
@@ -36,11 +41,13 @@ export default function MyWorkTodayPage() {
         <KpiCard label="Shifts today" value={shifts.length} />
         {canCare ? <KpiCard label="Unread handovers" value={unread.length} tone={unread.length ? 'a' : 'g'} href="/care/handover/" /> : null}
         {canCare ? <KpiCard label="Activities left" value={left} tone={overdue ? 'r' : 'g'} detail={overdue ? `${overdue} overdue` : undefined} href="/care/my-day/" /> : null}
+        {canMedicate ? <KpiCard label="Medicines due" value={doses.length} tone={doses.some((dose) => dose.status === 'MISSED') ? 'r' : doses.length ? 'a' : 'g'} detail={doses.some((dose) => dose.status !== 'DUE') ? `${doses.filter((dose) => dose.status !== 'DUE').length} late or missed` : undefined} href="/care/medication/round/" /> : null}
         {canCare ? <KpiCard label="Forms to fill in" value={formsDue} tone={formsDue ? 'a' : 'g'} href="/care/forms/staff/" /> : null}
       </div>
       <div className="card row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
         <Link href="/rota/clock/" className="btn primary">Clock in or out</Link>
         {canCare ? <Link href="/care/my-day/" className="btn">My activities</Link> : null}
+        {canMedicate ? <Link href="/care/medication/round/" className="btn">Medication round</Link> : null}
         {canCare ? <Link href="/care/handover/" className="btn">Handovers</Link> : null}
         <Link href="/rota/my-schedule/" className="btn">My schedule</Link>
       </div>

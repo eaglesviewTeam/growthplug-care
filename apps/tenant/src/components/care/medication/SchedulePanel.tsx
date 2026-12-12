@@ -13,6 +13,9 @@ export function SchedulePanel({ medicationId, medicationName, onClose, onSaved }
   const [witness, setWitness] = useState(false);
   const [minGap, setMinGap] = useState('');
   const [maxPerDay, setMaxPerDay] = useState('');
+  const [before, setBefore] = useState('60');
+  const [after, setAfter] = useState('60');
+  const [missedAfter, setMissedAfter] = useState('240');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -25,6 +28,9 @@ export function SchedulePanel({ medicationId, medicationName, onClose, onSaved }
       setWitness(current.requiresWitness);
       setMinGap(current.minGapMinutes?.toString() ?? '');
       setMaxPerDay(current.maxPerDay?.toString() ?? '');
+      setBefore(String(current.beforeMinutes));
+      setAfter(String(current.afterMinutes));
+      setMissedAfter(String(current.missedAfterMinutes));
     }).catch(() => undefined);
   }, [medicationId]);
 
@@ -32,7 +38,7 @@ export function SchedulePanel({ medicationId, medicationName, onClose, onSaved }
     setBusy(true);
     setError('');
     try {
-      await services.careMedication.saveSchedule({ medicationId, isAsNeeded: asNeeded, times: asNeeded ? [] : times.split(',').map((time) => time.trim()).filter(Boolean), requiresWitness: witness, minGapMinutes: asNeeded && minGap ? Number(minGap) : undefined, maxPerDay: asNeeded && maxPerDay ? Number(maxPerDay) : undefined });
+      await services.careMedication.saveSchedule({ medicationId, isAsNeeded: asNeeded, times: asNeeded ? [] : times.split(',').map((time) => time.trim()).filter(Boolean), requiresWitness: witness, beforeMinutes: Number(before), afterMinutes: Number(after), missedAfterMinutes: Number(missedAfter), minGapMinutes: asNeeded && minGap ? Number(minGap) : undefined, maxPerDay: asNeeded && maxPerDay ? Number(maxPerDay) : undefined });
       toast('Saved.');
       onSaved();
       onClose();
@@ -57,7 +63,13 @@ export function SchedulePanel({ medicationId, medicationName, onClose, onSaved }
           <TextField label="Times of day" value={times} onChange={setTimes} hint="24-hour times, separated by commas, like 08:00, 20:00." />
         )}
         <CheckboxField label="A second person must check each dose (for example controlled drugs)" checked={witness} onChange={setWitness} />
-        <p className="muted small-text">Doses can be given from an hour before to an hour after the time. After four hours they show as missed.</p>
+        {asNeeded ? null : (
+          <>
+            <TextField label="Can be given this many minutes early" type="number" value={before} onChange={setBefore} />
+            <TextField label="Counts as late after this many minutes" type="number" value={after} onChange={setAfter} />
+            <TextField label="Counts as missed after this many minutes" type="number" value={missedAfter} onChange={setMissedAfter} hint="The seniors are told when a dose is missed." />
+          </>
+        )}
       </div>
     </SideSlider>
   );
