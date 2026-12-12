@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated-client';
+import { seedMedicationSamples } from './medication-samples.seed';
 import { seedMedicationOversightSamples } from './medication-oversight-samples.seed';
 
 const DAY = 86_400_000;
@@ -100,6 +101,7 @@ export async function seedPeopleRestructure(prisma: PrismaClient, organisationId
     await prisma.medicationSchedule.createMany({ data: schedules });
     added = true;
   }
+  if (await seedMedicationSamples(prisma, organisationId, author)) added = true;
   if (await seedMedicationOversightSamples(prisma, organisationId, author)) added = true;
   return added;
 }
