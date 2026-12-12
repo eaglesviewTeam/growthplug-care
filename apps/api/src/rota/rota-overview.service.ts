@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import { hasPermission, type RequestUser, type RotaOverview } from '@growthplug-care/shared-types';
+import { hasPermission, type RequestUser, type RotaOverview, type RotaOverviewRole, type RotaOverviewShift } from '@growthplug-care/shared-types';
 import { RotaOverviewQueryDto } from './dto/rota-staffing.dto';
 import { lateMinutes, workedMinutes } from './helpers/attendance.helper';
 import { workedHours } from './helpers/rota-flags.helper';
@@ -8,6 +8,8 @@ import { RotaEligibilityService } from './rota-eligibility.service';
 import { RotaHomeService } from './rota-home.service';
 
 const SHIFT_CAP = 20_000;
+const SHIFT_LIST_CAP = 500;
+const NO_TITLE = 'No job title';
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /** The workforce picture for one home, or for every home the person may see, over a range of dates. */
@@ -45,7 +47,39 @@ export class RotaOverviewService {
     const records = await this.prisma.attendanceRecord.findMany({ where: { shiftId: { in: shifts.map((row) => row.id) } }, include: { breaks: true } });
     const byShift = new Map(shifts.map((row) => [row.id, row]));
     const filled = shifts.filter((row) => row.userId);
+    const [people, homes] = await Promise.all([
+      this.prisma.user.findMany({ where: { id: { in: [...new Set([...staff.map((person) => person.id), ...filled.map((row) => row.userId as string)])] } }, select: { id: true, displayName: true, jobTitle: true } }),
+      this.prisma.careHome.findMany({ where: { id: { in: homeIds } }, select: { id: true, name: true } }),
+    ]);
+    const personById = new Map(people.map((person) => [person.id, person]));
+    const homeName = new Map(homes.map((home) => [home.id, home.name]));
+    const recordByShift = new Map(records.map((record) => [record.shiftId, record]));
+    const titleOf = (userId: string) => personById.get(userId)?.jobTitle?.trim() || NO_TITLE;
+    const rosteredIds = new Set(filled.map((row) => row.userId as string));
+    const onDutyIds = new Set(records.filter((record) => record.clockInAt && !record.clockOutAt).map((record) => record.userId));
+    const roles = new Map<string, RotaOverviewRole>();
+    for (const person of staff) {
+      const role = titleOf(person.id);
+      const entry = roles.get(role) ?? { role, employees: 0, rostered: 0, onDuty: 0 };
+      entry.employees += 1;
+      if (rosteredIds.has(person.id)) entry.rostered += 1;
+      if (onDutyIds.has(person.id)) entry.onDuty += 1;
+      roles.set(role, entry);
+    }
+    const shiftList: RotaOverviewShift[] = [...shifts]
+      .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
+      .slice(0, SHIFT_LIST_CAP)
+      .map((row) => {
+        const record = recordByShift.get(row.id);
+        return {
+          id: row.id, careHomeName: homeName.get(row.careHomeId) ?? '', shiftDate: row.shiftDate.toISOString().slice(0, 10), startTime: row.startTime, endTime: row.endTime, shiftType: row.shiftType, staffRequired: row.staffRequired,
+          staffName: row.userId ? personById.get(row.userId)?.displayName ?? null : null, role: row.userId ? titleOf(row.userId) : null,
+          clockInAt: record?.clockInAt?.toISOString() ?? null, clockOutAt: record?.clockOutAt?.toISOString() ?? null,
+        };
+      });
     return {
+      byRole: [...roles.values()].sort((a, b) => b.employees - a.employees || a.role.localeCompare(b.role)),
+      shifts: shiftList,
       from: query.from,
       to: query.to,
       employees: staff.length,

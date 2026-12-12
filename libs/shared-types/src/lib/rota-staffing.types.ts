@@ -120,7 +120,34 @@ export interface CoverCandidate {
   warnings: string[];
 }
 
+/** How many people hold one job title, and how many of them are rostered or on duty. */
+export interface RotaOverviewRole {
+  role: string;
+  employees: number;
+  rostered: number;
+  onDuty: number;
+}
+
+/** One shift in the overview, with when its worker checked in and out. */
+export interface RotaOverviewShift {
+  id: string;
+  careHomeName: string;
+  shiftDate: string;
+  startTime: string;
+  endTime: string;
+  shiftType: string;
+  staffRequired: number;
+  staffName: string | null;
+  role: string | null;
+  clockInAt: string | null;
+  clockOutAt: string | null;
+}
+
 export interface RotaOverview {
+  /** People by job title, so a manager can see how many of each role are on. */
+  byRole: RotaOverviewRole[];
+  /** The shifts in the range, earliest first, up to a limit. */
+  shifts: RotaOverviewShift[];
   from: string;
   to: string;
   employees: number;

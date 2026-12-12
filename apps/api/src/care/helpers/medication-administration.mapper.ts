@@ -13,6 +13,7 @@ export function toDoseRecord(row: MedicationAdministration, supersededIds: Set<s
     effect: row.effect,
     dueAt: row.dueAt?.toISOString() ?? null,
     recordedAt: row.recordedAt.toISOString(),
+    recordedById: row.recordedById,
     recordedByName: row.recordedByName,
     witnessName: row.witnessName,
     isLate: row.isLate,

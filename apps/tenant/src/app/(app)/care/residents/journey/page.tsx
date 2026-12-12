@@ -6,10 +6,12 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { CareJourney } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { FillFormPanel } from '../../../../../components/care/journey/FillFormPanel';
+import { RecentActivityCard } from '../../../../../components/care/journey/RecentActivityCard';
 import { MedicalCards } from '../../../../../components/care/journey/MedicalCards';
 import { RESPONSE_STATUS_TONES, STEP_STATE_TONES } from '../../../../../constants/care-journey';
 import { services } from '../../../../../lib/api';
 import { messageOf } from '../../../../../lib/validation';
+import { PersonLabel } from '../../../../../components/PersonLabel';
 
 function JourneyView() {
   const id = useSearchParams().get('id') ?? '';
@@ -53,7 +55,7 @@ function JourneyView() {
                     <li key={form.key} className="row between">
                       <div style={{ flex: 1, minWidth: 180 }}>
                         <div className="cell-title">{form.name}</div>
-                        <div className="cell-sub">{form.categoryName}{form.latest ? ` · ${form.latest.submittedByName}, ${formatDate(form.latest.submittedAt)}` : ''}{form.applies ? '' : ' · not needed for this resident'}</div>
+                        <div className="cell-sub">{form.categoryName}{form.latest ? <> · <PersonLabel userId={form.latest.submittedById} name={form.latest.submittedByName} />, {formatDate(form.latest.submittedAt)}</> : ''}{form.applies ? '' : ' · not needed for this resident'}</div>
                       </div>
                       <div className="row">
                         {form.latest ? <><StatusFrom map={RESPONSE_STATUS_TONES} value={form.latest.status} /><Link className="btn small" href={`/care/responses/?id=${form.latest.id}`}>View</Link></> : null}
@@ -69,6 +71,7 @@ function JourneyView() {
         })}
       </ol>
       <MedicalCards journey={journey} onChange={setJourney} />
+      <RecentActivityCard residentId={resident.id} />
       {filling ? <FillFormPanel residentId={resident.id} residentName={resident.name} formKey={filling} onClose={() => setFilling(null)} onSaved={load} /> : null}
     </>
   );

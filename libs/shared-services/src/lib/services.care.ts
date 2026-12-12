@@ -10,6 +10,7 @@ import type {
   CareResidentRef,
   CarePlanDetail,
   CarePlanSummary,
+  CarePlanUsage,
   CareStats,
   ListQuery,
   ReadingCategoryView,
@@ -39,6 +40,7 @@ export function createCareServices(api: ApiClient) {
     residentSummary: (residentId: string) => api.get<ResidentCareSummary>(E.residentSummary(residentId)),
     plans: {
       list: (query?: ListQuery) => api.get<Paginated<CarePlanSummary>>(E.plans, query),
+      usage: (careHomeId?: string) => api.get<CarePlanUsage[]>(E.planUsage, careHomeId ? { careHomeId } : undefined),
       get: (id: string) => api.get<CarePlanDetail>(E.plan(id)),
       create: (data: Payload) => api.post<CarePlanDetail>(E.plans, data),
       update: (id: string, data: Payload) => api.patch<CarePlanDetail>(E.plan(id), data),

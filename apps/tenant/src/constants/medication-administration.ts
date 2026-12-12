@@ -20,3 +20,6 @@ export const DOSE_REASON_OPTIONS = DOSE_REASONS.map((value) => ({ value, label: 
 export const CHART_DAYS = 7;
 
 export const MEDICATION_DISCLAIMER = 'Record only what you saw happen. A record cannot be changed; a manager can add a correction.';
+
+/** Words in a medicine's route that mark it as a topical, such as a cream or a patch. */
+export const TOPICAL_ROUTE_WORDS = ['topical', 'cream', 'ointment', 'gel', 'patch', 'drops', 'skin', 'lotion', 'spray'];

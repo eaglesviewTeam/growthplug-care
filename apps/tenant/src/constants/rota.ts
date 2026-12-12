@@ -84,3 +84,23 @@ export const ROTA_OVERVIEW_TILES = [
   { key: 'overtimeHours', label: 'Approved overtime hours' },
   { key: 'pendingTimesheets', label: 'Timesheets waiting' },
 ] as const;
+
+/** What the shift overview is for, shown at the top of the page. */
+export const SHIFT_OVERVIEW_PURPOSE = 'See at a glance who is working, who is on duty now and when they checked in, and which shifts still have nobody. Choose a care home at the top to look at one home; otherwise every home you can see is included.';
+
+export const SHIFT_OVERVIEW_PERIODS = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+] as const;
+
+/** The parts of schedule setup, shown as tabs so each is one click away. */
+export const SCHEDULE_SETUP_TABS = [
+  { value: 'staffing', label: 'Minimum staffing' },
+  { value: 'templates', label: 'Shift templates' },
+  { value: 'rules', label: 'Working time and clocking' },
+  { value: 'planning', label: 'Resource planning' },
+] as const;
+
+/** How many days ahead the resource planning forecast looks. */
+export const RESOURCE_PLANNING_DAYS = 14;

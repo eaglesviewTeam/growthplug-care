@@ -67,6 +67,12 @@ export class CareController {
   }
 
   // Care plans
+  @Get('plans/usage')
+  @RequirePermission('clinical', 'view')
+  planUsage(@CurrentUser() user: RequestUser, @Query('careHomeId') careHomeId?: string) {
+    return this.plans.usage(user, careHomeId);
+  }
+
   @Get('plans')
   @RequirePermission('clinical', 'view')
   listPlans(@CurrentUser() user: RequestUser, @Query() query: ListCarePlansDto) {

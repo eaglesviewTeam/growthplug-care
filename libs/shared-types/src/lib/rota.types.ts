@@ -52,6 +52,7 @@ export interface CareHandoverView {
   attendedResidents: { id: string; name: string }[];
   note: string;
   isImportant: boolean;
+  authorId: string;
   authorName: string;
   createdAt: string;
   readByMe: boolean;

@@ -11,6 +11,7 @@ import { WorkforcePeopleService } from './workforce-people.service';
 import { WorkforceRecordsService } from './workforce-records.service';
 import { WorkforceSchedulerService } from './workforce-scheduler.service';
 import { WorkforceSyncService } from './workforce-sync.service';
+import { WorkforceWellbeingService } from './workforce-wellbeing.service';
 import { WorkforceService } from './workforce.service';
 
 @Module({
@@ -23,6 +24,7 @@ import { WorkforceService } from './workforce.service';
     WorkforceCoursesService,
     WorkforceRecordsService,
     WorkforceSyncService,
+    WorkforceWellbeingService,
     WorkforceSchedulerService,
     { provide: TRAINING_PROVIDER, useClass: NotConfiguredTrainingProvider },
   ],

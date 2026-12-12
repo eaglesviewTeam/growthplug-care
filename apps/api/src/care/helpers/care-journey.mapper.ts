@@ -3,8 +3,8 @@ import type { ResidentDiagnosis, ResidentMedication } from '@growthplug-care/db'
 
 const day = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
 
-export function toResponseRef(row: { id: string; status: string; submittedAt: Date; submittedByName: string }): CareResponseRef {
-  return { id: row.id, status: row.status as CareResponseStatus, submittedAt: row.submittedAt.toISOString(), submittedByName: row.submittedByName };
+export function toResponseRef(row: { id: string; status: string; submittedAt: Date; submittedById?: string | null; submittedByName: string }): CareResponseRef {
+  return { id: row.id, status: row.status as CareResponseStatus, submittedAt: row.submittedAt.toISOString(), submittedById: row.submittedById ?? null, submittedByName: row.submittedByName };
 }
 
 export function toDiagnosis(row: ResidentDiagnosis): DiagnosisView {

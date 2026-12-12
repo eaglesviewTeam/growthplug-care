@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { DepartmentView, WorkforceRow, WorkforceStats } from '@growthplug-care/shared-types';
 import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, usePaginatedList } from '@growthplug-care/shared-ui';
+import { PersonAvatar } from '../../../components/PersonAvatar';
 import { BulkRecordPanel } from '../../../components/workforce/BulkRecordPanel';
 import { DATED_STATE_TONES, EMPLOYMENT_STATUS_LABELS, EMPLOYMENT_STATUS_OPTIONS, WORKFORCE_STATE_OPTIONS, WORKFORCE_STATE_TONES } from '../../../constants/workforce';
 import { services } from '../../../lib/api';
@@ -68,7 +69,7 @@ export default function WorkforcePage() {
           emptyTitle="No staff to show"
           emptyHint="Staff appear here once they have been invited in Administration."
           columns={[
-            { key: 'person', header: 'Person', render: (row) => <><div className="cell-title">{row.name}</div><div className="cell-sub">{row.jobTitle ?? 'No job title'}{row.employeeId ? ` · ${row.employeeId}` : ''}</div></> },
+            { key: 'person', header: 'Person', render: (row) => <div className="person-cell"><PersonAvatar userId={row.id} name={row.name} /><div><div className="cell-title">{row.name}</div><div className="cell-sub">{row.jobTitle ?? 'No job title'}{row.employeeId ? ` · ${row.employeeId}` : ''}</div></div></div> },
             { key: 'homes', header: 'Home', render: (row) => (row.homes.length ? row.homes.map((home) => home.name).join(', ') : <span className="muted">Group level</span>) },
             { key: 'training', header: 'Training', render: (row) => <><strong>{row.trainingCompliancePercent}%</strong><div className="cell-sub">{row.requiredCount ? `${row.expired} expired · ${row.missing} not done · ${row.expiring} expiring` : 'None required'}</div></> },
             { key: 'registration', header: 'Registration', render: (row) => <StatusFrom map={DATED_STATE_TONES} value={row.registrationState} /> },

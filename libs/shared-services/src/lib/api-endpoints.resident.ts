@@ -6,6 +6,7 @@ export const RESIDENT_ENDPOINTS = {
   occupancy: '/residents/occupancy',
   rooms: '/residents/rooms',
   room: (id: string) => `/residents/rooms/${id}`,
+  roomHistory: (id: string) => `/residents/rooms/${id}/history`,
   transition: (id: string) => `/residents/${id}/transition`,
   move: (id: string) => `/residents/${id}/move`,
   contacts: (id: string) => `/residents/${id}/contacts`,

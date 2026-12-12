@@ -2,7 +2,7 @@ import { stageState } from './care-journey.helpers';
 import type { ResidentFormState } from './care-journey.types';
 
 const form = (over: Partial<ResidentFormState>): ResidentFormState => ({ key: 'a', name: 'A', categoryName: 'C', stage: 'ASSESSMENT', stages: ['ASSESSMENT'], applicability: 'EVERY_RESIDENT', applies: true, approved: null, latest: null, ...over });
-const ref = (status: 'PENDING' | 'APPROVED') => ({ id: '1', status, submittedAt: '', submittedByName: '' });
+const ref = (status: 'PENDING' | 'APPROVED') => ({ id: '1', status, submittedAt: '', submittedById: null, submittedByName: '' });
 
 describe('care journey stages', () => {
   it('ignores forms that do not apply to the resident', () => {

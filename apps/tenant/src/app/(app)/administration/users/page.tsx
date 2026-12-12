@@ -6,6 +6,7 @@ import { ACCOUNT_STATUS_TONES, DataTable, ListToolbar, Paginator, StatusFrom, fo
 import { InviteUserPanel } from '../../../../components/administration/InviteUserPanel';
 import { UserPanel } from '../../../../components/administration/UserPanel';
 import { ACCOUNT_STATUS_OPTIONS } from '../../../../constants/list-filters';
+import { PersonAvatar } from '../../../../components/PersonAvatar';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
 
@@ -28,7 +29,7 @@ export default function UsersPage() {
         onRowClick={setSelected}
         emptyTitle="No people found"
         columns={[
-          { key: 'name', header: 'Person', render: (row) => <><div className="cell-title">{row.displayName}</div><div className="cell-sub">{row.email}</div></> },
+          { key: 'name', header: 'Person', render: (row) => <div className="person-cell"><PersonAvatar userId={row.id} name={row.displayName} /><div><div className="cell-title">{row.displayName}</div><div className="cell-sub">{row.email}</div></div></div> },
           { key: 'job', header: 'Job title', render: (row) => row.jobTitle ?? '—' },
           { key: 'access', header: 'Access', render: (row) => row.assignments?.map((entry) => `${entry.roleName}${entry.careHomeName ? ` – ${entry.careHomeName}` : entry.regionName ? ` – ${entry.regionName}` : ''}`).join(', ') || '—' },
           { key: 'status', header: 'Account', render: (row) => <StatusFrom map={ACCOUNT_STATUS_TONES} value={row.accountStatus} /> },
