@@ -4095,7 +4095,6 @@ model MedicationAdministration {
   @@map("medication_administrations")
 }
 
-/// Remembers that the seniors were told about a missed dose, so they are told once.
 /// A note that a GP reviewed a resident's medicine list. Staff write it down; the GP has no login. Rows are only ever added.
 model MedicationGpReview {
   id             String   @id @default(uuid())
@@ -4113,6 +4112,7 @@ model MedicationGpReview {
   @@map("medication_gp_reviews")
 }
 
+/// Remembers that the seniors were told about a missed dose, so they are told once.
 model MedicationMissedAlert {
   id         String   @id @default(uuid())
   scheduleId String   @map("schedule_id")
