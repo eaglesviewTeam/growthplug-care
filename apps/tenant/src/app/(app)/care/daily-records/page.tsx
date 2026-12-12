@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { StaffDailyRecord } from '@growthplug-care/shared-types';
 import { DataTable, PageHeader, TextField, formatDateTime } from '@growthplug-care/shared-ui';
+import { PersonAvatar } from '../../../../components/PersonAvatar';
 import { isoDay } from '../../../../lib/care-dates';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
@@ -33,7 +34,7 @@ export default function DailyRecordsPage() {
           rowKey={(row) => row.staffId}
           emptyTitle="Nothing was recorded on this day"
           columns={[
-            { key: 'staff', header: 'Staff member', render: (row) => <div className="cell-title">{row.staffName}</div> },
+            { key: 'staff', header: 'Staff member', render: (row) => <div className="person-cell"><PersonAvatar userId={row.staffId} name={row.staffName} /><div className="cell-title">{row.staffName}</div></div> },
             { key: 'done', header: 'Activities done', render: (row) => row.activitiesDone },
             { key: 'missed', header: 'Not done or refused', render: (row) => <>{row.activitiesNotDone + row.activitiesRefused}{row.activitiesRefused ? <div className="cell-sub">{row.activitiesRefused} refused</div> : null}</> },
             { key: 'residents', header: 'Residents seen', render: (row) => row.residents },

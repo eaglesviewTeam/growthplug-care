@@ -132,3 +132,8 @@
 :root[data-theme='dark'] .main { background: var(--bg); }
 :root[data-theme='dark'] .connection-state { color: var(--green); }
 :root[data-theme='dark'] .notification-link { border-color: var(--border); background: var(--surface); }
+
+/* Staff photos in lists, headers and the account menu. */
+.person-avatar { flex: none; display: inline-grid; place-items: center; border-radius: 50%; background: var(--brand-gradient); color: #fff; font-weight: 700; vertical-align: middle; margin-right: .5rem; overflow: hidden; }
+.person-cell { display: flex; align-items: center; min-width: 0; }
+.user-button .person-avatar, .sidebar-user .person-avatar { margin-right: 0; }

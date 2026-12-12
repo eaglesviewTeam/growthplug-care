@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { StaffWellbeingRow } from '@growthplug-care/shared-types';
 import { DataTable, PageHeader, formatDate } from '@growthplug-care/shared-ui';
+import { PersonAvatar } from '../../../../components/PersonAvatar';
 import { WELLBEING_PAGE_HINT } from '../../../../constants/workforce';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
@@ -32,7 +33,7 @@ export default function AbsenceAndWellbeingPage() {
           rowKey={(row) => row.userId}
           emptyTitle="No staff to show"
           columns={[
-            { key: 'name', header: 'Staff member', render: (row) => <><div className="cell-title"><Link href={`/workforce/detail/?id=${row.userId}`}>{row.name}</Link></div><div className="cell-sub">{row.jobTitle ?? ''}</div></> },
+            { key: 'name', header: 'Staff member', render: (row) => <div className="person-cell"><PersonAvatar userId={row.userId} name={row.name} /><div><div className="cell-title"><Link href={`/workforce/detail/?id=${row.userId}`}>{row.name}</Link></div><div className="cell-sub">{row.jobTitle ?? ''}</div></div></div> },
             { key: 'episodes', header: 'Sickness absences', render: (row) => row.sicknessEpisodes },
             { key: 'days', header: 'Days absent', render: (row) => <>{row.absenceDays}{row.lastAbsenceEndedOn ? <div className="cell-sub">Last ended {formatDate(row.lastAbsenceEndedOn)}</div> : null}</> },
             { key: 'checkin', header: 'Last wellbeing check-in', render: (row) => (row.lastCheckInAt ? formatDate(row.lastCheckInAt) : <span className="muted">None yet</span>) },

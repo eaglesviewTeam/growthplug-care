@@ -144,6 +144,9 @@ export function createServices(api: ApiClient) {
       reactivate: (id: string) => api.post<UserView>(E.users.reactivate(id)),
       resendInvitation: (id: string) => api.post<void>(E.users.resendInvitation(id)),
       addAssignment: (id: string, data: Payload) => api.post<UserView>(E.users.assignments(id), data),
+      avatar: (id: string) => api.download(E.users.avatar(id)),
+      saveAvatar: (id: string, form: FormData) => api.upload<{ saved: true }>(E.users.avatar(id), form),
+      removeAvatar: (id: string) => api.delete(E.users.avatar(id)),
       removeAssignment: (id: string, assignmentId: string) => api.delete<UserView>(E.users.assignment(id, assignmentId)),
     },
     tasks: {

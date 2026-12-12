@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronDown, Home, PanelLeft } from 'lucide-react';
-import { BrandLogo, ThemeButton, initialsOf } from '@growthplug-care/shared-ui';
+import { BrandLogo, ThemeButton } from '@growthplug-care/shared-ui';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useCareHomeStore } from '../store/care-home.store';
 import { CareHomeSwitcher } from './CareHomeSwitcher';
+import { PersonAvatar } from './PersonAvatar';
 
 function useDismissOnOutsideClick(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -77,7 +78,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       </Link>
       <div className="menu" ref={userRef}>
         <button type="button" className="user-button" aria-haspopup="menu" aria-expanded={userOpen} aria-label="Your account" onClick={() => setUserOpen((value) => !value)}>
-          <span className="avatar">{initialsOf(profile?.displayName ?? '')}</span>
+          <PersonAvatar userId={profile?.id} name={profile?.displayName ?? ''} size={40} />
           <span className="user-name">{profile?.displayName}</span>
           <ChevronDown aria-hidden="true" size={16} />
         </button>
