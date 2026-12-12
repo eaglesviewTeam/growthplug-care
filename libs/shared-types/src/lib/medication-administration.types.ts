@@ -116,6 +116,7 @@ export interface MedicationChart {
   residentName: string;
   from: string;
   to: string;
+  timezone: string;
   doses: DueDose[];
   asNeededRecords: (DoseRecordView & { medicationName: string })[];
 }

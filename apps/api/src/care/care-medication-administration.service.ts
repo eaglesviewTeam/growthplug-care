@@ -141,7 +141,15 @@ export class CareMedicationAdministrationService {
     const asNeeded = asNeededIds.length ? await this.prisma.medicationAdministration.findMany({ where: { scheduleId: { in: asNeededIds }, recordedAt: { gte: new Date(`${query.from}T00:00:00Z`), lt: new Date(Date.parse(query.to) + 86_400_000) } }, orderBy: { recordedAt: 'asc' } }) : [];
     const superseded = new Set(asNeeded.map((row) => row.correctsId).filter((value): value is string => !!value));
     await this.auditLog.record(user, { action: 'care.medication.chart_viewed', entityType: ENTITY, entityId: residentId, careHomeId: resident.careHomeId, metadata: { from: query.from, to: query.to } });
-    return { residentId, residentName: `${resident.firstName} ${resident.lastName}`.trim(), from: query.from, to: query.to, doses, asNeededRecords: asNeeded.map((row) => ({ ...toDoseRecord(row, superseded), medicationName: views.get(row.scheduleId ?? '')?.medicationName ?? 'Medicine' })) };
+    return { residentId, residentName: `${resident.firstName} ${resident.lastName}`.trim(), from: query.from, to: query.to, timezone: zones.get(resident.careHomeId) ?? DEFAULT_TIMEZONE, doses, asNeededRecords: asNeeded.map((row) => ({ ...toDoseRecord(row, superseded), medicationName: views.get(row.scheduleId ?? '')?.medicationName ?? 'Medicine' })) };
+  }
+
+  /** Who can check a dose with the carer at a home, apart from the carer. */
+  async witnesses(user: RequestUser, careHomeId: string): Promise<{ id: string; name: string }[]> {
+    this.access.assertHome(user, 'medication:create', careHomeId);
+    const ids = (await this.access.usersWithPermission(user.organisationId as string, 'medication:approve', careHomeId)).filter((id) => id !== user.id);
+    const rows = await this.prisma.user.findMany({ where: { id: { in: ids }, organisationId: user.organisationId as string }, select: { id: true, displayName: true }, orderBy: { displayName: 'asc' } });
+    return rows.map((row) => ({ id: row.id, name: row.displayName }));
   }
 
   /** Residents with three refusals in a row of the same medicine. */

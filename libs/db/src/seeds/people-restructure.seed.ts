@@ -82,5 +82,19 @@ export async function seedPeopleRestructure(prisma: PrismaClient, organisationId
     await prisma.careReadingCategory.createMany({ data: DEMO_READING_CATEGORIES.map((row) => ({ ...row, organisationId })) });
     added = true;
   }
+
+  // Medicine times, worked out from how each medicine is described, so the medication round has doses to show.
+  const scheduled = new Set((await prisma.medicationSchedule.findMany({ where: { organisationId }, select: { medicationId: true } })).map((row) => row.medicationId));
+  const medicines = await prisma.residentMedication.findMany({ where: { organisationId, stoppedAt: null } });
+  const schedules = medicines.filter((medicine) => !scheduled.has(medicine.id)).map((medicine) => {
+    const text = (medicine.frequency ?? '').toLowerCase();
+    const asNeeded = text.includes('when needed');
+    const times = asNeeded ? [] : text.includes('four times') ? ['08:00', '12:00', '17:00', '21:00'] : text.includes('twice') ? ['08:00', '20:00'] : text.includes('night') ? ['21:00'] : ['08:00'];
+    return { organisationId, careHomeId: medicine.careHomeId, residentId: medicine.residentId, medicationId: medicine.id, times, isAsNeeded: asNeeded, minGapMinutes: asNeeded ? 240 : null, maxPerDay: asNeeded ? 4 : null, createdBy: { id: author, name: 'Demo data' } };
+  });
+  if (schedules.length) {
+    await prisma.medicationSchedule.createMany({ data: schedules });
+    added = true;
+  }
   return added;
 }

@@ -1,0 +1,71 @@
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import type { MedicationChart } from '@growthplug-care/shared-types';
+import { PageHeader, StatusFrom, TextField, formatDateTime } from '@growthplug-care/shared-ui';
+import { CHART_DAYS, DOSE_STATUS_TONES } from '../../../../../constants/medication-administration';
+import { isoDay } from '../../../../../lib/care-dates';
+import { services } from '../../../../../lib/api';
+import { messageOf } from '../../../../../lib/validation';
+
+function addDays(day: string, amount: number): string {
+  return new Date(Date.parse(day) + amount * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** One resident's medication chart: each medicine and time down the side, each day across. */
+function Chart() {
+  const residentId = useSearchParams().get('id') ?? '';
+  const [to, setTo] = useState(() => isoDay(new Date()));
+  const [chart, setChart] = useState<MedicationChart | null>(null);
+  const [error, setError] = useState('');
+  const from = addDays(to, -(CHART_DAYS - 1));
+
+  useEffect(() => {
+    if (!residentId) return;
+    services.careMedication.chart(residentId, from, to).then((result) => { setChart(result); setError(''); }).catch((failure) => setError(messageOf(failure)));
+  }, [residentId, from, to]);
+
+  const days = useMemo(() => Array.from({ length: CHART_DAYS }, (_, index) => addDays(from, index)), [from]);
+  const rows = useMemo(() => {
+    const byKey = new Map<string, { label: string; time: string; cells: Map<string, NonNullable<MedicationChart>['doses'][number]> }>();
+    for (const dose of chart?.doses ?? []) {
+      const time = new Date(dose.dueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: chart?.timezone });
+      const key = `${dose.scheduleId}|${time}`;
+      const row = byKey.get(key) ?? { label: dose.medicationName, time, cells: new Map() };
+      row.cells.set(new Date(dose.dueAt).toLocaleDateString('en-CA', { timeZone: chart?.timezone }), dose);
+      byKey.set(key, row);
+    }
+    return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label) || a.time.localeCompare(b.time));
+  }, [chart]);
+
+  return (
+    <>
+      <PageHeader title={chart ? `Medication chart: ${chart.residentName}` : 'Medication chart'} subtitle="Each dose due, and what was done. Viewing this chart is logged." actions={<TextField label="Up to" type="date" value={to} onChange={setTo} />} />
+      {error ? <div className="alert r" role="alert">{error}</div> : null}
+      <div className="card flush" style={{ overflowX: 'auto' }}>
+        <table className="table">
+          <thead><tr><th>Medicine</th>{days.map((day) => <th key={day}>{day.slice(5)}</th>)}</tr></thead>
+          <tbody>
+            {rows.length ? rows.map((row) => (
+              <tr key={`${row.label}${row.time}`}>
+                <td><div className="cell-title">{row.label}</div><div className="cell-sub">{row.time}</div></td>
+                {days.map((day) => { const dose = row.cells.get(day); return <td key={day}>{dose ? <StatusFrom map={DOSE_STATUS_TONES} value={dose.status} /> : <span className="muted">–</span>}</td>; })}
+              </tr>
+            )) : <tr><td colSpan={days.length + 1} className="muted">No scheduled doses in this period.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {chart?.asNeededRecords.length ? (
+        <div className="card" style={{ marginTop: '1rem' }}>
+          <h3 style={{ marginTop: 0 }}>As-needed doses</h3>
+          {chart.asNeededRecords.map((record) => <p key={record.id} className="small-text"><strong>{record.medicationName}</strong> · {formatDateTime(record.recordedAt)} · {record.recordedByName} · {record.note}{record.effect ? ` (effect: ${record.effect})` : ''}{record.isSuperseded ? ' · corrected' : ''}</p>)}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export default function MedicationChartPage() {
+  return <Suspense fallback={null}><Chart /></Suspense>;
+}

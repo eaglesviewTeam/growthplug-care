@@ -20,6 +20,12 @@ export class CareMedicationAdministrationController {
     return this.administration.due(user, query);
   }
 
+  @Get('witnesses')
+  @RequirePermission('medication', 'create')
+  witnesses(@CurrentUser() user: RequestUser, @Query('careHomeId') careHomeId: string) {
+    return this.administration.witnesses(user, careHomeId);
+  }
+
   @Get('alerts')
   @RequirePermission('medication', 'approve')
   alerts(@CurrentUser() user: RequestUser) {
