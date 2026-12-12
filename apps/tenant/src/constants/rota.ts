@@ -93,3 +93,10 @@ export const SHIFT_OVERVIEW_PERIODS = [
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
 ] as const;
+
+/** The parts of schedule setup, shown as tabs so each is one click away. */
+export const SCHEDULE_SETUP_TABS = [
+  { value: 'staffing', label: 'Minimum staffing' },
+  { value: 'templates', label: 'Shift templates' },
+  { value: 'rules', label: 'Working-time rules' },
+] as const;

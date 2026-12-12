@@ -10,3 +10,5 @@ export interface ShiftOverviewShiftsProps {
 export interface ShiftOverviewRolesProps {
   roles: RotaOverviewRole[];
 }
+
+export type ScheduleSetupTab = 'staffing' | 'templates' | 'rules';
