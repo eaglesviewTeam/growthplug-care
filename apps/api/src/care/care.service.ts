@@ -106,12 +106,12 @@ export class CareService {
   }
 
   /** One series per kind of reading; vitals are split by unit so each has its own scale. */
-  private series(rows: Array<{ type: string; unit: string | null; recordedAt: Date; valueNumber: number | null; valueSecondary: number | null; isFlagged: boolean }>): ObservationSeries[] {
+  private series(rows: Array<{ type: string; categoryName?: string | null; unit: string | null; recordedAt: Date; valueNumber: number | null; valueSecondary: number | null; isFlagged: boolean }>): ObservationSeries[] {
     const grouped = new Map<string, ObservationSeries>();
     for (const row of rows) {
       if (row.valueNumber === null) continue;
-      const key = row.type === 'VITALS' ? `VITALS:${row.unit}` : row.type;
-      const label = row.type === 'VITALS' ? VITAL_LABELS[row.unit as VitalUnit] ?? 'Vital sign' : OBSERVATION_TYPE_LABELS[row.type as ObservationType];
+      const key = row.type === 'VITALS' ? `VITALS:${row.unit}` : row.categoryName ? `CUSTOM:${row.categoryName}` : row.type;
+      const label = row.type === 'VITALS' ? VITAL_LABELS[row.unit as VitalUnit] ?? 'Vital sign' : row.categoryName ?? OBSERVATION_TYPE_LABELS[row.type as ObservationType];
       const series = grouped.get(key) ?? { key, type: row.type as ObservationType, unit: row.unit, label, points: [] };
       series.points.push({ recordedAt: row.recordedAt.toISOString(), valueNumber: row.valueNumber, valueSecondary: row.valueSecondary, isFlagged: row.isFlagged });
       grouped.set(key, series);

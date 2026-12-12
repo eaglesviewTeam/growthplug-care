@@ -1,4 +1,4 @@
-import type { CareFormAnswers, CareJourney, CareResponseDetail, ResidentFormSheet } from '@growthplug-care/shared-types';
+import type { CareFormAnswers, CareJourney, CareResponseDetail, ListQuery, MedicationRegisterRow, Paginated, ResidentFormSheet } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { CARE_JOURNEY_ENDPOINTS as E } from './api-endpoints.care-journey';
 
@@ -7,6 +7,7 @@ type Payload = Record<string, unknown>;
 /** Typed calls for a resident's care journey. */
 export function createCareJourneyServices(api: ApiClient) {
   return {
+    medicationList: (query?: ListQuery) => api.get<Paginated<MedicationRegisterRow>>(E.medicationList, query),
     get: (residentId: string) => api.get<CareJourney>(E.journey(residentId)),
     setApplies: (residentId: string, formKey: string, applies: boolean) => api.put<CareJourney>(E.form(residentId, formKey), { applies }),
     sheet: (residentId: string, formKey: string) => api.get<ResidentFormSheet>(E.form(residentId, formKey)),

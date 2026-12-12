@@ -3,23 +3,24 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { SelectField, SideSlider, TextAreaField, TextField } from '@growthplug-care/shared-ui';
-import { EMPTY_NEW_FORM, FORM_APPLICABILITY_OPTIONS, FORM_STAGE_OPTIONS } from '../../../constants/care-forms';
+import { EMPTY_NEW_FORM, FORM_APPLICABILITY_OPTIONS } from '../../../constants/care-forms';
 import type { NewFormPanelProps } from '../../../interfaces/care-form.interface';
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
+import { FormSettingsFields } from './FormSettingsFields';
 
 export function NewFormPanel({ careHomeId, categories, onClose }: NewFormPanelProps) {
   const router = useRouter();
   const [form, setForm] = useState(EMPTY_NEW_FORM);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
+  const set = (key: 'name' | 'categoryId' | 'description' | 'applicability') => (value: string) => setForm({ ...form, [key]: value });
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      const created = await services.careForms.create({ ...form, ...(careHomeId ? { careHomeId } : {}) });
+      const created = await services.careForms.create({ ...form, approverId: form.approverId || undefined, ...(careHomeId ? { careHomeId } : {}) });
       router.push(`/care/forms/detail/?id=${created.id}`);
     } catch (failure) {
       setError(messageOf(failure));
@@ -32,8 +33,8 @@ export function NewFormPanel({ careHomeId, categories, onClose }: NewFormPanelPr
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <TextField label="Name" value={form.name} onChange={set('name')} required />
       <SelectField label="Category" value={form.categoryId} onChange={set('categoryId')} options={categories.map((category) => ({ value: category.id, label: category.name }))} placeholder="Choose a category" required />
-      <SelectField label="Part of the care journey" value={form.stage} onChange={set('stage')} options={FORM_STAGE_OPTIONS} />
       <SelectField label="Who is it for?" value={form.applicability} onChange={set('applicability')} options={FORM_APPLICABILITY_OPTIONS} />
+      <FormSettingsFields value={form} onChange={(next) => setForm({ ...form, ...next })} />
       <TextAreaField label="Description (optional)" value={form.description} onChange={set('description')} rows={3} />
     </SideSlider>
   );

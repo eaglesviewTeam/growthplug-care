@@ -36,6 +36,8 @@ export interface AttendanceView {
   lateMinutes: number;
   /** Things worth a manager's look, such as a missing break. */
   concerns: string[];
+  /** Photos taken when clocking in or out. */
+  photoCount: number;
 }
 
 export interface ClockState {

@@ -5,6 +5,7 @@ import type {
   Paginated,
   QualificationView,
   RegistrationView,
+  StaffCheckRow,
   StaffReviewView,
   TrainingCourseView,
   TrainingRecordView,
@@ -25,6 +26,8 @@ export function createWorkforceServices(api: ApiClient) {
   return {
     list: (query?: ListQuery) => api.get<Paginated<WorkforceRow>>(E.list, query),
     me: () => api.get<MyTraining>(E.me),
+    checks: (query?: ListQuery) => api.get<Paginated<StaffCheckRow>>(E.checks, query),
+    saveCheck: (userId: string, checkType: string, data: Payload) => api.put<StaffCheckRow>(E.check(userId, checkType), data),
     outstanding: (query?: ListQuery) => api.get<Paginated<OutstandingRow>>(E.outstanding, query),
     summary: (query?: ListQuery) => api.get<WorkforceSummary>(E.summary, query),
     stats: () => api.get<WorkforceStats>(E.stats),

@@ -28,7 +28,7 @@ export function isDolsExpiringSoon(row: { dolsInPlace: boolean; dolsExpiry: Date
   return row.dolsExpiry.getTime() <= now.getTime() + DOLS_WARNING_DAYS * DAY_MS;
 }
 
-export function toSummary(row: ResidentSummaryRow, keyWorkerNames: Map<string, string>, now = new Date()): ResidentSummary {
+export function toSummary(row: ResidentSummaryRow, keyWorkerNames: Map<string, string>, photoIds: Map<string, string> = new Map(), now = new Date()): ResidentSummary {
   return {
     id: row.id,
     reference: row.reference,
@@ -52,5 +52,6 @@ export function toSummary(row: ResidentSummaryRow, keyWorkerNames: Map<string, s
     dolsExpiry: row.dolsExpiry?.toISOString() ?? null,
     dolsExpiringSoon: isDolsExpiringSoon(row, now),
     hasEmergencyContact: row.contacts.some((contact) => contact.isEmergencyContact),
+    photoEvidenceId: photoIds.get(row.id) ?? null,
   };
 }

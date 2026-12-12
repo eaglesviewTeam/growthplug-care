@@ -20,11 +20,13 @@ export class AttendanceViewService {
 
   async many(shifts: RotaShift[], now = new Date()): Promise<AttendanceView[]> {
     if (!shifts.length) return [];
-    const [records, views, absences] = await Promise.all([
+    const [records, views, absences, photos] = await Promise.all([
       this.prisma.attendanceRecord.findMany({ where: { shiftId: { in: shifts.map((row) => row.id) } }, include: { breaks: { orderBy: { startAt: 'asc' } } } }),
       this.views.many(shifts),
       this.prisma.staffAbsence.findMany({ where: { organisationId: shifts[0].organisationId, status: 'APPROVED', userId: { in: shifts.map((row) => row.userId).filter((id): id is string => !!id) } }, select: { userId: true, startsOn: true, endsOn: true } }),
+      this.prisma.evidence.groupBy({ by: ['linkedEntityId'], where: { organisationId: shifts[0].organisationId, linkedEntityType: 'ShiftClocking', deletedAt: null, linkedEntityId: { in: shifts.map((row) => row.id) } }, _count: { _all: true } }),
     ]);
+    const photoCounts = new Map(photos.map((row) => [row.linkedEntityId, row._count._all]));
     const byShift = new Map(records.map((row) => [row.shiftId, row]));
     const grace = new Map<string, number>();
     for (const home of new Set(shifts.map((row) => row.careHomeId))) grace.set(home, (await this.homes.settings(home)).lateGraceMinutes);
@@ -45,6 +47,7 @@ export class AttendanceViewService {
         workedMinutes: record ? workedMinutes(record) : null,
         lateMinutes: lateMinutes(shift, record?.clockInAt, minutes),
         concerns: attendanceConcerns(shift, record),
+        photoCount: photoCounts.get(shift.id) ?? 0,
       };
     });
   }

@@ -2,10 +2,15 @@
 
 import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
 import { useEffect, useState } from 'react';
-import type { ResidentCreated, ResidentDetail, UserView } from '@growthplug-care/shared-types';
+import type { EvidenceView, ResidentCreated, ResidentDetail, UserView } from '@growthplug-care/shared-types';
 import { CheckboxField, SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { EMPTY_PROFILE_FORM, FUNDING_OPTIONS, GENDER_OPTIONS, RESUSCITATION_OPTIONS } from '../../constants/residents';
+import { RESIDENT_PHOTO_CATEGORY } from '../../constants/evidence-capture';
+import type { StagedEvidence } from '../../interfaces/evidence-capture.interface';
 import type { ResidentProfileForm } from '../../interfaces/resident.interface';
+import { uploadStagedEvidence } from '../../lib/evidence-capture';
+import { EvidenceCapture } from '../evidence/EvidenceCapture';
+import { ResidentAvatar } from './ResidentAvatar';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
 import { messageOf, rules, validateFields, type FieldErrors } from '../../lib/validation';
@@ -60,6 +65,10 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
   const [people, setPeople] = useState<UserView[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<StagedEvidence[]>([]);
+  const [proof, setProof] = useState<StagedEvidence[]>([]);
+  const [documents, setDocuments] = useState<EvidenceView[]>([]);
+  const [existingProofId, setExistingProofId] = useState('');
   const canViewUsers = usePermission('user:view');
   const canOpen = usePermission('resident:view', form.careHomeId || undefined);
   const set = (key: keyof ResidentProfileForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -68,6 +77,12 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
   useEffect(() => {
     if (canViewUsers) services.users.list(OPTIONS_QUERY).then((result) => setPeople(result.data.filter((person) => person.accountStatus !== 'DEACTIVATED'))).catch(() => undefined);
   }, [canViewUsers]);
+
+  useEffect(() => {
+    if (resident) services.evidence.list({ linkedEntityType: 'Resident', linkedEntityId: resident.id, limit: 50 }).then((result) => setDocuments(result.data.filter((item) => item.category !== RESIDENT_PHOTO_CATEGORY))).catch(() => undefined);
+  }, [resident]);
+
+  const needsProof = form.resuscitationStatus === 'DNACPR_IN_PLACE' || form.dolsInPlace;
 
   function payload(): Record<string, unknown> {
     const text = (value: string) => value.trim();
@@ -99,6 +114,13 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
     return body;
   }
 
+  async function sendEvidence(residentId: string, careHomeId: string): Promise<number> {
+    const base = { linkedEntityType: 'Resident', linkedEntityId: residentId, careHomeId };
+    const failedPhoto = await uploadStagedEvidence(photo, { ...base, category: RESIDENT_PHOTO_CATEGORY, title: 'Photo' });
+    const failedProof = await uploadStagedEvidence(proof, { ...base, category: form.dolsInPlace ? 'DoLS authorisation' : 'DNACPR', title: form.dolsInPlace ? 'DoLS authorisation' : 'DNACPR' });
+    return failedPhoto + failedProof;
+  }
+
   async function save() {
     const found = validateFields({ careHomeId: form.careHomeId, firstName: form.firstName, lastName: form.lastName }, {
       careHomeId: editing ? [] : [rules.required('The care home')],
@@ -107,17 +129,20 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
     });
     if (form.nhsNumber.trim() && form.nhsNumber.replace(/[\s-]/g, '').length !== 10) found['nhsNumber'] = 'An NHS number has ten digits.';
     if (form.dolsInPlace && !form.dolsExpiry) found['dolsExpiry'] = 'Enter the date the authorisation ends.';
+    if (needsProof && !proof.length && !existingProofId) found['proof'] = 'Add the DNACPR or authorisation document: upload a new one or choose one already on file.';
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
       if (resident) {
         const saved = await services.residents.update(resident.id, payload());
-        toast('Profile saved.');
+        const failed = await sendEvidence(resident.id, resident.careHomeId);
+        toast(failed ? `Profile saved, but ${failed} file${failed === 1 ? '' : 's'} could not be added.` : 'Profile saved.');
         onSaved?.(saved);
       } else {
         const created = await services.residents.create({ ...payload(), careHomeId: form.careHomeId });
-        toast(`Enquiry ${created.reference} recorded.`);
+        const failed = await sendEvidence(created.id, form.careHomeId);
+        toast(failed ? `Enquiry ${created.reference} recorded, but ${failed} file${failed === 1 ? '' : 's'} could not be added.` : `Enquiry ${created.reference} recorded.`);
         onCreated?.(created, canOpen);
       }
       onClose();
@@ -137,6 +162,10 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
     >
       <p className="muted small-text" style={{ marginTop: 0 }}>This is personal and health information. Only add what the home needs, and only people with access can read it.</p>
       {!editing ? <SelectField label="Care home" value={form.careHomeId} onChange={set('careHomeId')} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose a home" error={errors['careHomeId']} required /> : null}
+      <div className="row" style={{ gap: '1rem', alignItems: 'center', marginBottom: '.75rem' }}>
+        {resident ? <ResidentAvatar name={resident.displayName} photoEvidenceId={resident.photoEvidenceId} /> : null}
+        <EvidenceCapture label="Passport-style photo" items={photo} onChange={setPhoto} photoOnly single />
+      </div>
       <div className="form-grid">
         <TextField label="First name" value={form.firstName} onChange={set('firstName')} error={errors['firstName']} required autoComplete="off" />
         <TextField label="Last name" value={form.lastName} onChange={set('lastName')} error={errors['lastName']} required autoComplete="off" />
@@ -171,6 +200,14 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
         <TextField label="Religion" value={form.religion} onChange={set('religion')} />
         <TextField label="Cultural needs" value={form.culturalNeeds} onChange={set('culturalNeeds')} />
       </div>
+      {needsProof ? (
+        <div className="card" style={{ background: 'var(--surface)' }}>
+          <strong>Evidence is needed for {form.resuscitationStatus === 'DNACPR_IN_PLACE' ? 'the DNACPR' : 'the authorisation'}{form.resuscitationStatus === 'DNACPR_IN_PLACE' && form.dolsInPlace ? ' and the authorisation' : ''}</strong>
+          {documents.length ? <SelectField label="Use a document already on file" value={existingProofId} onChange={setExistingProofId} options={documents.map((item) => ({ value: item.id, label: item.title }))} placeholder="None chosen" /> : null}
+          <EvidenceCapture label="Or add a new document" items={proof} onChange={setProof} />
+          {errors['proof'] ? <div className="field-error" role="alert">{errors['proof']}</div> : null}
+        </div>
+      ) : null}
       <h4>Capacity and safeguards</h4>
       <CheckboxField label="Lacks capacity to make some decisions" checked={form.lackOfCapacity} onChange={setFlag('lackOfCapacity')} />
       <CheckboxField label="A deprivation of liberty authorisation (DoLS) is in place" checked={form.dolsInPlace} onChange={setFlag('dolsInPlace')} />

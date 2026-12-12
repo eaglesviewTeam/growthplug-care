@@ -4,6 +4,8 @@ export const CARE_ENDPOINTS = {
   oversightItems: '/care/oversight/items',
   stats: '/care/stats',
   assessmentTypes: '/care/assessment-types',
+  assessmentWording: '/care/assessment-wording',
+  assessmentWordingFor: (type: string) => `/care/assessment-wording/${type}`,
   residents: '/care/residents',
   residentSummary: (residentId: string) => `/care/residents/${residentId}/summary`,
   plans: '/care/plans',
@@ -17,4 +19,6 @@ export const CARE_ENDPOINTS = {
   assessments: '/care/assessments',
   assessment: (id: string) => `/care/assessments/${id}`,
   observations: '/care/observations',
+  readingCategories: '/care/reading-categories',
+  readingCategory: (id: string) => `/care/reading-categories/${id}`,
 } as const;

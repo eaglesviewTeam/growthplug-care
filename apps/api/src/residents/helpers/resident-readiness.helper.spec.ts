@@ -15,20 +15,17 @@ describe('admission readiness', () => {
     expect(missingReadiness(readiness)).toBe('next of kin added, gp recorded');
   });
 
-  it('blocks admission when something is missing and the user cannot override', () => {
+  it('blocks admission whenever something is missing, with no way round it', () => {
     const readiness = buildReadiness({ ...complete, hasPreAdmissionAssessment: false });
-    expect(checkReadinessOverride(readiness, { canOverride: false })).toMatch(/Before admission/);
-    expect(checkReadinessOverride(readiness, { canOverride: false, overrideReason: 'Urgent placement from hospital' })).toMatch(/Before admission/);
+    expect(checkReadinessOverride(readiness)).toMatch(/Before admission/);
   });
 
-  it('needs a real reason to override', () => {
-    const readiness = buildReadiness({ ...complete, hasPreAdmissionAssessment: false });
-    expect(checkReadinessOverride(readiness, { canOverride: true })).toMatch(/reason/);
-    expect(checkReadinessOverride(readiness, { canOverride: true, overrideReason: 'short' })).toMatch(/reason/);
-    expect(checkReadinessOverride(readiness, { canOverride: true, overrideReason: 'Urgent placement from hospital' })).toBeNull();
+  it('needs the DNACPR or authorisation document when one is in place', () => {
+    expect(buildReadiness({ ...complete, needsSupportingDocument: true, hasSupportingDocument: false }).ready).toBe(false);
+    expect(buildReadiness({ ...complete, needsSupportingDocument: true, hasSupportingDocument: true }).ready).toBe(true);
   });
 
-  it('needs no override when ready', () => {
-    expect(checkReadinessOverride(buildReadiness(complete), { canOverride: false })).toBeNull();
+  it('needs nothing more when ready', () => {
+    expect(checkReadinessOverride(buildReadiness(complete))).toBeNull();
   });
 });

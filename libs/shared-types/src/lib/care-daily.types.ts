@@ -35,6 +35,7 @@ export interface CareDay {
 
 export interface CareDailyLogView {
   id: string;
+  residentId: string;
   residentName: string;
   activityTitle: string;
   careDate: string;

@@ -3,11 +3,12 @@
 import { MultiSelectField, RadioGroupField, SelectField, TextAreaField, TextField } from '@growthplug-care/shared-ui';
 import { visibleQuestions, type CareFormAnswer, type CareQuestion } from '@growthplug-care/shared-types';
 import type { FormFieldsProps } from '../../../interfaces/care-journey.interface';
+import { EvidenceCapture } from '../../evidence/EvidenceCapture';
 
 const choices = (values: string[]) => values.map((value) => ({ value, label: value }));
 
 /** Draws the questions that apply, section by section, from a form's definition. */
-export function FormFields({ definition, answers, onChange }: FormFieldsProps) {
+export function FormFields({ definition, answers, onChange, evidence = {}, onEvidenceChange }: FormFieldsProps) {
   const visible = new Set(visibleQuestions(definition, answers).map((question) => question.id));
   const set = (id: string, value: CareFormAnswer | undefined) => {
     const next = { ...answers };
@@ -21,6 +22,13 @@ export function FormFields({ definition, answers, onChange }: FormFieldsProps) {
     const text = value === undefined ? '' : String(value);
     const shared = { label: question.label, hint: question.help, required: question.required };
     switch (question.type) {
+      case 'EVIDENCE':
+        return (
+          <div>
+            <EvidenceCapture label={`${question.label}${question.required ? ' *' : ''}`} items={evidence[question.id] ?? []} onChange={(items) => { onEvidenceChange?.(question.id, items); set(question.id, items.length ? items.map((item) => item.file.name).join(', ') : undefined); }} />
+            {question.help ? <p className="muted small-text">{question.help}</p> : null}
+          </div>
+        );
       case 'LONG_TEXT':
         return <TextAreaField {...shared} value={text} onChange={(next) => set(question.id, next)} rows={4} />;
       case 'NUMBER':

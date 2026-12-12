@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CareHandoverView } from '@growthplug-care/shared-types';
 import { ListToolbar, PageHeader, Paginator, formatDateTime, toast, usePaginatedList } from '@growthplug-care/shared-ui';
@@ -37,6 +38,12 @@ export default function HandoverPage() {
           <article key={note.id} className="card">
             <div className="row between"><strong>{note.residentName ?? 'Whole home'}</strong><div className="row">{note.isImportant ? <span className="badge r">Important</span> : null}{!note.readByMe ? <span className="badge b">New</span> : null}</div></div>
             <p style={{ whiteSpace: 'pre-wrap' }}>{note.note}</p>
+            {note.attendedResidents.length ? (
+              <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap', marginBottom: '.5rem' }}>
+                <span className="muted small-text">Cared for:</span>
+                {note.attendedResidents.map((resident) => <Link key={resident.id} className="btn small" href={`/care/residents/journey/?id=${resident.id}`}>{resident.name}</Link>)}
+              </div>
+            ) : null}
             <div className="cell-sub">{note.authorName} · {formatDateTime(note.createdAt)}{note.readBy.length ? ` · read by ${note.readBy.join(', ')}` : ''}</div>
             {!note.readByMe ? <button type="button" className="btn small" onClick={() => read(note.id)}>I have read this</button> : null}
           </article>

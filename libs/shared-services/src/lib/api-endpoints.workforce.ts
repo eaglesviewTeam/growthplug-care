@@ -2,6 +2,8 @@
 export const WORKFORCE_ENDPOINTS = {
   list: '/workforce',
   me: '/workforce/me',
+  checks: '/workforce/checks',
+  check: (userId: string, checkType: string) => `/workforce/checks/${userId}/${checkType}`,
   outstanding: '/workforce/outstanding',
   summary: '/workforce/summary',
   stats: '/workforce/stats',

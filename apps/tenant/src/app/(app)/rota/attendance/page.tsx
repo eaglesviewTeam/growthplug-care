@@ -60,6 +60,7 @@ export default function AttendancePage() {
               { key: 'status', header: 'Status', render: (row) => <><StatusFrom map={ATTENDANCE_STATUS_TONES} value={row.status} />{row.concerns.length ? <div className="cell-sub">{row.concerns.join(' ')}</div> : null}</> },
               { key: 'in', header: 'In and out', render: (row) => <><div>{clockTime(row.clockInAt)} – {clockTime(row.clockOutAt)}</div><div className="cell-sub">{[row.clockInMethod ? CLOCKING_METHOD_LABELS[row.clockInMethod] : '', row.locationVerified === false ? 'Away from the home' : ''].filter(Boolean).join(' · ')}</div></> },
               { key: 'worked', header: 'Worked', render: (row) => hoursText(row.workedMinutes) },
+              { key: 'evidence', header: 'Evidence', render: (row) => (row.photoCount ? <span className="badge g">{row.photoCount} photo{row.photoCount === 1 ? '' : 's'}</span> : <span className="muted">None</span>) },
               { key: 'actions', header: '', render: actions },
             ]}
           />

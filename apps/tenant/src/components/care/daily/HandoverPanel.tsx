@@ -16,16 +16,19 @@ export function HandoverPanel({ careHomeId, onClose, onSaved }: HandoverPanelPro
   const [note, setNote] = useState('');
   const [important, setImportant] = useState(false);
   const [residents, setResidents] = useState<SelectOption[]>([]);
+  const [attended, setAttended] = useState<string[]>([]);
+  const toggleAttended = (id: string) => setAttended((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
   const [error, setError] = useState('');
 
   useEffect(() => {
     setResidentId('');
+    setAttended([]);
     if (home) services.care.residents({ ...OPTIONS_QUERY, careHomeId: home }).then((result) => setResidents(result.data.map((row) => ({ value: row.id, label: row.name })))).catch(() => setResidents([]));
   }, [home]);
 
   async function save() {
     try {
-      await services.rota.writeHandover({ careHomeId: home, note, isImportant: important, ...(residentId ? { residentId } : {}) });
+      await services.rota.writeHandover({ careHomeId: home, note, isImportant: important, ...(attended.length ? { attendedResidentIds: attended } : {}), ...(residentId ? { residentId } : {}) });
       toast('Added to the handover.');
       onSaved();
       onClose();
@@ -39,6 +42,17 @@ export function HandoverPanel({ careHomeId, onClose, onSaved }: HandoverPanelPro
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <SelectField label="Care home" value={home} onChange={setHome} options={homes.map((item) => ({ value: item.id, label: item.name }))} placeholder="Choose a home" required />
       <SelectField label="About" value={residentId} onChange={setResidentId} options={[{ value: '', label: 'The whole home' }, ...residents]} />
+      {residents.length ? (
+        <fieldset style={{ border: 0, padding: 0, margin: '0 0 1rem' }}>
+          <legend style={{ fontWeight: 600 }}>Residents you cared for this shift</legend>
+          <p className="muted small-text" style={{ margin: '.2rem 0 .5rem' }}>The next shift can open each one to see their last activities. {attended.length ? `${attended.length} chosen.` : ''}</p>
+          <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
+            {residents.map((resident) => (
+              <button key={resident.value} type="button" className={`btn small${attended.includes(resident.value) ? ' primary' : ''}`} aria-pressed={attended.includes(resident.value)} onClick={() => toggleAttended(resident.value)}>{resident.label}</button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <TextAreaField label="What does the next shift need to know?" value={note} onChange={setNote} rows={6} required />
       <NoteAssist text={note} residentId={residentId || undefined} onAccept={setNote} />
       <CheckboxField label="Mark as important" checked={important} onChange={setImportant} />

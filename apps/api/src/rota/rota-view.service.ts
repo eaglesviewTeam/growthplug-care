@@ -28,7 +28,7 @@ export class RotaViewService {
     return rows.map((row) => ({
       id: row.id, careHomeId: row.careHomeId, careHomeName: homes.get(row.careHomeId) ?? '', departmentId: row.departmentId, departmentName: row.departmentId ? units.get(row.departmentId) ?? null : null,
       userId: row.userId, userName: row.userId ? users.get(row.userId) ?? 'Unknown' : null, shiftDate: row.shiftDate.toISOString().slice(0, 10), startTime: row.startTime, endTime: row.endTime,
-      startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString(), breakMinutes: row.breakMinutes, shiftType: row.shiftType as RotaShiftType, status: row.status, requiredSkills: row.requiredSkills, residentIds: row.residentIds, notes: row.notes,
+      startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString(), breakMinutes: row.breakMinutes, shiftType: row.shiftType as RotaShiftType, status: row.status, requiredSkills: row.requiredSkills, residentIds: row.residentIds, staffRequired: row.staffRequired, notes: row.notes,
     }));
   }
 

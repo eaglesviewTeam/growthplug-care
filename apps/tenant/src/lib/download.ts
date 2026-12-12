@@ -21,6 +21,11 @@ function saveBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** A resident's medication chart as a PDF. Needs the export permission; the server logs it. */
+export async function downloadMedicationChart(residentId: string, from: string, to: string): Promise<void> {
+  saveBlob(await services.careMedication.chartPdf(residentId, from, to), `medication-chart-${from}-to-${to}.pdf`);
+}
+
 /** The CQC report PDF for the homes the person can see, or one home. */
 export async function downloadCqcReport(careHomeId?: string): Promise<void> {
   saveBlob(await services.cqc.report({ careHomeId }), 'cqc-report.pdf');

@@ -41,10 +41,11 @@ export class CareHandoverService {
       this.prisma.careHandover.findMany({ where, include: { reads: true }, orderBy: [{ createdAt: 'desc' }], skip: query.skip, take: query.limit }),
       this.prisma.careHandover.count({ where }),
     ]);
-    const people = await this.prisma.resident.findMany({ where: { id: { in: rows.map((row) => row.residentId).filter((id): id is string => !!id) } }, select: { id: true, firstName: true, lastName: true } });
+    const people = await this.prisma.resident.findMany({ where: { id: { in: rows.flatMap((row) => [...(row.residentId ? [row.residentId] : []), ...row.attendedResidentIds]) } }, select: { id: true, firstName: true, lastName: true } });
     const names = new Map(people.map((row) => [row.id, residentName(row)]));
     const data = rows.map((row) => ({
       id: row.id, careHomeId: row.careHomeId, residentId: row.residentId, residentName: row.residentId ? names.get(row.residentId) ?? 'Unknown' : null,
+      attendedResidents: row.attendedResidentIds.filter((residentId) => names.has(residentId) && (!restricted.includes(row.careHomeId) || assigned.includes(residentId))).map((residentId) => ({ id: residentId, name: names.get(residentId) as string })),
       note: row.note, isImportant: row.isImportant, authorName: row.authorName, createdAt: row.createdAt.toISOString(),
       readByMe: row.authorId === user.id || row.reads.some((read) => read.userId === user.id), readBy: row.reads.map((read) => read.userName),
     }));
@@ -59,9 +60,14 @@ export class CareHandoverService {
       const resident = await this.residents.require(user, dto.residentId, 'clinical:create', CARED_FOR_RESIDENT_STATUSES);
       if (resident.careHomeId !== home.id) throw new BadRequestException('That resident lives in another home.');
     }
+    const attendedResidentIds = [...new Set(dto.attendedResidentIds ?? [])];
+    if (attendedResidentIds.length) {
+      const found = await this.prisma.resident.count({ where: { id: { in: attendedResidentIds }, careHomeId: home.id, organisationId: user.organisationId as string } });
+      if (found !== attendedResidentIds.length) throw new BadRequestException('One of those residents does not live in this home.');
+    }
     const now = new Date();
     const shift = await this.prisma.rotaShift.findFirst({ where: { userId: user.id, careHomeId: home.id, status: 'PUBLISHED', startAt: { lte: now }, endAt: { gte: new Date(now.getTime() - 3_600_000) } }, orderBy: { startAt: 'desc' } });
-    const row = await this.prisma.careHandover.create({ data: { organisationId: user.organisationId as string, careHomeId: home.id, residentId: dto.residentId ?? null, shiftId: shift?.id ?? null, note: dto.note.trim(), isImportant: dto.isImportant ?? false, authorId: user.id, authorName: user.name } });
+    const row = await this.prisma.careHandover.create({ data: { organisationId: user.organisationId as string, careHomeId: home.id, residentId: dto.residentId ?? null, shiftId: shift?.id ?? null, note: dto.note.trim(), attendedResidentIds, isImportant: dto.isImportant ?? false, authorId: user.id, authorName: user.name } });
     if (dto.residentId) await this.residents.log(user, dto.residentId, CARE_ACCESS_ACTIONS.handoverWritten);
     await this.auditLog.record(user, { action: 'care.handover.written', entityType: 'CareHandover', entityId: row.id, careHomeId: home.id });
     return { id: row.id };

@@ -7,6 +7,9 @@ import { CorrectionPanel } from '../../../../components/rota/CorrectionPanel';
 import { ATTENDANCE_STATUS_TONES } from '../../../../constants/rota';
 import { services } from '../../../../lib/api';
 import { clockTime, clockingDetails, hoursText } from '../../../../lib/clocking';
+import { EvidenceCapture } from '../../../../components/evidence/EvidenceCapture';
+import type { StagedEvidence } from '../../../../interfaces/evidence-capture.interface';
+import { uploadStagedEvidence } from '../../../../lib/evidence-capture';
 import { messageOf } from '../../../../lib/validation';
 
 export default function ClockPage() {
@@ -14,16 +17,22 @@ export default function ClockPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [correcting, setCorrecting] = useState(false);
+  const [photo, setPhoto] = useState<StagedEvidence[]>([]);
 
   const load = useCallback(() => {
     services.attendance.me().then(setState).catch((failure) => setError(messageOf(failure)));
   }, []);
   useEffect(load, [load]);
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function run(action: () => Promise<unknown>, done: string, photoTitle?: string) {
     setBusy(true);
     try {
       await action();
+      if (photoTitle && photo.length && current) {
+        const failed = await uploadStagedEvidence(photo, { linkedEntityType: 'ShiftClocking', linkedEntityId: current.shift.id, category: photoTitle, title: `${photoTitle} ${current.shift.shiftDate}` });
+        if (failed) toast('Your photo could not be saved, but you are clocked.', 'error');
+        setPhoto([]);
+      }
       toast(done);
       load();
     } catch (failure) {
@@ -48,12 +57,13 @@ export default function ClockPage() {
           <p className="muted">{[ROTA_SHIFT_TYPE_LABELS[current.shift.shiftType], current.shift.careHomeName, current.shift.departmentName].filter(Boolean).join(' · ')}</p>
           {current.shift.notes ? <p style={{ whiteSpace: 'pre-wrap' }}>{current.shift.notes}</p> : null}
           <p>In {clockTime(current.clockInAt)} · Out {clockTime(current.clockOutAt)} · Breaks {hoursText(current.breakMinutes)} · Worked {hoursText(current.workedMinutes)}</p>
+          {!current.clockOutAt ? <EvidenceCapture label={current.clockInAt ? 'Photo when you clock out' : 'Photo when you clock in'} items={photo} onChange={setPhoto} photoOnly single /> : null}
           <div className="row">
-            {!current.clockInAt ? <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => services.attendance.clockIn(id, await clockingDetails(!!state?.checksLocation)), 'Clocked in.')}>Clock in</button> : null}
+            {!current.clockInAt ? <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => services.attendance.clockIn(id, await clockingDetails(!!state?.checksLocation)), 'Clocked in.', 'Clock in photo')}>Clock in</button> : null}
             {current.clockInAt && !current.clockOutAt ? (
               <>
                 <button type="button" className="btn" disabled={busy} onClick={() => run(() => (onBreak ? services.attendance.endBreak(id) : services.attendance.startBreak(id)), onBreak ? 'Break ended.' : 'Break started.')}>{onBreak ? 'End break' : 'Start break'}</button>
-                <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => services.attendance.clockOut(id, await clockingDetails(!!state?.checksLocation)), 'Clocked out.')}>Clock out</button>
+                <button type="button" className="btn primary" disabled={busy} onClick={() => run(async () => services.attendance.clockOut(id, await clockingDetails(!!state?.checksLocation)), 'Clocked out.', 'Clock out photo')}>Clock out</button>
               </>
             ) : null}
             <button type="button" className="btn" onClick={() => setCorrecting(true)}>Something is wrong</button>

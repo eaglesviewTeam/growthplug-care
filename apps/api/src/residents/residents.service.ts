@@ -39,6 +39,7 @@ import { formatNhsNumber, isValidNhsNumber, maskNhsNumber, normaliseNhsNumber } 
 import { buildReadiness } from './helpers/resident-readiness.helper';
 import { nextStatuses, transitionPermission } from './helpers/resident-workflow.helper';
 import { SUMMARY_INCLUDE, toSummary } from './helpers/resident.mapper';
+import { RESIDENT_PHOTO_CATEGORY } from './constants/resident.constants';
 import { ResidentHistoryService } from './resident-history.service';
 import { ResidentRoomsService } from './resident-rooms.service';
 import { ResidentSecretService } from './resident-secret.service';
@@ -86,7 +87,19 @@ export class ResidentsService {
       this.prisma.resident.count({ where }),
     ]);
     const names = await this.userNames(rows.map((row) => row.keyWorkerId));
-    return Pagination.of(rows.map((row) => toSummary(row, names)), total, query) as unknown as Paginated<ResidentSummary>;
+    const photos = await this.photoIds(user, rows.map((row) => row.id));
+    return Pagination.of(rows.map((row) => toSummary(row, names, photos)), total, query) as unknown as Paginated<ResidentSummary>;
+  }
+
+  /** The newest photo filed against each resident, so lists and profiles can show a face rather than initials. */
+  private async photoIds(user: RequestUser, residentIds: string[]): Promise<Map<string, string>> {
+    if (!residentIds.length) return new Map();
+    const rows = await this.prisma.evidence.findMany({
+      where: { organisationId: user.organisationId as string, deletedAt: null, linkedEntityType: 'Resident', linkedEntityId: { in: residentIds }, category: RESIDENT_PHOTO_CATEGORY, mimeType: { startsWith: 'image/' } },
+      select: { id: true, linkedEntityId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return new Map(rows.map((row) => [row.linkedEntityId as string, row.id]));
   }
 
   /** Opening a record is itself recorded. */
@@ -102,18 +115,20 @@ export class ResidentsService {
       include: { ...SUMMARY_INCLUDE, contacts: { orderBy: [{ isNextOfKin: 'desc' }, { name: 'asc' }] } },
     });
     if (!row) throw new NotFoundException('Resident not found.');
-    const [names, allocations, preAdmission, capacity] = await Promise.all([
+    const [names, allocations, preAdmission, capacity, photos, documents] = await Promise.all([
       this.userNames([row.keyWorkerId]),
       this.prisma.residentRoomAllocation.findMany({ where: { residentId: id }, orderBy: { fromDate: 'desc' }, take: ALLOCATION_HISTORY_LIMIT }),
       this.prisma.residentAssessment.count({ where: { residentId: id, type: 'PRE_ADMISSION' as never } }),
       this.prisma.residentAssessment.count({ where: { residentId: id, type: 'MENTAL_CAPACITY' as never } }),
+      this.photoIds(user, [id]),
+      this.prisma.evidence.count({ where: { organisationId: user.organisationId as string, deletedAt: null, linkedEntityType: 'Resident', linkedEntityId: id, NOT: { category: RESIDENT_PHOTO_CATEGORY } } }),
     ]);
     const roomNames = await this.roomNames(allocations.map((allocation) => allocation.roomId));
     const canEdit = hasPermission(user.access, 'resident:edit', row.careHomeId);
     const digits = this.secrets.decrypt(row.nhsNumberEncrypted);
     const status = row.status as ResidentStatus;
     return {
-      ...toSummary(row, names),
+      ...toSummary(row, names, photos),
       gender: row.gender,
       nhsNumber: canEdit && digits ? formatNhsNumber(digits) : null,
       nhsNumberMasked: maskNhsNumber(digits),
@@ -158,6 +173,8 @@ export class ResidentsService {
         hasNextOfKin: row.contacts.some((contact) => contact.isNextOfKin),
         gpName: row.gpName,
         hasMentalCapacityAssessment: capacity > 0,
+        needsSupportingDocument: row.dolsInPlace || row.resuscitationStatus === 'DNACPR_IN_PLACE',
+        hasSupportingDocument: documents > 0,
       }),
       allowedTransitions: nextStatuses(status).filter((next) => hasPermission(user.access, transitionPermission(status, next), row.careHomeId)),
       permissions: {

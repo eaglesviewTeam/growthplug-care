@@ -27,6 +27,8 @@ export interface RotaShiftView {
   status: RotaShiftStatus;
   requiredSkills: string[];
   residentIds: string[];
+  /** How many people the shift needs. */
+  staffRequired: number;
   notes: string | null;
 }
 
@@ -46,6 +48,8 @@ export interface CareHandoverView {
   careHomeId: string;
   residentId: string | null;
   residentName: string | null;
+  /** The residents the author cared for on the shift. */
+  attendedResidents: { id: string; name: string }[];
   note: string;
   isImportant: boolean;
   authorName: string;

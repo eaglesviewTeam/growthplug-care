@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import {
   answerProblems,
@@ -88,20 +88,21 @@ export class CareJourneyService {
     const definition = form.publishedDefinition as unknown as CareFormDefinition;
     const problems = answerProblems(definition, answers);
     if (problems.length) throw new BadRequestException(problems.join(' '));
-    const approves = hasPermission(user.access, 'clinical:approve', resident.careHomeId);
+    const approves = !form.approvalRequired || hasPermission(user.access, 'clinical:approve', resident.careHomeId);
+    const approverIds = approves ? [] : await this.approversFor(form, user.id);
     const now = new Date();
     const row = await this.prisma.$transaction(async (transaction) => {
       await transaction.careFormResponse.updateMany({ where: { residentId, formKey, status: { in: approves ? ['PENDING', 'APPROVED'] : ['PENDING'] } }, data: { status: 'SUPERSEDED' } });
       return transaction.careFormResponse.create({
         data: {
           organisationId: resident.organisationId, careHomeId: resident.careHomeId, residentId, formId: form.id, formKey, formName: form.name, formVersion: form.version,
-          definition: definition as never, answers: cleanAnswers(definition, answers) as never, submittedById: user.id, submittedByName: user.name,
+          definition: definition as never, answers: cleanAnswers(definition, answers) as never, approverIds, submittedById: user.id, submittedByName: user.name,
           ...(approves ? { status: 'APPROVED' as const, decidedById: user.id, decidedByName: user.name, decidedAt: now } : {}),
         },
       });
     });
     if (!approves) {
-      const leads = await this.residents.clinicalLeads(resident.organisationId, resident.careHomeId, user.id);
+      const leads = approverIds.length ? approverIds : await this.residents.clinicalLeads(resident.organisationId, resident.careHomeId, user.id);
       await this.notifications.notify(resident.organisationId, leads, { type: 'care.form_approval', title: 'A completed care form is waiting for approval', body: resident.reference, link: this.link(row.id) });
     }
     await this.record(user, 'care.form.submitted', row);
@@ -117,6 +118,7 @@ export class CareJourneyService {
   async decide(user: RequestUser, id: string, dto: DecideCareResponseDto): Promise<CareResponseDetail> {
     const { row, resident } = await this.requireResponse(user, id, 'clinical:approve');
     if (row.status !== 'PENDING') throw new ConflictException('This has already been decided.');
+    if (row.approverIds.length && !row.approverIds.includes(user.id) && !hasPermission(user.access, 'clinical:configure', row.careHomeId)) throw new ForbiddenException('This form is set to be approved by someone else.');
     if (row.submittedById === user.id) throw new ConflictException('A different person must approve your own answers.');
     if (dto.decision === 'REJECT' && (dto.note?.trim().length ?? 0) < 3) throw new BadRequestException('Say why it is being sent back.');
     const updated = await this.prisma.$transaction(async (transaction) => {
@@ -142,7 +144,7 @@ export class CareJourneyService {
         const mine = responses.filter((row) => row.formKey === form.key);
         const approved = mine.find((row) => row.status === 'APPROVED');
         return {
-          key: form.key, name: form.name, categoryName: form.category.name, stage: form.stage as CareFormStage, applicability: form.applicability as CareFormApplicability,
+          key: form.key, name: form.name, categoryName: form.category.name, stage: form.stage as CareFormStage, stages: (form.stages?.length ? form.stages : [form.stage]) as CareFormStage[], applicability: form.applicability as CareFormApplicability,
           applies: applies.get(form.key) ?? form.applicability === 'EVERY_RESIDENT',
           approved: approved ? toResponseRef(approved) : null,
           latest: mine[0] ? toResponseRef(mine[0]) : null,
@@ -155,6 +157,16 @@ export class CareJourneyService {
     const form = (await this.forms.effective(organisationId, careHomeId)).find((row) => row.key === formKey);
     if (!form || form.status !== 'PUBLISHED') throw new NotFoundException('That form is not in use in this care home.');
     return form;
+  }
+
+  /** Who may approve a completed form: the person named on the form, the submitter's supervisor, or (empty) any clinical lead. */
+  private async approversFor(form: { approverType: string; approverId: string | null }, submitterId: string): Promise<string[]> {
+    if (form.approverType === 'PERSON' && form.approverId) return [form.approverId];
+    if (form.approverType === 'SUPERVISOR') {
+      const submitter = await this.prisma.user.findUnique({ where: { id: submitterId }, select: { reportingManagerId: true } });
+      return submitter?.reportingManagerId ? [submitter.reportingManagerId] : [];
+    }
+    return [];
   }
 
   private async requireResponse(user: RequestUser, id: string, key: 'clinical:view' | 'clinical:approve') {

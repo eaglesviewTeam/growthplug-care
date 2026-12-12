@@ -5,6 +5,9 @@ export interface ReadinessFacts {
   hasNextOfKin: boolean;
   gpName: string | null;
   hasMentalCapacityAssessment: boolean;
+  /** A DNACPR or deprivation of liberty authorisation is in place, so a supporting document is needed. */
+  needsSupportingDocument?: boolean;
+  hasSupportingDocument?: boolean;
 }
 
 /** The checks to pass before admission. Each item says in plain words what is missing. */
@@ -15,6 +18,7 @@ export function buildReadiness(facts: ReadinessFacts): ResidentReadiness {
     { key: 'generalPractitioner', label: 'GP recorded', met: !!facts.gpName?.trim() },
     { key: 'mentalCapacity', label: 'Mental capacity assessment recorded', met: facts.hasMentalCapacityAssessment },
   ];
+  if (facts.needsSupportingDocument) items.push({ key: 'supportingDocument', label: 'DNACPR or authorisation document uploaded', met: !!facts.hasSupportingDocument });
   return { items, ready: items.every((item) => item.met) };
 }
 
@@ -23,14 +27,7 @@ export function missingReadiness(readiness: ResidentReadiness): string {
   return readiness.items.filter((item) => !item.met).map((item) => item.label.toLowerCase()).join(', ');
 }
 
-export const OVERRIDE_REASON_MIN_LENGTH = 10;
-
-/** Whether admitting despite missing checks is allowed: the person must hold the close permission and say why. */
-export function checkReadinessOverride(readiness: ResidentReadiness, options: { canOverride: boolean; overrideReason?: string | null }): string | null {
-  if (readiness.ready) return null;
-  const missing = missingReadiness(readiness);
-  if (!options.canOverride) return `Before admission, add: ${missing}.`;
-  const reason = options.overrideReason?.trim() ?? '';
-  if (reason.length < OVERRIDE_REASON_MIN_LENGTH) return `Missing: ${missing}. To admit anyway, give a reason of at least ${OVERRIDE_REASON_MIN_LENGTH} characters.`;
-  return null;
+/** Admission is blocked until every check is met. There is no override: a place is only taken up once the pre-admission work is done. */
+export function checkReadinessOverride(readiness: ResidentReadiness): string | null {
+  return readiness.ready ? null : `Before admission, add: ${missingReadiness(readiness)}.`;
 }
