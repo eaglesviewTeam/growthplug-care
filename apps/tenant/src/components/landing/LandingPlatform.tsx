@@ -8,14 +8,26 @@ const CAPABILITIES = [
   { photo: LANDING_PHOTOS.oversight, title: 'Group oversight', text: 'Bring homes, teams, roles and activity into one view for day-to-day oversight.' },
 ];
 
+const STRIP_ITEMS = ['Compliance', 'Audits', 'Actions', 'Home oversight'];
+/** Each half of the marquee repeats the words enough times to be wider than a large screen. */
+const STRIP_REPEATS = [0, 1, 2];
+
 /** What the product does, who it is for, and a sample of the group overview. */
 export function LandingPlatform() {
   return (
     <>
       <section className={styles.strip} aria-label="Connected platform areas">
         <div className={`${styles.shell} ${styles.stripRow}`}>
-          <span>One connected view of</span>
-          {['Compliance', 'Audits', 'Actions', 'Home oversight'].map((label) => <b key={label}><Check aria-hidden="true" />{label}</b>)}
+          <span className={styles.stripLabel}>One connected view of</span>
+          <div className={styles.marquee}>
+            <div className={styles.marqueeTrack}>
+              {[false, true].map((copy) => (
+                <div className={styles.marqueeGroup} key={String(copy)} aria-hidden={copy || undefined}>
+                  {STRIP_REPEATS.flatMap((_, round) => STRIP_ITEMS.map((label) => <b key={`${round}-${label}`}><Check aria-hidden="true" />{label}</b>))}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
