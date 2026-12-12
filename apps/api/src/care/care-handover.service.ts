@@ -46,7 +46,7 @@ export class CareHandoverService {
     const data = rows.map((row) => ({
       id: row.id, careHomeId: row.careHomeId, residentId: row.residentId, residentName: row.residentId ? names.get(row.residentId) ?? 'Unknown' : null,
       attendedResidents: row.attendedResidentIds.filter((residentId) => names.has(residentId) && (!restricted.includes(row.careHomeId) || assigned.includes(residentId))).map((residentId) => ({ id: residentId, name: names.get(residentId) as string })),
-      note: row.note, isImportant: row.isImportant, authorName: row.authorName, createdAt: row.createdAt.toISOString(),
+      note: row.note, isImportant: row.isImportant, authorId: row.authorId, authorName: row.authorName, createdAt: row.createdAt.toISOString(),
       readByMe: row.authorId === user.id || row.reads.some((read) => read.userId === user.id), readBy: row.reads.map((read) => read.userName),
     }));
     return Pagination.of(data, total, query) as unknown as Paginated<CareHandoverView>;

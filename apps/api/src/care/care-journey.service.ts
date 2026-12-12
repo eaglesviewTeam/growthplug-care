@@ -134,7 +134,7 @@ export class CareJourneyService {
     const [forms, overrides, responses] = await Promise.all([
       this.forms.effective(resident.organisationId, resident.careHomeId),
       this.prisma.residentCareForm.findMany({ where: { residentId: resident.id } }),
-      this.prisma.careFormResponse.findMany({ where: { residentId: resident.id, status: { not: 'SUPERSEDED' } }, orderBy: { submittedAt: 'desc' }, select: { id: true, formKey: true, status: true, submittedAt: true, submittedByName: true } }),
+      this.prisma.careFormResponse.findMany({ where: { residentId: resident.id, status: { not: 'SUPERSEDED' } }, orderBy: { submittedAt: 'desc' }, select: { id: true, formKey: true, status: true, submittedAt: true, submittedById: true, submittedByName: true } }),
     ]);
     const applies = new Map(overrides.map((row) => [row.formKey, row.applies]));
     return forms

@@ -9,6 +9,7 @@ import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 import { useCareHomeStore } from '../../../../store/care-home.store';
+import { PersonLabel } from '../../../../components/PersonLabel';
 
 export default function HandoverPage() {
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
@@ -44,7 +45,7 @@ export default function HandoverPage() {
                 {note.attendedResidents.map((resident) => <Link key={resident.id} className="btn small" href={`/care/residents/journey/?id=${resident.id}`}>{resident.name}</Link>)}
               </div>
             ) : null}
-            <div className="cell-sub">{note.authorName} · {formatDateTime(note.createdAt)}{note.readBy.length ? ` · read by ${note.readBy.join(', ')}` : ''}</div>
+            <div className="cell-sub"><PersonLabel userId={note.authorId} name={note.authorName} /> · {formatDateTime(note.createdAt)}{note.readBy.length ? ` · read by ${note.readBy.join(', ')}` : ''}</div>
             {!note.readByMe ? <button type="button" className="btn small" onClick={() => read(note.id)}>I have read this</button> : null}
           </article>
         ))}

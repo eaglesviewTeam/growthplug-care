@@ -33,6 +33,7 @@ export interface CareNoteView {
   residentName: string;
   category: CareNoteCategory;
   body: string;
+  recordedById: string;
   recordedByName: string;
   recordedAt: string;
 }

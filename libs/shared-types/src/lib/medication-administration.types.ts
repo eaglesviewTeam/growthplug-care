@@ -74,6 +74,7 @@ export interface DoseRecordView {
   effect: string | null;
   dueAt: string | null;
   recordedAt: string;
+  recordedById: string;
   recordedByName: string;
   witnessName: string | null;
   isLate: boolean;
