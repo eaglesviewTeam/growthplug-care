@@ -28,16 +28,23 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Medication', icon: Pill, href: '/care/medication/round', alsoActiveFor: ['/care/medication', '/care/medication/chart'], gate: '/care',
+    ...CARE, label: 'Medication', icon: Pill, href: '/care/medication/round', alsoActiveFor: ['/care/medication', '/care/medication/chart', '/care/medication/charts', '/care/medication/prn', '/care/medication/stock', '/care/medication/reviews'], gate: '/care',
     children: [
-      { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
+      { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'] },
+      { label: 'Medication charts', href: '/care/medication/charts', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
+      { label: 'As needed and topicals', href: '/care/medication/prn', anyOf: ['medication:view'] },
+      { label: 'Stock and controlled drugs', href: '/care/medication/stock', anyOf: ['medication:view'] },
+      { label: 'Reviews and errors', href: '/care/medication/reviews', anyOf: ['medication:view'] },
       { label: 'Medicines list', href: '/care/medication', exact: true, anyOf: ['clinical:view'] },
     ],
   },
   {
-    ...CARE, label: 'Health and wellbeing', icon: Stethoscope, href: '/care/health', alsoActiveFor: ['/care/health/categories'], gate: '/care',
+    ...CARE, label: 'Health and wellbeing', icon: Stethoscope, href: '/care/health', alsoActiveFor: ['/care/health/categories', '/care/health/appointments', '/care/health/notes', '/care/health/contacts'], gate: '/care',
     children: [
       { label: 'Observations', href: '/care/health', exact: true, anyOf: ['clinical:view'] },
+      { label: 'Appointments', href: '/care/health/appointments', anyOf: ['clinical:view'] },
+      { label: 'Care notes', href: '/care/health/notes', anyOf: ['clinical:view'] },
+      { label: 'Family and contacts', href: '/care/health/contacts', anyOf: ['resident:view'] },
       { label: 'Reading kinds', href: '/care/health/categories', anyOf: ['clinical:configure'] },
     ],
   },
