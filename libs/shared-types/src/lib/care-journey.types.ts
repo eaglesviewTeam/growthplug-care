@@ -41,6 +41,8 @@ export interface ResidentFormState {
   name: string;
   categoryName: string;
   stage: CareFormStage;
+  /** Every stage of the journey the form belongs to. */
+  stages: CareFormStage[];
   applicability: CareFormApplicability;
   applies: boolean;
   approved: CareResponseRef | null;
@@ -100,4 +102,12 @@ export interface CareResponseDetail extends CareResponseRef {
   decidedAt: string | null;
   decisionNote: string | null;
   canDecide: boolean;
+}
+
+/** A medicine on the home's list, with who it is for. This lists what is prescribed; it does not record doses given. */
+export interface MedicationRegisterRow extends MedicationView {
+  residentId: string;
+  residentName: string;
+  careHomeId: string;
+  careHomeName: string | null;
 }

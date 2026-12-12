@@ -19,7 +19,7 @@ export default function RotaOverviewPage() {
   useEffect(() => {
     setData(null);
     setError('');
-    if (careHomeId) services.rotaStaffing.overview({ careHomeId, from, to }).then(setData).catch((failure) => setError(messageOf(failure)));
+    services.rotaStaffing.overview({ ...(careHomeId ? { careHomeId } : {}), from, to }).then(setData).catch((failure) => setError(messageOf(failure)));
   }, [careHomeId, from, to]);
 
   return (
@@ -30,7 +30,7 @@ export default function RotaOverviewPage() {
         <button type="button" className="btn" onClick={() => setAnchor(stepRange('week', anchor, -1))}>Earlier</button>
         <button type="button" className="btn" onClick={() => setAnchor(stepRange('week', anchor, 1))}>Later</button>
       </div>
-      {!careHomeId ? <div className="card empty" style={{ marginTop: '1rem' }}><strong>Choose a care home to see its figures</strong></div> : null}
+      {!careHomeId ? <p className="muted small-text" style={{ margin: '.5rem 0 0' }}>Showing every care home you can see. Choose one at the top to look at it alone.</p> : null}
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {data ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginTop: '1rem' }}>

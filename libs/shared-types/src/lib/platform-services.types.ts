@@ -50,6 +50,10 @@ export interface EvidenceView {
   verificationStatus: VerificationStatus;
   verifiedByName: string | null;
   verifiedAt: string | null;
+  /** When and where a photo was taken on the device. */
+  capturedAt: string | null;
+  latitude: number | null;
+  longitude: number | null;
   createdAt: string;
 }
 

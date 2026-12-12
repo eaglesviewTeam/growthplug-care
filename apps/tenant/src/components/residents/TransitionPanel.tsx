@@ -37,7 +37,6 @@ export function TransitionPanel({ resident, target, onClose, onDone }: Transitio
   const [error, setError] = useState('');
   const set = (key: keyof TransitionForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
   const blocked = isAdmit && !resident.readiness.ready && !resident.permissions.canClose;
-  const needsOverride = isAdmit && !resident.readiness.ready && resident.permissions.canClose;
 
   useEffect(() => {
     if (!asksForRoom) return;
@@ -49,7 +48,6 @@ export function TransitionPanel({ resident, target, onClose, onDone }: Transitio
     if (copy.reasonRequired && form.reason.trim().length < 3) return setError(`${copy.reasonLabel ?? 'A reason'} is required.`);
     if (copy.dateLabel && !isReturn && !form.date) return setError(`${copy.dateLabel} is required.`);
     if (isAdmit && !form.roomId) return setError('Choose a room.');
-    if (needsOverride && form.overrideReason.trim().length < 10) return setError('Give a reason of at least 10 characters to admit before the checks are complete.');
     setBusy(true);
     try {
       const saved = await services.residents.transition(resident.id, {
@@ -57,7 +55,6 @@ export function TransitionPanel({ resident, target, onClose, onDone }: Transitio
         reason: form.reason.trim() || undefined,
         date: form.date && !isReturn ? new Date(`${form.date}T12:00:00Z`).toISOString() : undefined,
         roomId: form.roomId || undefined,
-        overrideReason: needsOverride ? form.overrideReason.trim() : undefined,
       });
       toast('Saved.');
       onDone(saved);
@@ -82,8 +79,7 @@ export function TransitionPanel({ resident, target, onClose, onDone }: Transitio
         <>
           <h4>Before admission</h4>
           <ReadinessChecklist readiness={resident.readiness} />
-          {blocked ? <div className="alert a" role="status" style={{ marginTop: '1rem' }}>These checks must be done first. A manager who can close records can admit with a reason.</div> : null}
-          {needsOverride ? <TextAreaField label="Why admit before the checks are done?" value={form.overrideReason} onChange={set('overrideReason')} rows={3} hint="This is recorded and the other managers are told." required /> : null}
+          {blocked ? <div className="alert a" role="status" style={{ marginTop: '1rem' }}>Every check must be done before someone can be admitted.</div> : null}
         </>
       ) : null}
       {asksForRoom ? <SelectField label={isAdmit ? 'Room' : 'Hold a room (optional)'} value={form.roomId} onChange={set('roomId')} options={roomOptions(rooms)} placeholder={isAdmit ? 'Choose a room' : 'No room yet'} required={isAdmit} /> : null}

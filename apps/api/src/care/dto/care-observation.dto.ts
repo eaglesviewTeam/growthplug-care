@@ -12,6 +12,9 @@ export class ObservationEntryDto {
   @IsNumber() @IsOptional() valueNumber?: number;
   @IsNumber() @IsOptional() valueSecondary?: number;
   @IsString() @IsOptional() @MaxLength(500) valueText?: string;
+  @IsString() @IsOptional() @MaxLength(1000) note?: string;
+  /** One of the home's own kinds of reading. The type is then OTHER. */
+  @IsUUID() @IsOptional() categoryId?: string;
   /** Observations are never edited. To correct one, record a new entry that names the old one here. */
   @IsUUID() @IsOptional() correctsObservationId?: string;
 }

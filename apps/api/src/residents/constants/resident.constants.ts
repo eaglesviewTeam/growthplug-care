@@ -56,3 +56,6 @@ export const ACCESS_ACTIONS = [
   'ACTIVITY_VIEWED',
 ] as const;
 export type ResidentAccessAction = (typeof ACCESS_ACTIONS)[number];
+
+/** The evidence category that marks a file as the resident's photo. */
+export const RESIDENT_PHOTO_CATEGORY = 'Photo';

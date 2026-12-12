@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CareDailyLogView } from '@growthplug-care/shared-types';
 import { DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, formatDateTime, usePaginatedList } from '@growthplug-care/shared-ui';
@@ -25,7 +26,7 @@ export default function DailyLogPage() {
           rowKey={(row) => row.id}
           emptyTitle="Nothing recorded yet"
           columns={[
-            { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title">{row.residentName}</div><div className="cell-sub">{row.activityTitle}</div></> },
+            { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title"><Link href={`/care/residents/journey/?id=${row.residentId}`}>{row.residentName}</Link></div><div className="cell-sub">{row.activityTitle}</div></> },
             { key: 'outcome', header: 'Outcome', render: (row) => <><StatusFrom map={ACTIVITY_STATE_TONES} value={row.outcome} />{row.note ? <div className="cell-sub">{row.note}</div> : null}</> },
             { key: 'date', header: 'Care date', render: (row) => formatDate(row.careDate) },
             { key: 'who', header: 'Recorded', render: (row) => <>{row.recordedByName}<div className="cell-sub">{formatDateTime(row.recordedAt)}</div></> },

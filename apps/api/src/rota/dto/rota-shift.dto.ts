@@ -14,6 +14,7 @@ export class ShiftDetailsDto {
   @IsIn(types) shiftType: RotaShiftType;
   @IsArray() @IsOptional() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(80, { each: true }) requiredSkills?: string[];
   @IsArray() @IsOptional() @ArrayMaxSize(60) @ArrayUnique() @IsUUID(undefined, { each: true }) residentIds?: string[];
+  @IsInt() @Min(1) @Max(50) @IsOptional() staffRequired?: number;
   @IsString() @IsOptional() @MaxLength(2000) notes?: string;
 }
 

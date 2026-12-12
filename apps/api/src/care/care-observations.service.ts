@@ -12,6 +12,7 @@ import { CareScopeService } from './care-scope.service';
 import { CARED_FOR_RESIDENT_STATUSES, CARE_ACCESS_ACTIONS, FLAG_NOTIFICATION_REPEAT_MINUTES, WEIGHT_LOSS_FLAG } from './constants/care.constants';
 import { ListObservationsDto, RecordObservationsDto } from './dto/care-observation.dto';
 import { toObservationView } from './helpers/care.mapper';
+import { flagCustomReading, validateCustomReading } from './helpers/reading-category.helper';
 import { flagObservation, recordedAtProblem, unitFor, validateObservationEntry, type ObservationEntryInput } from './helpers/observation.helper';
 
 const DAY = 86_400_000;
@@ -56,16 +57,19 @@ export class CareObservationsService {
     const timeProblem = recordedAtProblem(recordedAt, now);
     if (timeProblem) throw new BadRequestException(timeProblem);
 
-    const entries: Array<ObservationEntryInput & { correctsObservationId?: string }> = dto.entries.map((entry) => ({
-      type: entry.type as ObservationType,
-      unit: unitFor({ type: entry.type as ObservationType, unit: entry.unit }),
+    const categories = await this.categoriesFor(user.organisationId, resident.careHomeId, dto.entries.map((entry) => entry.categoryId));
+    const entries: Array<ObservationEntryInput & { correctsObservationId?: string; categoryId?: string }> = dto.entries.map((entry) => ({
+      type: (entry.categoryId ? 'OTHER' : entry.type) as ObservationType,
+      categoryId: entry.categoryId,
+      unit: entry.categoryId ? categories.get(entry.categoryId)?.unit ?? null : unitFor({ type: entry.type as ObservationType, unit: entry.unit }),
       valueNumber: entry.valueNumber ?? null,
       valueSecondary: entry.valueSecondary ?? null,
       valueText: entry.valueText?.trim() || null,
       correctsObservationId: entry.correctsObservationId,
     }));
     entries.forEach((entry, index) => {
-      const problem = validateObservationEntry(entry);
+      const category = entry.categoryId ? categories.get(entry.categoryId) : undefined;
+      const problem = category ? validateCustomReading(category, entry) : validateObservationEntry(entry);
       if (problem) throw new BadRequestException(entries.length > 1 ? `Entry ${index + 1}: ${problem}` : problem);
     });
     const correctionIds = [...new Set(entries.map((entry) => entry.correctsObservationId).filter((id): id is string => !!id))];
@@ -77,7 +81,8 @@ export class CareObservationsService {
     const context = await this.contextFor(resident.id, user.organisationId, entries, recordedAt);
     const created = await this.prisma.$transaction(
       entries.map((entry) => {
-        const flag = flagObservation(entry, { recordedAt, fluidTotalToday: context.fluidTotalToday, weightHistory: context.weightHistory });
+        const category = entry.categoryId ? categories.get(entry.categoryId) : undefined;
+        const flag = category ? flagCustomReading(category, entry.valueNumber) : flagObservation(entry, { recordedAt, fluidTotalToday: context.fluidTotalToday, weightHistory: context.weightHistory });
         const note = entry.correctsObservationId ? `Correction of entry ${entry.correctsObservationId}.${entry.valueText ? ` ${entry.valueText}` : ''}` : entry.valueText;
         return this.prisma.careObservation.create({
           data: {
@@ -92,6 +97,9 @@ export class CareObservationsService {
             valueNumber: entry.valueNumber,
             valueSecondary: entry.valueSecondary,
             valueText: note ?? null,
+            note: entry.note?.trim() || null,
+            categoryId: category?.id ?? null,
+            categoryName: category?.name ?? null,
             isFlagged: flag.isFlagged,
             flagReason: flag.flagReason,
           },
@@ -106,6 +114,15 @@ export class CareObservationsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  /** The home's own kinds of reading named by the entries. Each must be in use and apply to this home. */
+  private async categoriesFor(organisationId: string, careHomeId: string, ids: Array<string | undefined>) {
+    const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+    if (!wanted.length) return new Map<string, { id: string; name: string; unit: string | null; isNumeric: boolean; normalMin: number | null; normalMax: number | null }>();
+    const rows = await this.prisma.careReadingCategory.findMany({ where: { id: { in: wanted }, organisationId, deletedAt: null, isActive: true, OR: [{ careHomeId: null }, { careHomeId }] } });
+    if (rows.length !== wanted.length) throw new BadRequestException('That kind of reading is not in use in this care home.');
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   /** What the flagging rules need from earlier records: the day's fluid so far and recent weights. */
   private async contextFor(residentId: string, organisationId: string, entries: ObservationEntryInput[], recordedAt: Date) {
     const fluidInBatch = entries.filter((entry) => entry.type === 'FLUID_INTAKE').reduce((sum, entry) => sum + (entry.valueNumber ?? 0), 0);

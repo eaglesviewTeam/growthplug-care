@@ -1,3 +1,4 @@
+import { ASSESSMENT_DEFINITIONS } from '@growthplug-care/shared-types';
 import { ApiClient } from './support/api-client';
 import { PEOPLE, closeDatabase, database, ensureSecondOrganisation, homeId, isoDate, personWithPermissions, signIn } from './support/fixtures';
 import { createTestApp, type TestApp } from './support/test-app';
@@ -23,6 +24,16 @@ describe('residents and care: admission, rooms, data protection, plans, observat
   let residentId: string;
   let secondResidentId: string;
   let reference: string;
+
+  /** Admission is blocked until every check is done, so this does them: next of kin, GP and the two assessments. */
+  async function completeAdmissionChecks(id: string): Promise<void> {
+    await oakfield.post(`/residents/${id}/contacts`, { name: 'Next Ofkin', relationship: 'Daughter', phone: '07000000000', isNextOfKin: true, isEmergencyContact: true });
+    await oakfield.patch(`/residents/${id}`, { gpName: 'Dr Shah' });
+    for (const type of ['PRE_ADMISSION', 'MENTAL_CAPACITY'] as const) {
+      const answers = Object.fromEntries(ASSESSMENT_DEFINITIONS[type].questions.map((question) => [question.id, 0]));
+      await oakfield.post('/care/assessments', { residentId: id, type, answers });
+    }
+  }
 
   beforeAll(async () => {
     testApp = await createTestApp();
@@ -81,15 +92,16 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       expect((await oakfield.post(`/residents/${residentId}/transition`, { status: 'OFFERED' })).status).toBe(200);
     });
 
-    it('needs a room and a date to admit, and checks readiness unless a manager overrides with a reason', async () => {
+    it('needs a room and a date to admit, and cannot be admitted until every check is done', async () => {
       expect((await oakfield.post(`/residents/${residentId}/transition`, { status: 'ADMITTED', date: isoDate(0) })).status).toBe(400);
-      const notReady = await oakfield.post(`/residents/${residentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0), overrideReason: 'short' });
+      const notReady = await oakfield.post(`/residents/${residentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0), overrideReason: 'Emergency placement; no checks yet.' });
       expect(notReady.status).toBe(400);
-      expect(JSON.stringify(notReady.body)).toMatch(/pre-admission|mental capacity|reason/i);
+      expect(JSON.stringify(notReady.body)).toMatch(/Before admission/i);
     });
 
-    it('admits with an override, puts the person in the room, and shows the room as occupied', async () => {
-      const admitted = await oakfield.post(`/residents/${residentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0), overrideReason: 'Emergency placement; assessments to follow within a week.' });
+    it('admits once the checks are done, puts the person in the room, and shows the room as occupied', async () => {
+      await completeAdmissionChecks(residentId);
+      const admitted = await oakfield.post(`/residents/${residentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0) });
       expect(admitted.status).toBe(200);
       expect(admitted.body.status).toBe('ADMITTED');
       const rooms = await oakfield.get('/residents/rooms', { careHomeId: oak, limit: 100 });
@@ -104,11 +116,12 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       secondResidentId = second.body.id;
       await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'ASSESSMENT' });
       await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'OFFERED' });
-      const clash = await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0), overrideReason: 'Emergency placement for testing.' });
+      await completeAdmissionChecks(secondResidentId);
+      const clash = await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0) });
       expect([400, 409]).toContain(clash.status);
       const moved = await oakfield.post(`/residents/${residentId}/move`, { roomId: roomTwo, reason: 'Moved nearer the lounge.' });
       expect(moved.status).toBe(200);
-      const placed = await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0), overrideReason: 'Emergency placement for testing.' });
+      const placed = await oakfield.post(`/residents/${secondResidentId}/transition`, { status: 'ADMITTED', roomId: roomOne, date: isoDate(0) });
       expect(placed.status).toBe(200);
       expect((await oakfield.post(`/residents/${residentId}/move`, { roomId: roomOne, reason: 'Trying to move into a full room.' })).status).toBeGreaterThanOrEqual(400);
     });

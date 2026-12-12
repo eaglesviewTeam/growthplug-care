@@ -37,6 +37,13 @@ export class StaffingRequirementDto {
   @IsString() @IsOptional() @MaxLength(1000) rationale?: string;
 }
 
+/** The overview covers one home, or every home the person can see when none is chosen. */
+export class RotaOverviewQueryDto {
+  @IsUUID() @IsOptional() careHomeId?: string;
+  @Matches(DATE_ONLY) from: string;
+  @Matches(DATE_ONLY) to: string;
+}
+
 export class RotaHomeRangeDto {
   @IsUUID() careHomeId: string;
   @Matches(DATE_ONLY) from: string;

@@ -9,6 +9,7 @@ import {
   type CareFormCategoryView,
   type CareFormDefinition,
   type CareFormDetail,
+  type CareFormHistory,
   type CareFormSummary,
   type Paginated,
   type PermissionKey,
@@ -70,12 +71,13 @@ export class CareFormsService {
     const home = this.viewableHome(user, query.careHomeId);
     const search = query.search?.trim().toLowerCase();
     const rows = (await this.effective(user.organisationId as string, home))
-      .filter((row) => (!query.categoryId || row.categoryId === query.categoryId) && (!query.stage || row.stage === query.stage))
+      .filter((row) => (!query.categoryId || row.categoryId === query.categoryId) && (!query.stage || (row.stages?.length ? row.stages : [row.stage]).includes(query.stage)))
       .filter((row) => (!query.status || row.status === query.status) && (!search || row.name.toLowerCase().includes(search)))
       .sort((a, b) => a.category.sortOrder - b.category.sortOrder || a.category.name.localeCompare(b.category.name) || a.name.localeCompare(b.name));
     const page = rows.slice(query.skip, query.skip + (query.limit ?? 20));
     const names = await this.homeNames(user.organisationId as string);
-    return Pagination.of(page.map((row) => toFormSummary(row, names)), rows.length, query) as unknown as Paginated<CareFormSummary>;
+    const people = await this.userNames(page.map((row) => row.approverId));
+    return Pagination.of(page.map((row) => toFormSummary(row, names, people)), rows.length, query) as unknown as Paginated<CareFormSummary>;
   }
 
   async get(user: RequestUser, id: string): Promise<CareFormDetail> {
@@ -83,7 +85,7 @@ export class CareFormsService {
     const names = await this.homeNames(row.organisationId);
     const canEdit = this.canConfigure(user, row.careHomeId);
     return {
-      ...toFormSummary(row, names),
+      ...toFormSummary(row, names, await this.userNames([row.approverId])),
       draft: row.draftDefinition as unknown as CareFormDefinition,
       permissions: { canEdit, canCustomise: row.careHomeId === null && hasPermission(user.access, 'clinical:configure'), canRemove: canEdit && (row.careHomeId !== null || row.version === 0) },
     };
@@ -94,7 +96,7 @@ export class CareFormsService {
     await this.requireUsableCategory(user, dto.categoryId, careHomeId);
     const definition: CareFormDefinition = { sections: [{ id: randomUUID(), title: 'Questions', questions: [] }] };
     const row = await this.prisma.careForm.create({
-      data: { organisationId: user.organisationId as string, careHomeId, categoryId: dto.categoryId, key: randomUUID(), name: dto.name.trim(), description: dto.description?.trim() || null, stage: dto.stage, applicability: dto.applicability, draftDefinition: definition as never, createdBy: CreatorHelper.resolve(user) },
+      data: { organisationId: user.organisationId as string, careHomeId, categoryId: dto.categoryId, key: randomUUID(), name: dto.name.trim(), description: dto.description?.trim() || null, stage: dto.stages[0], stages: [...new Set(dto.stages)], ...(await this.approvalData(user, dto)), applicability: dto.applicability, draftDefinition: definition as never, createdBy: CreatorHelper.resolve(user) },
     });
     await this.record(user, 'care.form.created', row);
     return this.get(user, row.id);
@@ -105,7 +107,7 @@ export class CareFormsService {
     if (dto.categoryId) await this.requireUsableCategory(user, dto.categoryId, row.careHomeId);
     await this.prisma.careForm.update({
       where: { id },
-      data: { categoryId: dto.categoryId, name: dto.name?.trim(), description: dto.description?.trim(), stage: dto.stage, applicability: dto.applicability, ...(dto.definition ? { draftDefinition: readDefinition(dto.definition) as never } : {}), updatedBy: CreatorHelper.resolve(user) },
+      data: { categoryId: dto.categoryId, name: dto.name?.trim(), description: dto.description?.trim(), ...(dto.stages ? { stage: dto.stages[0], stages: [...new Set(dto.stages)] } : {}), ...(await this.approvalData(user, dto, row)), applicability: dto.applicability, ...(dto.definition ? { draftDefinition: readDefinition(dto.definition) as never } : {}), updatedBy: CreatorHelper.resolve(user) },
     });
     await this.record(user, 'care.form.updated', row);
     return this.get(user, id);
@@ -130,7 +132,7 @@ export class CareFormsService {
     const existing = await this.prisma.careForm.findFirst({ where: { organisationId: row.organisationId, careHomeId, key: row.key, deletedAt: null }, select: { id: true } });
     if (existing) return this.get(user, existing.id);
     const copy = await this.prisma.careForm.create({
-      data: { organisationId: row.organisationId, careHomeId, categoryId: row.categoryId, key: row.key, name: row.name, description: row.description, stage: row.stage, applicability: row.applicability, status: row.status, version: row.version, draftDefinition: row.draftDefinition as never, publishedDefinition: (row.publishedDefinition ?? undefined) as never, publishedAt: row.publishedAt, publishedById: row.publishedById, createdBy: CreatorHelper.resolve(user) },
+      data: { organisationId: row.organisationId, careHomeId, categoryId: row.categoryId, key: row.key, name: row.name, description: row.description, stage: row.stage, stages: row.stages, approvalRequired: row.approvalRequired, approverType: row.approverType, approverId: row.approverId, applicability: row.applicability, status: row.status, version: row.version, draftDefinition: row.draftDefinition as never, publishedDefinition: (row.publishedDefinition ?? undefined) as never, publishedAt: row.publishedAt, publishedById: row.publishedById, createdBy: CreatorHelper.resolve(user) },
     });
     await this.record(user, 'care.form.customised', copy);
     return this.get(user, copy.id);
@@ -164,7 +166,7 @@ export class CareFormsService {
         (await this.prisma.careFormCategory.findFirst({ where: { organisationId, careHomeId: null, name: form.category, deletedAt: null } })) ??
         (await this.prisma.careFormCategory.create({ data: { organisationId, name: form.category, sortOrder: index } }));
       await this.prisma.careForm.create({
-        data: { organisationId, categoryId: category.id, key: form.key, name: form.name, stage: form.stage, applicability: form.applicability, status: 'PUBLISHED', version: 1, draftDefinition: form.definition as never, publishedDefinition: form.definition as never, publishedAt: new Date(), publishedById: user.id, createdBy: CreatorHelper.resolve(user) },
+        data: { organisationId, categoryId: category.id, key: form.key, name: form.name, stage: form.stage, stages: [form.stage], applicability: form.applicability, status: 'PUBLISHED', version: 1, draftDefinition: form.definition as never, publishedDefinition: form.definition as never, publishedAt: new Date(), publishedById: user.id, createdBy: CreatorHelper.resolve(user) },
       });
     }
     if (missing.length) await this.auditLog.record(user, { action: 'care.form.defaults_added', entityType: CARE_FORM_ENTITY, entityId: organisationId, metadata: { added: missing.length } });
@@ -193,6 +195,54 @@ export class CareFormsService {
   }
 
   /** Organisation forms affect every home, so they need the permission organisation-wide. */
+  /** The approval settings from a form's details, checked so a named approver is a real person in this organisation. */
+  private async approvalData(user: RequestUser, dto: { approvalRequired?: boolean; approverType?: string; approverId?: string }, current?: { approvalRequired: boolean; approverType: string; approverId: string | null }) {
+    const approvalRequired = dto.approvalRequired ?? current?.approvalRequired ?? true;
+    const approverType = dto.approverType ?? current?.approverType ?? 'MANAGER';
+    let approverId = dto.approverId ?? current?.approverId ?? null;
+    if (!approvalRequired || approverType !== 'PERSON') approverId = null;
+    if (approvalRequired && approverType === 'PERSON') {
+      if (!approverId) throw new BadRequestException('Choose who approves this form.');
+      if (!(await this.prisma.user.count({ where: { id: approverId, organisationId: user.organisationId as string, deletedAt: null } }))) throw new BadRequestException('That person is not in your organisation.');
+    }
+    return { approvalRequired, approverType, approverId };
+  }
+
+  private async userNames(ids: (string | null)[]): Promise<Map<string, string>> {
+    const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+    if (!wanted.length) return new Map();
+    const people = await this.prisma.user.findMany({ where: { id: { in: wanted } }, select: { id: true, firstName: true, lastName: true } });
+    return new Map(people.map((person) => [person.id, `${person.firstName} ${person.lastName}`.trim()]));
+  }
+
+  /** When the form was made and by whom, every published version that has been filled in, and who has filled it. */
+  async history(user: RequestUser, id: string): Promise<CareFormHistory> {
+    const row = await this.requireForm(user, id);
+    const [responses, changes] = await Promise.all([
+      this.prisma.careFormResponse.findMany({ where: { organisationId: row.organisationId, formKey: row.key }, orderBy: { submittedAt: 'desc' }, take: 200 }),
+      this.prisma.auditLog.findMany({ where: { organisationId: row.organisationId, entityType: CARE_FORM_ENTITY, entityId: id }, orderBy: { createdAt: 'desc' }, take: 100 }),
+    ]);
+    const people = await this.prisma.resident.findMany({ where: { id: { in: [...new Set(responses.map((entry) => entry.residentId))] } }, select: { id: true, firstName: true, lastName: true } });
+    const residentNames = new Map(people.map((person) => [person.id, `${person.firstName} ${person.lastName}`.trim()]));
+    const names = await this.userNames([row.publishedById]);
+    const created = (row.createdBy ?? {}) as { name?: string; displayName?: string };
+    const byVersion = new Map<number, { fills: number; firstUsedAt: Date }>();
+    for (const entry of responses) {
+      const seen = byVersion.get(entry.formVersion);
+      byVersion.set(entry.formVersion, { fills: (seen?.fills ?? 0) + 1, firstUsedAt: seen && seen.firstUsedAt < entry.submittedAt ? seen.firstUsedAt : entry.submittedAt });
+    }
+    return {
+      createdAt: row.createdAt.toISOString(),
+      createdByName: created.name ?? created.displayName ?? null,
+      publishedAt: row.publishedAt?.toISOString() ?? null,
+      publishedByName: row.publishedById ? names.get(row.publishedById) ?? null : null,
+      currentVersion: row.version,
+      versions: [...byVersion.entries()].sort((a, b) => b[0] - a[0]).map(([version, value]) => ({ version, fills: value.fills, firstUsedAt: value.firstUsedAt.toISOString() })),
+      fills: responses.map((entry) => ({ id: entry.id, residentId: entry.residentId, residentName: residentNames.get(entry.residentId) ?? 'Unknown', version: entry.formVersion, status: entry.status, submittedByName: entry.submittedByName, submittedAt: entry.submittedAt.toISOString() })),
+      changes: changes.map((entry) => ({ action: entry.action, byName: entry.actorName, at: entry.createdAt.toISOString() })),
+    };
+  }
+
   private async requireScope(user: RequestUser, careHomeId?: string): Promise<string | null> {
     this.access.assertHome(user, 'clinical:configure', careHomeId);
     if (!careHomeId) return null;

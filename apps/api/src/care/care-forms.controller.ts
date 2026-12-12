@@ -53,6 +53,12 @@ export class CareFormsController {
     return this.forms.create(user, dto);
   }
 
+  @Get(':id/history')
+  @RequirePermission('clinical', 'view')
+  history(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.forms.history(user, id);
+  }
+
   @Get(':id')
   @RequirePermission('clinical', 'view')
   get(@CurrentUser() user: RequestUser, @Param('id') id: string) {

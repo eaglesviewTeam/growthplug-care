@@ -31,6 +31,8 @@ export interface ReviewForm {
 /** The fields shown in quick entry for each kind of observation. */
 export interface ObservationFieldSet {
   type: ObservationType;
+  /** Set for one of the home's own kinds of reading. */
+  categoryId?: string;
   unit?: string;
   label: string;
   hint?: string;
@@ -46,6 +48,7 @@ export interface ObservationDraft {
   primary: string;
   secondary: string;
   text: string;
+  note: string;
 }
 
 export interface AssessmentChoice {

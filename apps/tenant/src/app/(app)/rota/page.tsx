@@ -40,8 +40,9 @@ export default function RotaPage() {
       <PageHeader
         title="Staff schedule"
         subtitle={`${formatDate(range.from)}${range.to !== range.from ? ` to ${formatDate(range.to)}` : ''}`}
-        actions={<>{canPublish ? <button type="button" className="btn" onClick={publish} disabled={!careHomeId} title={careHomeId ? undefined : 'Choose a care home first'}>Publish these dates</button> : null}{canCreate ? <button type="button" className="btn primary" onClick={() => setPanel({})}>Add shifts</button> : null}</>}
+        actions={<>{canPublish ? <button type="button" className="btn" onClick={publish} disabled={!careHomeId} title={careHomeId ? 'Makes the draft shifts on these dates visible to the staff they are for, and tells them.' : 'Choose a care home first'}>Publish these dates</button> : null}{canCreate ? <button type="button" className="btn primary" onClick={() => setPanel({})}>Add shifts</button> : null}</>}
       />
+      <p className="muted small-text" style={{ margin: '0 0 .75rem' }}>New shifts start as drafts that only managers see. <strong>Publish these dates</strong> makes them visible to the staff they are for. {careHomeId ? '' : 'Showing every care home you can see; choose one to publish.'}</p>
       <div className="card row">
         <SelectField label="View" value={view} onChange={(value) => setView(value as RotaView)} options={ROTA_VIEW_OPTIONS} />
         <TextField label="Around" type="date" value={anchor} onChange={(value) => value && setAnchor(value)} />

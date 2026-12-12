@@ -36,7 +36,7 @@ export class CareApprovalsService {
   ) {}
 
   async queue(user: RequestUser, query: ListCareApprovalsDto): Promise<Paginated<CareApprovalItem>> {
-    const where = { ...scopeToOrganisation(user.organisationId as string, {}), ...this.access.homeFilter(user, 'clinical:approve'), ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}) };
+    const where = { ...scopeToOrganisation(user.organisationId as string, {}), ...this.access.homeFilter(user, 'clinical:approve'), ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}), ...(query.kind === 'FORM' ? { OR: [{ approverIds: { isEmpty: true } }, { approverIds: { has: user.id } }] } : {}) };
     const { rows, total } = await this.rows(query, where);
     const [people, homes] = await Promise.all([
       this.prisma.resident.findMany({ where: { id: { in: rows.map((row) => row.residentId) } }, select: { id: true, firstName: true, lastName: true } }),

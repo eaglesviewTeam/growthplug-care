@@ -61,6 +61,7 @@ function CareView() {
           <div className="card flush">
             <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>{OVERSIGHT_TILES.find((tile) => tile.kind === kind)?.label}</h3></div>
             <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by name or reference…" />
+            <p className="muted small-text" style={{ margin: '0 1rem' }}><strong>Level</strong> is the risk level from the latest assessment, set when an assessment is recorded. <strong>Date</strong> is when the review or assessment is due, set on the care plan or by the assessment's review schedule.</p>
             {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
             <DataTable
               loading={list.loading}
@@ -72,7 +73,7 @@ function CareView() {
               columns={[
                 { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title">{row.residentName}</div><div className="cell-sub">{row.residentReference} · {row.careHomeName}{row.roomName ? ` · ${row.roomName}` : ''}</div></> },
                 { key: 'detail', header: 'What needs attention', render: (row) => <>{row.detail}{row.reference ? <div className="cell-sub">{row.reference}</div> : null}</> },
-                { key: 'level', header: 'Level', render: (row) => (row.riskLevel ? <StatusFrom map={RISK_LEVEL_TONES} value={row.riskLevel} /> : <span className="muted">&ndash;</span>) },
+                { key: 'level', header: 'Level', render: (row) => (row.riskLevel ? <StatusFrom map={RISK_LEVEL_TONES} value={row.riskLevel} /> : <span className="muted">Not assessed</span>) },
                 { key: 'date', header: 'Date', render: (row) => (row.dueDate ? formatDate(row.dueDate) : <span className="muted">&ndash;</span>) },
               ]}
             />
@@ -81,12 +82,11 @@ function CareView() {
 
           {overview && overview.homes.length > 1 ? (
             <div className="card flush" style={{ marginTop: '1rem' }}>
-              <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>By care home</h3></div>
+              <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>By care home</h3><div className="cell-sub">Use the care home selector at the top to look at one home.</div></div>
               <DataTable
                 loading={false}
                 rows={overview.homes}
                 rowKey={(row) => row.careHomeId}
-                onRowClick={(row) => setFilters({ ...filters, careHomeId: row.careHomeId })}
                 columns={[
                   { key: 'home', header: 'Care home', render: (row) => <><div className="cell-title">{row.careHomeName}</div><div className="cell-sub">{row.residentCount} residents</div></> },
                   { key: 'reviews', header: 'Reviews overdue', render: (row) => row.counts.reviewsOverdue },

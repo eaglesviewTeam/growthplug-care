@@ -11,7 +11,10 @@ import {
   type AssessmentType,
 } from '@growthplug-care/shared-types';
 import { RISK_LEVEL_TONES } from '../../constants/care';
+import type { StagedEvidence } from '../../interfaces/evidence-capture.interface';
 import { services } from '../../lib/api';
+import { careRecordTarget, uploadStagedEvidence } from '../../lib/evidence-capture';
+import { EvidenceCapture } from '../evidence/EvidenceCapture';
 import { messageOf } from '../../lib/validation';
 
 interface RecordAssessmentPanelProps {
@@ -33,6 +36,7 @@ export function RecordAssessmentPanel({ resident, defaultType = 'FALLS', onClose
   const [riskLevel, setRiskLevel] = useState('');
   const [outcome, setOutcome] = useState('');
   const [notes, setNotes] = useState('');
+  const [evidence, setEvidence] = useState<StagedEvidence[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AssessmentDetail | null>(null);
@@ -57,7 +61,8 @@ export function RecordAssessmentPanel({ resident, defaultType = 'FALLS', onClose
     setError('');
     try {
       const saved = await services.care.assessments.record({ residentId: resident.id, type, ...(definition?.freeForm ? { riskLevel, outcome } : { answers }), notes });
-      toast('Assessment saved.');
+      const failed = await uploadStagedEvidence(evidence, careRecordTarget(resident.id, `${saved.typeLabel} evidence`));
+      toast(failed ? `Assessment saved, but ${failed} file${failed === 1 ? '' : 's'} could not be added.` : 'Assessment saved.');
       setResult(saved);
       onSaved(saved);
     } catch (failure) {
@@ -119,6 +124,7 @@ export function RecordAssessmentPanel({ resident, defaultType = 'FALLS', onClose
 
       {live ? <div className="alert g" role="status"><span><strong>Score {live.score}:</strong> {live.bandLabel}</span></div> : null}
       <TextAreaField label="Notes (optional)" value={notes} onChange={setNotes} rows={3} />
+      <EvidenceCapture label="Photo or file as evidence" items={evidence} onChange={setEvidence} />
     </SideSlider>
   );
 }

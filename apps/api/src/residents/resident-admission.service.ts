@@ -7,7 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { NotificationsService } from '../notifications/notifications.service';
-import { RESIDENT_DETAIL_LINK, RESIDENT_ENTITY, RESIDENT_NOTIFICATION_TITLE } from './constants/resident.constants';
+import { RESIDENT_DETAIL_LINK, RESIDENT_ENTITY, RESIDENT_NOTIFICATION_TITLE, RESIDENT_PHOTO_CATEGORY } from './constants/resident.constants';
 import { MoveRoomDto, TransitionDto } from './dto/resident.dto';
 import { buildReadiness, checkReadinessOverride } from './helpers/resident-readiness.helper';
 import { canMoveRoom, checkTransition, transitionKind, transitionPermission } from './helpers/resident-workflow.helper';
@@ -46,7 +46,7 @@ export class ResidentAdmissionService {
     const kind = transitionKind(from, to);
     const data: Record<string, unknown> = { status: to, updatedBy: CreatorHelper.resolve(user) };
     const roomsToSync = new Set<string>();
-    let overrideUsed = false;
+    const overrideUsed = false;
 
     if (row.roomId) roomsToSync.add(row.roomId);
 
@@ -62,7 +62,7 @@ export class ResidentAdmissionService {
       const roomId = dto.roomId ?? row.roomId;
       if (!roomId) throw new BadRequestException('Choose a room before admitting.');
       await this.assertRoomFits(user, row, roomId);
-      overrideUsed = await this.checkReadiness(user, row, dto.overrideReason);
+      await this.checkReadiness(row);
       data['roomId'] = roomId;
       data['admissionDate'] = date;
       data['dischargeDate'] = null;
@@ -140,17 +140,18 @@ export class ResidentAdmissionService {
     if (refusal) throw new BadRequestException(refusal);
   }
 
-  /** Blocks admission until the checks are met, unless a person with resident:close gives a reason. True when overridden. */
-  private async checkReadiness(user: RequestUser, row: { id: string; careHomeId: string; gpName: string | null }, overrideReason?: string): Promise<boolean> {
-    const [preAdmission, capacity, nextOfKin] = await Promise.all([
+  /** Blocks admission until every check is met. */
+  private async checkReadiness(row: { id: string; organisationId: string; gpName: string | null; dolsInPlace: boolean; resuscitationStatus: string }): Promise<void> {
+    const needsDocument = row.dolsInPlace || row.resuscitationStatus === 'DNACPR_IN_PLACE';
+    const [preAdmission, capacity, nextOfKin, documents] = await Promise.all([
       this.prisma.residentAssessment.count({ where: { residentId: row.id, type: 'PRE_ADMISSION' as never } }),
       this.prisma.residentAssessment.count({ where: { residentId: row.id, type: 'MENTAL_CAPACITY' as never } }),
       this.prisma.residentContact.count({ where: { residentId: row.id, isNextOfKin: true } }),
+      needsDocument ? this.prisma.evidence.count({ where: { organisationId: row.organisationId, deletedAt: null, linkedEntityType: 'Resident', linkedEntityId: row.id, NOT: { category: RESIDENT_PHOTO_CATEGORY } } }) : Promise.resolve(0),
     ]);
-    const readiness = buildReadiness({ hasPreAdmissionAssessment: preAdmission > 0, hasNextOfKin: nextOfKin > 0, gpName: row.gpName, hasMentalCapacityAssessment: capacity > 0 });
-    const problem = checkReadinessOverride(readiness, { canOverride: hasPermission(user.access, 'resident:close', row.careHomeId), overrideReason });
+    const readiness = buildReadiness({ hasPreAdmissionAssessment: preAdmission > 0, hasNextOfKin: nextOfKin > 0, gpName: row.gpName, hasMentalCapacityAssessment: capacity > 0, needsSupportingDocument: needsDocument, hasSupportingDocument: documents > 0 });
+    const problem = checkReadinessOverride(readiness);
     if (problem) throw new BadRequestException(problem);
-    return !readiness.ready;
   }
 
   private async tellManagers(user: RequestUser, row: { id: string; careHomeId: string; reference: string }, kind: string, overrideUsed: boolean): Promise<void> {

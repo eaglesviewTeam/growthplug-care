@@ -1,9 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { CareJourneyService } from './care-journey.service';
 import { CareMedicalService } from './care-medical.service';
+import { CareMedicationRegisterService } from './care-medication-register.service';
+import { ListMedicationsDto } from './dto/medication-register.dto';
 import { DecideCareResponseDto, DiagnosisDto, MedicationDto, SetResidentFormDto, StopMedicationDto, SubmitCareResponseDto } from './dto/care-journey.dto';
 
 /** The care journey of one resident. Services narrow every route to residents the person may work with. */
@@ -12,7 +14,14 @@ export class CareJourneyController {
   constructor(
     private readonly journeys: CareJourneyService,
     private readonly medical: CareMedicalService,
+    private readonly medicationRegister: CareMedicationRegisterService,
   ) {}
+
+  @Get('medications')
+  @RequirePermission('clinical', 'view')
+  medications(@CurrentUser() user: RequestUser, @Query() query: ListMedicationsDto) {
+    return this.medicationRegister.list(user, query);
+  }
 
   @Get('residents/:residentId/journey')
   @RequirePermission('clinical', 'view')
