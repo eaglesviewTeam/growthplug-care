@@ -153,7 +153,7 @@
 
 /* daily rhythm */
 .rhythm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
-.rhythmPhoto { aspect-ratio: 5 / 6; border-radius: 28px; }
+.rhythmPhoto { aspect-ratio: 4 / 3; border-radius: 28px; }
 .rhythmCopy { display: grid; gap: 18px; }
 .steps { display: grid; margin: 12px 0 0; padding: 0; gap: 14px; list-style: none; }
 .steps li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
@@ -277,7 +277,7 @@
   .heroGrid { gap: 40px; }
   .rhythm { gap: 40px; }
   .heroPhoto { aspect-ratio: 4 / 3.4; }
-  .rhythmPhoto { aspect-ratio: 16 / 11; }
+  .rhythmPhoto { aspect-ratio: 3 / 2; }
   .intro { grid-template-columns: 1fr; gap: 16px; }
   .triple { grid-template-columns: 1fr; }
   .card { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: none; }
