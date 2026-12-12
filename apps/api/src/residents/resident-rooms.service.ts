@@ -8,6 +8,7 @@ import {
   type RequestUser,
   type ResidentStatus,
   type RoomStatus,
+  type RoomHistoryView,
   type RoomView,
 } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
@@ -72,6 +73,28 @@ export class ResidentRoomsService {
     });
     await this.auditLog.record(user, { action: 'room.created', entityType: ROOM_ENTITY, entityId: row.id, careHomeId: row.careHomeId });
     return this.view(user, row.id);
+  }
+
+  /** Who has had the room and for how long, and every recorded change to it. */
+  async history(user: RequestUser, id: string): Promise<RoomHistoryView> {
+    const room = await this.requireRoom(user, id);
+    this.access.assertHome(user, 'resident:view', room.careHomeId);
+    const [allocations, audit] = await Promise.all([
+      this.prisma.residentRoomAllocation.findMany({ where: { roomId: id, organisationId: user.organisationId as string }, orderBy: { fromDate: 'desc' }, take: 100 }),
+      this.prisma.auditLog.findMany({ where: { organisationId: user.organisationId as string, entityType: ROOM_ENTITY, entityId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    ]);
+    const people = await this.prisma.resident.findMany({ where: { id: { in: [...new Set(allocations.map((row) => row.residentId))] } }, select: { id: true, firstName: true, lastName: true, preferredName: true } });
+    const nameById = new Map(people.map((person) => [person.id, displayName(person)]));
+    const now = Date.now();
+    return {
+      roomId: id,
+      roomName: room.name,
+      stays: allocations.map((row) => ({
+        residentId: row.residentId, displayName: nameById.get(row.residentId) ?? 'Resident', from: row.fromDate.toISOString().slice(0, 10), to: row.toDate ? row.toDate.toISOString().slice(0, 10) : null,
+        days: Math.max(0, Math.round(((row.toDate?.getTime() ?? now) - row.fromDate.getTime()) / 86_400_000)), reason: row.reason,
+      })),
+      changes: audit.map((row) => ({ action: row.action, byName: row.actorName ?? 'System', at: row.createdAt.toISOString() })),
+    };
   }
 
   async update(user: RequestUser, id: string, dto: UpdateRoomDto): Promise<RoomView> {

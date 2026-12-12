@@ -5,7 +5,7 @@ import { ROOM_STATUS_TONES } from '../../constants/residents';
 import { ResidentAvatar } from './ResidentAvatar';
 
 /** Rooms as cards: the room, how full it is, and a photo of each person who lives there. */
-export function RoomCards({ rows, loading, canManage, onEdit }: RoomCardsProps) {
+export function RoomCards({ rows, loading, canManage, onEdit, onHistory }: RoomCardsProps) {
   if (loading) return <div className="card empty" style={{ margin: '1rem' }}>Loading rooms…</div>;
   if (!rows.length) return <div className="card empty" style={{ margin: '1rem' }}><strong>No rooms to show</strong></div>;
   return (
@@ -24,7 +24,10 @@ export function RoomCards({ rows, loading, canManage, onEdit }: RoomCardsProps) 
             </Link>
           )) : <span className="muted">Empty</span>}
           {row.reservedFor.map((held) => <span key={held.residentId} className="cell-sub">Held for <Link href={`/residents/detail/?id=${held.residentId}`}>{held.displayName}</Link></span>)}
-          {canManage ? <button type="button" className="btn small" onClick={() => onEdit(row)}>Edit</button> : null}
+          <span className="row" style={{ gap: '.4rem' }}>
+            <button type="button" className="btn small" onClick={() => onHistory(row)}>History</button>
+            {canManage ? <button type="button" className="btn small" onClick={() => onEdit(row)}>Edit</button> : null}
+          </span>
         </div>
       ))}
     </div>
