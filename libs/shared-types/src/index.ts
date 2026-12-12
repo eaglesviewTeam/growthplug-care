@@ -45,6 +45,7 @@ export * from './lib/care-form-assignment.types';
 export * from './lib/care-form.helpers';
 export * from './lib/care-form-defaults.constants';
 export * from './lib/care-journey.types';
+export * from './lib/medication-administration.types';
 export * from './lib/care-journey.helpers';
 export * from './lib/care-daily.types';
 export * from './lib/care-note.types';

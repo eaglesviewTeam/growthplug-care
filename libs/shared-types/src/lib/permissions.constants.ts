@@ -51,6 +51,8 @@ export const RESOURCE_ACTIONS = {
   dataImport: ['view', 'create', 'approve', 'configure'],
   resident: ['view', 'create', 'edit', 'archive', 'assign', 'close', 'export', 'configure'],
   clinical: ['view', 'create', 'edit', 'approve', 'assign', 'export', 'configure'],
+  /** create = give or record a dose, approve = witness a dose, configure = set schedules. */
+  medication: ['view', 'create', 'approve', 'export', 'configure'],
   asset: ['view', 'create', 'edit', 'archive', 'export', 'configure'],
   maintenance: ['view', 'create', 'edit', 'assign', 'close', 'verify', 'export', 'configure'],
   housekeeping: ['view', 'create', 'edit', 'assign', 'verify', 'close', 'export', 'configure'],
@@ -77,6 +79,7 @@ export const RESOURCE_LABELS: Record<keyof typeof RESOURCE_ACTIONS, string> = {
   correctiveAction: 'Corrective actions',
   resident: 'Residents (restricted)',
   clinical: 'Care and clinical records (restricted)',
+  medication: 'Medication administration (restricted)',
   asset: 'Assets and premises',
   maintenance: 'Maintenance and work orders',
   housekeeping: 'Housekeeping and infection control',

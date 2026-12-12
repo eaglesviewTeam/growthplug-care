@@ -4033,6 +4033,68 @@ model ResidentMedication {
   @@map("resident_medications")
 }
 
+/// When a medicine is due, and how strictly the times are held.
+model MedicationSchedule {
+  id                 String    @id @default(uuid())
+  organisationId     String    @map("organisation_id")
+  careHomeId         String    @map("care_home_id")
+  residentId         String    @map("resident_id")
+  medicationId       String    @map("medication_id")
+  /// Local times of day, like 08:00. Empty for an as-needed medicine.
+  times              String[]  @default([])
+  isAsNeeded         Boolean   @default(false) @map("is_as_needed")
+  minGapMinutes      Int?      @map("min_gap_minutes")
+  maxPerDay          Int?      @map("max_per_day")
+  requiresWitness    Boolean   @default(false) @map("requires_witness")
+  beforeMinutes      Int       @default(60) @map("before_minutes")
+  afterMinutes       Int       @default(60) @map("after_minutes")
+  missedAfterMinutes Int       @default(240) @map("missed_after_minutes")
+  startsOn           DateTime? @map("starts_on") @db.Date
+  endsOn             DateTime? @map("ends_on") @db.Date
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  createdBy          Json?     @map("created_by")
+
+  @@index([organisationId, careHomeId])
+  @@index([residentId])
+  @@index([medicationId])
+  @@map("medication_schedules")
+}
+
+/// One entry in the medication record. Rows are only ever added: a correction is a new row that points at the old one.
+model MedicationAdministration {
+  id               String    @id @default(uuid())
+  organisationId   String    @map("organisation_id")
+  careHomeId       String    @map("care_home_id")
+  residentId       String    @map("resident_id")
+  medicationId     String    @map("medication_id")
+  scheduleId       String?   @map("schedule_id")
+  /// Empty for an as-needed dose.
+  dueAt            DateTime? @map("due_at")
+  outcome          String
+  reason           String?
+  note             String?
+  doseGiven        String?   @map("dose_given")
+  effect           String?
+  /// Set by the server, never by the device.
+  recordedAt       DateTime  @default(now()) @map("recorded_at")
+  recordedById     String    @map("recorded_by_id")
+  recordedByName   String    @map("recorded_by_name")
+  witnessId        String?   @map("witness_id")
+  witnessName      String?   @map("witness_name")
+  isLate           Boolean   @default(false) @map("is_late")
+  isLateEntry      Boolean   @default(false) @map("is_late_entry")
+  correctsId       String?   @map("corrects_id")
+  correctionReason String?   @map("correction_reason")
+  deviceInfo       String?   @map("device_info")
+
+  @@index([residentId, recordedAt])
+  @@index([scheduleId, dueAt])
+  @@index([organisationId, careHomeId, dueAt])
+  @@map("medication_administrations")
+}
+
 enum CareActivityOutcome {
   DONE
   NOT_DONE
