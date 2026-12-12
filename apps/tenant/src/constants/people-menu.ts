@@ -35,7 +35,15 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
       { label: 'Handovers', href: '/care/handover', anyOf: ['clinical:view'] },
     ],
   },
-  { ...CARE, label: 'Forms', icon: ClipboardList, href: '/care/forms', gate: '/care/forms' },
+  {
+    ...CARE, label: 'Forms', icon: ClipboardList, href: '/care/forms', exact: true, alsoActiveFor: ['/care/forms/residents', '/care/forms/staff', '/care/forms/platform', '/care/forms/detail'], gate: '/care/forms',
+    children: [
+      { label: 'Company forms', href: '/care/forms', exact: true, alsoActiveFor: ['/care/forms/detail'] },
+      { label: 'Forms for residents', href: '/care/forms/residents', anyOf: ['clinical:view'] },
+      { label: 'Forms for staff', href: '/care/forms/staff', anyOf: ['clinical:view'] },
+      { label: 'Platform forms', href: '/care/forms/platform', anyOf: ['clinical:view'] },
+    ],
+  },
   { ...CARE, label: 'Approvals', icon: UserCheck, href: '/care/approvals', alsoActiveFor: ['/care/responses'], gate: '/care/approvals' },
   { ...SCHEDULE, label: 'Shift overview', icon: LayoutGrid, href: '/rota/overview', exact: true, gate: '/rota/overview' },
   {

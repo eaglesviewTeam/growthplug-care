@@ -4501,3 +4501,30 @@ model LessonLearned {
   @@index([correctiveActionId])
   @@map("lessons_learned")
 }
+
+/// A form that must be filled in on a schedule. A row for one resident or person overrides the row that covers everyone.
+model CareFormAssignment {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String?   @map("care_home_id")
+  formKey        String    @map("form_key")
+  formName       String    @map("form_name")
+  /// RESIDENT forms are filled in about residents; STAFF forms about staff.
+  audience       String
+  /// The one resident or staff member this is for. Empty means everyone the audience covers.
+  residentId     String?   @map("resident_id")
+  staffUserId    String?   @map("staff_user_id")
+  frequency      String
+  /// Empty dates mean from now on, with no end.
+  startsOn       DateTime? @map("starts_on") @db.Date
+  endsOn         DateTime? @map("ends_on") @db.Date
+  isActive       Boolean   @default(true) @map("is_active")
+  createdById    String    @map("created_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([organisationId, audience, formKey])
+  @@index([residentId])
+  @@map("care_form_assignments")
+}

@@ -8,6 +8,9 @@ export const CARE_FORM_ENDPOINTS = {
   hide: (id: string) => `/care/forms/${id}/hide`,
   show: (id: string) => `/care/forms/${id}/show`,
   defaults: '/care/forms/defaults',
+  assignments: '/care/form-assignments',
+  assignment: (id: string) => `/care/form-assignments/${id}`,
+  assignmentHistory: (id: string) => `/care/form-assignments/${id}/history`,
   categories: '/care/forms/categories',
   category: (id: string) => `/care/forms/categories/${id}`,
 } as const;

@@ -49,3 +49,12 @@ export interface QuestionEditorProps {
   onMove: (step: -1 | 1) => void;
   onRemove: () => void;
 }
+
+export interface AssignFormPanelProps {
+  audience: 'RESIDENT' | 'STAFF';
+  /** Set when changing an assignment that already exists. */
+  assignment?: import('@growthplug-care/shared-types').CareFormAssignmentView;
+  careHomeId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}

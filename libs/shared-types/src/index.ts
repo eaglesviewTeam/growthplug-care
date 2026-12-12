@@ -41,6 +41,7 @@ export * from './lib/notification-setting.types';
 export * from './lib/resident.types';
 export * from './lib/care.types';
 export * from './lib/care-form.types';
+export * from './lib/care-form-assignment.types';
 export * from './lib/care-form.helpers';
 export * from './lib/care-form-defaults.constants';
 export * from './lib/care-journey.types';
