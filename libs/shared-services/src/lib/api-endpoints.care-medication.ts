@@ -6,5 +6,6 @@ export const CARE_MEDICATION_ENDPOINTS = {
   schedules: '/care/medication/schedules',
   doses: '/care/medication/doses',
   correct: (id: string) => `/care/medication/doses/${id}/correct`,
+  gpReviews: (residentId: string) => `/care/medication/residents/${residentId}/gp-reviews`,
   chart: (residentId: string) => `/care/medication/residents/${residentId}/chart`,
 } as const;
