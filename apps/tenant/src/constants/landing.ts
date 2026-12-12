@@ -15,7 +15,7 @@ export const LANDING_PHOTOS = {
   oversight: { src: PHOTO('6129496'), alt: 'A smiling care worker in blue scrubs with arms folded' },
   overview: { src: PHOTO('18509794'), alt: 'An older woman in a bright, flower-filled room with a carer beside her' },
   rhythm: { src: PHOTO('6129678'), alt: "A nurse checking an older woman's blood pressure while seated beside her" },
-  review: { src: PHOTO('8871427'), alt: 'An older couple sitting close together on a sofa, smiling' },
+  review: { src: PHOTO('6923486'), alt: "Close-up of a carer's hands gently holding an older person's hands" },
   care: { src: PHOTO('8871427'), alt: 'An older couple sitting close together on a sofa, smiling' },
 } as const;
 
