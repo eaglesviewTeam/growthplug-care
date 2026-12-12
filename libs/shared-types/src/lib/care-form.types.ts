@@ -23,12 +23,13 @@ export const CARE_QUESTION_TYPE_LABELS: Record<CareQuestionType, string> = {
   EVIDENCE: 'Photo or document upload',
 };
 
-/** Whether a form is expected for every resident, or only for those it is switched on for. */
-export const CARE_FORM_APPLICABILITIES = ['EVERY_RESIDENT', 'WHEN_SELECTED'] as const;
+/** Whether a form is expected for every resident, only for those it is switched on for, or is a staff form that never appears in a resident's care journey. */
+export const CARE_FORM_APPLICABILITIES = ['EVERY_RESIDENT', 'WHEN_SELECTED', 'STAFF'] as const;
 export type CareFormApplicability = (typeof CARE_FORM_APPLICABILITIES)[number];
 export const CARE_FORM_APPLICABILITY_LABELS: Record<CareFormApplicability, string> = {
   EVERY_RESIDENT: 'Every resident',
   WHEN_SELECTED: 'Only residents it is switched on for',
+  STAFF: 'Staff only (never part of a resident\'s care)',
 };
 
 /** Who approves a completed form that needs approval. */

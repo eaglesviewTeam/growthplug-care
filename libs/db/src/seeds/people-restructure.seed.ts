@@ -42,10 +42,13 @@ export async function seedPeopleRestructure(prisma: PrismaClient, organisationId
     const category = (await prisma.careFormCategory.findFirst({ where: { organisationId, careHomeId: null, name: 'Staff', deletedAt: null } }))
       ?? (await prisma.careFormCategory.create({ data: { organisationId, name: 'Staff', sortOrder: 90 } }));
     await prisma.careForm.create({
-      data: { organisationId, categoryId: category.id, key: STAFF_FORM_KEY, name: 'Staff wellbeing check-in', stage: 'ASSESSMENT', applicability: 'WHEN_SELECTED', status: 'PUBLISHED', version: 1, approvalRequired: false, draftDefinition: STAFF_WELLBEING_FORM as never, publishedDefinition: STAFF_WELLBEING_FORM as never, publishedAt: new Date(), publishedById: author },
+      data: { organisationId, categoryId: category.id, key: STAFF_FORM_KEY, name: 'Staff wellbeing check-in', stage: 'ASSESSMENT', applicability: 'STAFF', status: 'PUBLISHED', version: 1, approvalRequired: false, draftDefinition: STAFF_WELLBEING_FORM as never, publishedDefinition: STAFF_WELLBEING_FORM as never, publishedAt: new Date(), publishedById: author },
     });
     added = true;
   }
+  // A staff form seeded earlier was marked for residents; mark it as staff only.
+  const marked = await prisma.careForm.updateMany({ where: { organisationId, key: STAFF_FORM_KEY, NOT: { applicability: 'STAFF' } }, data: { applicability: 'STAFF' } });
+  if (marked.count) added = true;
   const assignments = [
     { formKey: STAFF_FORM_KEY, formName: 'Staff wellbeing check-in', audience: 'STAFF', frequency: 'WEEKLY' },
     { formKey: 'personal-care', formName: 'Personal care', audience: 'RESIDENT', frequency: 'MONTHLY' },
