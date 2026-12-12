@@ -7,5 +7,11 @@ export const CARE_MEDICATION_ENDPOINTS = {
   doses: '/care/medication/doses',
   correct: (id: string) => `/care/medication/doses/${id}/correct`,
   gpReviews: (residentId: string) => `/care/medication/residents/${residentId}/gp-reviews`,
+  stock: '/care/medication/stock',
+  stockItem: (id: string) => `/care/medication/stock/${id}`,
+  stockMove: (id: string) => `/care/medication/stock/${id}/movements`,
+  errors: '/care/medication/errors',
+  reviewError: (id: string) => `/care/medication/errors/${id}/review`,
+  gpReviewOverview: '/care/medication/gp-reviews',
   chart: (residentId: string) => `/care/medication/residents/${residentId}/chart`,
 } as const;

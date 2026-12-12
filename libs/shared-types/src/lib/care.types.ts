@@ -392,6 +392,25 @@ export interface CareReviewView {
   familyInvolved: boolean;
 }
 
+/** One resident who has a kind of care plan, for the view of where each plan is used. */
+export interface CarePlanUsageResident {
+  planId: string;
+  residentId: string;
+  residentName: string;
+  residentReference: string;
+  status: CarePlanStatus;
+  reviewDate: string | null;
+  authorName: string;
+}
+
+/** A kind of care plan (an area of care and a title), and every resident it is in use for. */
+export interface CarePlanUsage {
+  domain: string;
+  title: string;
+  residentCount: number;
+  residents: CarePlanUsageResident[];
+}
+
 export interface CarePlanSummary {
   id: string;
   reference: string;

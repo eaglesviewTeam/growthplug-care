@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { BrandLogo, initialsOf } from '@growthplug-care/shared-ui';
+import { BrandLogo } from '@growthplug-care/shared-ui';
 import { NAV_HELP_ITEM } from '../constants/nav';
 import { activeChild, activeTabHref, findActiveSection, isMenuEntryOpen, sectionChildren, visibleMenuEntries, visibleNavSections, type VisibleNavSection } from '../lib/navigation';
 import { SidebarSectionMenu } from './SidebarSectionMenu';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useCareHomeStore } from '../store/care-home.store';
+import { PersonAvatar } from './PersonAvatar';
 
 const UNREAD_POLL_MS = 60_000;
 
@@ -122,7 +123,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
       <div className="sidebar-bottom">
         <span className="planned" aria-disabled="true"><HelpIcon size={21} />{NAV_HELP_ITEM.label}<span className="tag">Soon</span></span>
         <div className="sidebar-user">
-          <span className="sidebar-avatar" aria-hidden="true">{initialsOf(profile.displayName)}</span>
+          <PersonAvatar userId={profile.id} name={profile.displayName} size={38} />
           <span className="sidebar-user-text">
             <strong>{profile.displayName}</strong>
             <small>{profile.jobTitle ?? profile.organisationName ?? 'GrowthPlug Care'}</small>

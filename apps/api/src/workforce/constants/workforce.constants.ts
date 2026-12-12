@@ -17,3 +17,10 @@ export const WORKFORCE_REFERENCE_DAY_MS = 86_400_000;
 export const BULK_RECORD_LIMIT = 200;
 export const SWEEP_CRON = '45 6 * * *';
 export const MAX_ASSESSED_PEOPLE = 2000;
+
+/** The staff form that asks how a person is, and how long the wellbeing view looks back. */
+export const STAFF_WELLBEING_FORM_KEY = 'staff-wellbeing';
+export const ABSENCE_LOOKBACK_DAYS = 365;
+export const SICKNESS_EPISODES_FLAG = 3;
+/** A person with no wellbeing check-in for this many days is flagged. */
+export const WELLBEING_CHECK_IN_STALE_DAYS = 120;

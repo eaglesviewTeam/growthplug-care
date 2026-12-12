@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CareDay, DueDose, CareHandoverView, RotaShiftView } from '@growthplug-care/shared-types';
 import { KpiCard, PageHeader, formatDate } from '@growthplug-care/shared-ui';
+import { MyWeekSummary } from '../../../../components/rota/MyWeekSummary';
 import { ShiftList } from '../../../../components/rota/ShiftList';
 import { isoDay } from '../../../../lib/care-dates';
 import { services } from '../../../../lib/api';
@@ -52,6 +53,7 @@ export default function MyWorkTodayPage() {
         <Link href="/rota/my-schedule/" className="btn">My schedule</Link>
       </div>
       {!shifts.length ? <div className="card empty"><strong>No shift rostered today</strong></div> : <ShiftList rows={shifts} showPerson={false} />}
+      <MyWeekSummary today={today} />
     </>
   );
 }

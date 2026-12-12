@@ -10,6 +10,7 @@ import type {
   ResidentEntryView,
   ResidentStats,
   ResidentSummary,
+  RoomHistoryView,
   RoomView,
 } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
@@ -32,6 +33,7 @@ export function createResidentServices(api: ApiClient) {
     createRoom: (data: Payload) => api.post<RoomView>(E.rooms, data),
     updateRoom: (id: string, data: Payload) => api.patch<RoomView>(E.room(id), data),
     removeRoom: (id: string) => api.delete(E.room(id)),
+    roomHistory: (id: string) => api.get<RoomHistoryView>(E.roomHistory(id)),
     addContact: (id: string, data: Payload) => api.post<ResidentContactView>(E.contacts(id), data),
     updateContact: (id: string, contactId: string, data: Payload) => api.patch<ResidentContactView>(E.contact(id, contactId), data),
     removeContact: (id: string, contactId: string) => api.delete(E.contact(id, contactId)),

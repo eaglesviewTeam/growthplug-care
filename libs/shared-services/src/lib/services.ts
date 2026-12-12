@@ -52,6 +52,7 @@ import { createCareServices } from './services.care';
 import { createCareFormServices } from './services.care-form';
 import { createCareJourneyServices } from './services.care-journey';
 import { createCareMedicationServices } from './services.care-medication';
+import { createCareHealthServices } from './services.care-health';
 import { createCareDailyServices } from './services.care-daily';
 import { createAttendanceServices } from './services.attendance';
 import { createCareNoteServices } from './services.care-note';
@@ -143,6 +144,9 @@ export function createServices(api: ApiClient) {
       reactivate: (id: string) => api.post<UserView>(E.users.reactivate(id)),
       resendInvitation: (id: string) => api.post<void>(E.users.resendInvitation(id)),
       addAssignment: (id: string, data: Payload) => api.post<UserView>(E.users.assignments(id), data),
+      avatar: (id: string) => api.download(E.users.avatar(id)),
+      saveAvatar: (id: string, form: FormData) => api.upload<{ saved: true }>(E.users.avatar(id), form),
+      removeAvatar: (id: string) => api.delete(E.users.avatar(id)),
       removeAssignment: (id: string, assignmentId: string) => api.delete<UserView>(E.users.assignment(id, assignmentId)),
     },
     tasks: {
@@ -243,6 +247,7 @@ export function createServices(api: ApiClient) {
     careForms: createCareFormServices(api),
     careJourney: createCareJourneyServices(api),
     careMedication: createCareMedicationServices(api),
+    careHealth: createCareHealthServices(api),
     careDaily: createCareDailyServices(api),
     attendance: createAttendanceServices(api),
     careNotes: createCareNoteServices(api),

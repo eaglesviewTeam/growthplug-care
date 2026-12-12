@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { CareJourney } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { FillFormPanel } from '../../../../../components/care/journey/FillFormPanel';
+import { RecentActivityCard } from '../../../../../components/care/journey/RecentActivityCard';
 import { MedicalCards } from '../../../../../components/care/journey/MedicalCards';
 import { RESPONSE_STATUS_TONES, STEP_STATE_TONES } from '../../../../../constants/care-journey';
 import { services } from '../../../../../lib/api';
@@ -69,6 +70,7 @@ function JourneyView() {
         })}
       </ol>
       <MedicalCards journey={journey} onChange={setJourney} />
+      <RecentActivityCard residentId={resident.id} />
       {filling ? <FillFormPanel residentId={resident.id} residentName={resident.name} formKey={filling} onClose={() => setFilling(null)} onSaved={load} /> : null}
     </>
   );

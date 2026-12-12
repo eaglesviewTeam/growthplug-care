@@ -8,6 +8,7 @@ import {
   type RequestUser,
   type ResidentStatus,
   type RoomStatus,
+  type RoomHistoryView,
   type RoomView,
 } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
@@ -16,6 +17,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { CreateRoomDto, ListRoomsDto, UpdateRoomDto } from './dto/room.dto';
+import { RESIDENT_PHOTO_CATEGORY } from './constants/resident.constants';
 import { displayName } from './helpers/resident.mapper';
 import { checkCanSetRoomStatus, deriveRoomStatus } from './helpers/room-status.helper';
 
@@ -71,6 +73,28 @@ export class ResidentRoomsService {
     });
     await this.auditLog.record(user, { action: 'room.created', entityType: ROOM_ENTITY, entityId: row.id, careHomeId: row.careHomeId });
     return this.view(user, row.id);
+  }
+
+  /** Who has had the room and for how long, and every recorded change to it. */
+  async history(user: RequestUser, id: string): Promise<RoomHistoryView> {
+    const room = await this.requireRoom(user, id);
+    this.access.assertHome(user, 'resident:view', room.careHomeId);
+    const [allocations, audit] = await Promise.all([
+      this.prisma.residentRoomAllocation.findMany({ where: { roomId: id, organisationId: user.organisationId as string }, orderBy: { fromDate: 'desc' }, take: 100 }),
+      this.prisma.auditLog.findMany({ where: { organisationId: user.organisationId as string, entityType: ROOM_ENTITY, entityId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    ]);
+    const people = await this.prisma.resident.findMany({ where: { id: { in: [...new Set(allocations.map((row) => row.residentId))] } }, select: { id: true, firstName: true, lastName: true, preferredName: true } });
+    const nameById = new Map(people.map((person) => [person.id, displayName(person)]));
+    const now = Date.now();
+    return {
+      roomId: id,
+      roomName: room.name,
+      stays: allocations.map((row) => ({
+        residentId: row.residentId, displayName: nameById.get(row.residentId) ?? 'Resident', from: row.fromDate.toISOString().slice(0, 10), to: row.toDate ? row.toDate.toISOString().slice(0, 10) : null,
+        days: Math.max(0, Math.round(((row.toDate?.getTime() ?? now) - row.fromDate.getTime()) / 86_400_000)), reason: row.reason,
+      })),
+      changes: audit.map((row) => ({ action: row.action, byName: row.actorName ?? 'System', at: row.createdAt.toISOString() })),
+    };
   }
 
   async update(user: RequestUser, id: string, dto: UpdateRoomDto): Promise<RoomView> {
@@ -197,8 +221,14 @@ export class ResidentRoomsService {
       where: { organisationId, roomId: { in: rows.map((row) => row.id) }, status: { in: HOLDING_STATUSES as never[] } },
       select: { id: true, roomId: true, status: true, firstName: true, lastName: true, preferredName: true },
     });
+    const photoRows = residents.length ? await this.prisma.evidence.findMany({
+      where: { organisationId, deletedAt: null, linkedEntityType: 'Resident', linkedEntityId: { in: residents.map((resident) => resident.id) }, category: RESIDENT_PHOTO_CATEGORY, mimeType: { startsWith: 'image/' } },
+      select: { id: true, linkedEntityId: true },
+      orderBy: { createdAt: 'asc' },
+    }) : [];
+    const photos = new Map(photoRows.map((photo) => [photo.linkedEntityId as string, photo.id]));
     return rows.map((row) => {
-      const here = residents.filter((resident) => resident.roomId === row.id).map((resident) => ({ residentId: resident.id, displayName: displayName(resident), status: resident.status as ResidentStatus }));
+      const here = residents.filter((resident) => resident.roomId === row.id).map((resident) => ({ residentId: resident.id, displayName: displayName(resident), status: resident.status as ResidentStatus, photoEvidenceId: photos.get(resident.id) ?? null }));
       return {
         id: row.id,
         careHomeId: row.careHomeId,

@@ -12,6 +12,7 @@ import { DATED_STATE_TONES, EMPLOYMENT_STATUS_LABELS, WORKFORCE_STATE_TONES, WOR
 import type { PersonRecordKind, WorkforceTabKey } from '../../../../interfaces/workforce.interface';
 import { services } from '../../../../lib/api';
 import { downloadEvidence } from '../../../../lib/download';
+import { PersonPhotoControls } from '../../../../components/PersonPhotoControls';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 
@@ -69,6 +70,9 @@ function DetailView() {
           </>
         }
       />
+      <div className="card">
+        <PersonPhotoControls userId={detail.id} name={detail.name} size={72} canEdit={canManageUsers} />
+      </div>
       <div className="card">
         <div className="grid auto" style={{ gap: '1rem' }}>
           <div><div className="muted small-text">Overall</div><StatusFrom map={WORKFORCE_STATE_TONES} value={detail.state} /></div>

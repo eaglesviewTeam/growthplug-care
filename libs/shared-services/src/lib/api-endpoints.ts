@@ -57,6 +57,7 @@ export const API_ENDPOINTS = {
     reactivate: (id: string) => `/users/${id}/reactivate`,
     resendInvitation: (id: string) => `/users/${id}/resend-invitation`,
     assignments: (id: string) => `/users/${id}/assignments`,
+    avatar: (id: string) => `/users/${id}/avatar`,
     assignment: (id: string, assignmentId: string) => `/users/${id}/assignments/${assignmentId}`,
   },
   tasks: {

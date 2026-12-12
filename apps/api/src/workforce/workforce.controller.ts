@@ -20,6 +20,7 @@ import {
 import { WorkforceCoursesService } from './workforce-courses.service';
 import { WorkforceRecordsService } from './workforce-records.service';
 import { WorkforceSyncService } from './workforce-sync.service';
+import { WorkforceWellbeingService } from './workforce-wellbeing.service';
 import { WorkforceService } from './workforce.service';
 
 /** Static routes are declared before `:userId` so they are never read as a person's id. */
@@ -30,6 +31,7 @@ export class WorkforceController {
     private readonly courses: WorkforceCoursesService,
     private readonly records: WorkforceRecordsService,
     private readonly sync: WorkforceSyncService,
+    private readonly wellbeing: WorkforceWellbeingService,
   ) {}
 
   @Get()
@@ -42,6 +44,12 @@ export class WorkforceController {
   @Get('me')
   me(@CurrentUser() user: RequestUser) {
     return this.workforce.me(user);
+  }
+
+  @Get('wellbeing')
+  @RequirePermission('workforce', 'view')
+  wellbeingList(@CurrentUser() user: RequestUser, @Query('careHomeId') careHomeId?: string) {
+    return this.wellbeing.list(user, careHomeId);
   }
 
   @Get('outstanding')
