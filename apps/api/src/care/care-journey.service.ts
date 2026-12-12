@@ -138,7 +138,7 @@ export class CareJourneyService {
     ]);
     const applies = new Map(overrides.map((row) => [row.formKey, row.applies]));
     return forms
-      .filter((form) => form.status === 'PUBLISHED')
+      .filter((form) => form.status === 'PUBLISHED' && form.applicability !== 'STAFF')
       .sort((a, b) => a.category.sortOrder - b.category.sortOrder || a.name.localeCompare(b.name))
       .map((form) => {
         const mine = responses.filter((row) => row.formKey === form.key);
@@ -155,7 +155,7 @@ export class CareJourneyService {
   // ── helpers ───────────────────────────────────────────────────────────────
   private async requireForm(organisationId: string, careHomeId: string, formKey: string) {
     const form = (await this.forms.effective(organisationId, careHomeId)).find((row) => row.key === formKey);
-    if (!form || form.status !== 'PUBLISHED') throw new NotFoundException('That form is not in use in this care home.');
+    if (!form || form.status !== 'PUBLISHED' || form.applicability === 'STAFF') throw new NotFoundException('That form is not in use in this care home.');
     return form;
   }
 

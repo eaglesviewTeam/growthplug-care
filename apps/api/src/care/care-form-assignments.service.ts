@@ -48,6 +48,8 @@ export class CareFormAssignmentsService {
     const form = (await this.forms.effective(organisationId, dto.careHomeId ?? null)).find((row) => row.key === dto.formKey && row.status === 'PUBLISHED');
     if (!form) throw new NotFoundException('That form is not in use.');
     this.checkDates(dto.startsOn, dto.endsOn);
+    if (dto.audience === 'RESIDENT' && form.applicability === 'STAFF') throw new BadRequestException('That is a staff form. It cannot be given to residents.');
+    if (dto.audience === 'STAFF' && form.applicability !== 'STAFF') throw new BadRequestException('That is a resident form. Choose a staff form.');
     if (dto.audience === 'RESIDENT' && dto.staffUserId) throw new BadRequestException('A form for residents is not assigned to a staff member.');
     if (dto.audience === 'STAFF' && dto.residentId) throw new BadRequestException('A form for staff is not assigned to a resident.');
     let careHomeId = dto.careHomeId ?? null;
