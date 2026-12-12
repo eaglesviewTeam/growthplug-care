@@ -49,8 +49,8 @@ export class CareController {
   /** Anyone who can record an assessment needs the question sets. */
   @Get('assessment-types')
   @RequirePermission('clinical', 'create')
-  assessmentTypes() {
-    return this.assessments.definitions();
+  assessmentTypes(@CurrentUser() user: RequestUser) {
+    return this.assessments.definitions(user);
   }
 
   /** The residents the person can record for, so they can choose who they are with. */

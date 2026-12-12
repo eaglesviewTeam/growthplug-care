@@ -1,5 +1,6 @@
 import {
   ASSESSMENT_DEFINITIONS,
+  type AssessmentWording,
   classifyCareDate,
   scoreAssessment,
   type AssessmentSummary,
@@ -89,9 +90,9 @@ export function toReviewView(row: any, names: Map<string, string>): CareReviewVi
 }
 
 /** The stored answers hold the option index per question, and the assessor's notes beside them. */
-export function readAnswers(stored: unknown): { answers: Record<string, number>; notes: string | null } {
-  const value = (stored ?? {}) as { answers?: Record<string, number>; notes?: string };
-  return { answers: value.answers ?? {}, notes: value.notes ?? null };
+export function readAnswers(stored: unknown): { answers: Record<string, number>; notes: string | null; wording: AssessmentWording | null } {
+  const value = (stored ?? {}) as { answers?: Record<string, number>; notes?: string; wording?: AssessmentWording };
+  return { answers: value.answers ?? {}, notes: value.notes ?? null, wording: value.wording ?? null };
 }
 
 export function toAssessmentSummary(row: any, names: Map<string, string>, now = new Date()): AssessmentSummary {

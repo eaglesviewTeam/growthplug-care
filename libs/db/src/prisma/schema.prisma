@@ -4106,6 +4106,20 @@ model MedicationMissedAlert {
   @@map("medication_missed_alerts")
 }
 
+/// A home's own words for an assessment tool. Only labels live here; points, bands and review days stay in code.
+model CareAssessmentWording {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  assessmentType String   @map("assessment_type")
+  wording        Json
+  updatedBy      Json?    @map("updated_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([organisationId, assessmentType])
+  @@map("care_assessment_wording")
+}
+
 enum CareActivityOutcome {
   DONE
   NOT_DONE
