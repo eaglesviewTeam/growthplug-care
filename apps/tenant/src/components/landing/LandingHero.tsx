@@ -34,7 +34,6 @@ export function LandingHero() {
             <span className={styles.floatDot}><Heart aria-hidden="true" /></span>
             <span><b>Wellbeing check done</b><small>Willow Court · 10:42</small></span>
           </div>
-          <p className={styles.caption}>Sample figures shown</p>
         </div>
       </div>
     </section>
