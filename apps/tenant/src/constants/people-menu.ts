@@ -20,13 +20,15 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health', '/care/health/categories', '/care/medication'], gate: '/care',
+    ...CARE, label: 'Care overview', icon: HeartPulse, href: '/care', exact: true, alsoActiveFor: ['/care/plans', '/care/daily-log', '/care/health', '/care/health/categories', '/care/medication', '/care/assessments'], gate: '/care',
     children: [
       { label: 'Overview', href: '/care', exact: true },
       { label: 'All care plans', href: '/care/plans', anyOf: ['clinical:view'] },
       { label: 'Daily care activities', href: '/care/daily-log', anyOf: ['clinical:view'] },
       { label: 'Health and wellbeing', href: '/care/health', anyOf: ['clinical:view'] },
-      { label: 'Medication', href: '/care/medication', anyOf: ['clinical:view'] },
+      { label: 'Medication', href: '/care/medication', exact: true, anyOf: ['clinical:view'] },
+      { label: 'Medication round', href: '/care/medication/round', anyOf: ['medication:view'], alsoActiveFor: ['/care/medication/chart'] },
+      { label: 'Assessment wording', href: '/care/assessments/wording', anyOf: ['clinical:configure'] },
     ],
   },
   {

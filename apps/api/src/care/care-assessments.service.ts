@@ -4,8 +4,11 @@ import {
   ASSESSMENT_DEFINITIONS,
   ASSESSMENT_TOOL_NOTICE,
   ASSESSMENT_TYPES,
+  applyAssessmentWording,
   assessmentAnswerProblems,
   nextAssessmentDue,
+  trimAssessmentWording,
+  type AssessmentWording,
   scoreAssessment,
   type AssessmentDefinition,
   type AssessmentDetail,
@@ -23,6 +26,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { enumFilter, scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CareAssessmentWordingService } from './care-assessment-wording.service';
 import { CareResidentService } from './care-resident.service';
 import { CareScopeService } from './care-scope.service';
 import { CARE_ACCESS_ACTIONS, FUTURE_TOLERANCE_MINUTES, IN_USE_PLAN_STATUSES, PLANNABLE_RESIDENT_STATUSES } from './constants/care.constants';
@@ -31,6 +35,12 @@ import { ASSESSMENT_INCLUDE, readAnswers, toAssessmentSummary } from './helpers/
 
 const ASSESSMENT_ENTITY = 'ResidentAssessment';
 const HIGH_LEVELS: RiskLevel[] = ['HIGH', 'CRITICAL'];
+
+/** The words an assessment was answered with, kept with it so renaming an option later never changes an old record. Null when the built-in words were used. */
+function wordingUsed(type: AssessmentType, used: AssessmentDefinition): AssessmentWording | null {
+  const base = ASSESSMENT_DEFINITIONS[type];
+  return trimAssessmentWording(base, { description: used.description, questions: Object.fromEntries(used.questions.map((question) => [question.id, { label: question.label, options: question.options.map((option) => option.label) }])) });
+}
 
 /** Recording and reading resident assessments. The tools are simplified prompts, not validated clinical instruments. */
 @Injectable()
@@ -42,10 +52,12 @@ export class CareAssessmentsService {
     private readonly notifications: NotificationsService,
     private readonly residents: CareResidentService,
     private readonly scope: CareScopeService,
+    private readonly wording: CareAssessmentWordingService,
   ) {}
 
-  definitions(): { notice: string; types: AssessmentDefinition[] } {
-    return { notice: ASSESSMENT_TOOL_NOTICE, types: ASSESSMENT_TYPES.map((type) => ASSESSMENT_DEFINITIONS[type]) };
+  /** The question sets, in the home's own words. */
+  async definitions(user: RequestUser): Promise<{ notice: string; types: AssessmentDefinition[] }> {
+    return { notice: ASSESSMENT_TOOL_NOTICE, types: await this.wording.definitions(user.organisationId as string) };
   }
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -94,7 +106,7 @@ export class CareAssessmentsService {
   async record(user: RequestUser, dto: RecordAssessmentDto): Promise<AssessmentDetail> {
     const resident = await this.residents.require(user, dto.residentId, 'clinical:create', PLANNABLE_RESIDENT_STATUSES);
     const type = dto.type as AssessmentType;
-    const definition = ASSESSMENT_DEFINITIONS[type];
+    const definition = await this.wording.definition(user.organisationId as string, type);
     const assessedAt = dto.assessedAt ? new Date(dto.assessedAt) : new Date();
     if (Number.isNaN(assessedAt.getTime()) || assessedAt.getTime() > Date.now() + FUTURE_TOLERANCE_MINUTES * 60_000) throw new BadRequestException('The assessment date cannot be in the future.');
 
@@ -121,7 +133,7 @@ export class CareAssessmentsService {
         assessorId: user.id,
         score,
         riskLevel,
-        answers: { answers: definition.freeForm ? {} : dto.answers ?? {}, notes: dto.notes?.trim() ?? null },
+        answers: { answers: definition.freeForm ? {} : dto.answers ?? {}, notes: dto.notes?.trim() ?? null, ...(wordingUsed(type, definition) ? { wording: wordingUsed(type, definition) } : {}) } as never,
         outcome: dto.outcome?.trim() ?? null,
         nextDueAt: nextAssessmentDue(definition, riskLevel, assessedAt),
         createdBy: CreatorHelper.resolve(user),
@@ -141,8 +153,9 @@ export class CareAssessmentsService {
   async detail(row: any): Promise<AssessmentDetail> {
     const names = await this.residents.userNames([row.assessorId]);
     const type = row.type as AssessmentType;
-    const definition = ASSESSMENT_DEFINITIONS[type];
-    const { answers, notes } = readAnswers(row.answers);
+    // The words the assessment was answered with. Older records have none stored, so they keep the built-in words.
+    const { answers, notes, wording } = readAnswers(row.answers);
+    const definition = applyAssessmentWording(ASSESSMENT_DEFINITIONS[type], wording);
     const high = HIGH_LEVELS.includes(row.riskLevel);
     const domain: CarePlanDomain | null = high ? definition.carePlanDomain : null;
     const inUse = domain
