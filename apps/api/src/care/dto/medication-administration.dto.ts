@@ -45,6 +45,12 @@ export class DueDosesQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsOptional() date?: string;
 }
 
+export class RecordGpReviewDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/) reviewedOn: string;
+  @IsString() @MaxLength(120) gpName: string;
+  @IsString() @IsOptional() @MaxLength(1000) note?: string;
+}
+
 export class ChartQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/) from: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) to: string;

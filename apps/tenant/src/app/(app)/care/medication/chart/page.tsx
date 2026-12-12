@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import type { MedicationChart } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextField, formatDateTime } from '@growthplug-care/shared-ui';
+import { GpReviewCard } from '../../../../../components/care/medication/GpReviewCard';
 import { CHART_DAYS, DOSE_STATUS_TONES } from '../../../../../constants/medication-administration';
 import { downloadMedicationChart } from '../../../../../lib/download';
 import { usePermission } from '../../../../../lib/usePermission';
@@ -59,6 +60,7 @@ function Chart() {
           </tbody>
         </table>
       </div>
+      {chart ? <GpReviewCard residentId={residentId} careHomeId={chart.doses[0]?.careHomeId} /> : null}
       {chart?.asNeededRecords.length ? (
         <div className="card" style={{ marginTop: '1rem' }}>
           <h3 style={{ marginTop: 0 }}>As-needed doses</h3>

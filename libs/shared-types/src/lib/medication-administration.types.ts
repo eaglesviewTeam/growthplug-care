@@ -120,3 +120,20 @@ export interface MedicationChart {
   doses: DueDose[];
   asNeededRecords: (DoseRecordView & { medicationName: string })[];
 }
+
+/** A note that a GP reviewed a resident's medicine list, written by staff. */
+export interface MedicationGpReviewView {
+  id: string;
+  residentId: string;
+  reviewedOn: string;
+  gpName: string;
+  note: string | null;
+  recordedByName: string;
+  recordedAt: string;
+}
+
+/** The sentence shown for a review, such as "GP reviewed this list on 3 March 2027 (Dr Patel)". */
+export function describeGpReview(review: Pick<MedicationGpReviewView, 'reviewedOn' | 'gpName'>): string {
+  const date = new Date(`${review.reviewedOn}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `GP reviewed this list on ${date} (${review.gpName})`;
+}
