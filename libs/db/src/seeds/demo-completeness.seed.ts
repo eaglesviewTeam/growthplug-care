@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated-client';
+import { seedNewHomes } from './new-homes.seed';
 import { STAFF_FORM_KEY, STAFF_WELLBEING_FORM } from './people-restructure.seed';
 
 const DAY = 86_400_000;
@@ -63,6 +64,9 @@ export async function seedDemoCompleteness(prisma: PrismaClient, organisationId:
     });
     added = true;
   }
+
+  // Homes with rooms but nobody in them get staff, residents and shifts.
+  if (await seedNewHomes(prisma, organisationId)) added = true;
 
   // Appointments and care notes for a handful of residents, not only the first.
   const author = (await prisma.user.findFirst({ where: { organisationId, email: 'joseph.mensah@careplusparadise.test' }, select: { id: true, displayName: true } })) ?? (await prisma.user.findFirst({ where: { organisationId }, select: { id: true, displayName: true } }));
