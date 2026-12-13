@@ -84,9 +84,9 @@
 .mapping-list dt { color: var(--muted); font-size: .8rem; margin-bottom: .15rem; }
 .mapping-list dd { margin: 0; }
 .section-tabs { display: flex; gap: .3rem; flex-wrap: wrap; padding: 0 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
-.section-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 .9rem; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
+.section-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
 .section-tabs a:hover { color: var(--primary); }
-.section-tabs .tab-planned { flex: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: 0 .9rem; color: var(--muted); font-weight: 600; opacity: .7; cursor: default; }
+.section-tabs .tab-planned { flex: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 .9rem; color: var(--muted); font-weight: 600; opacity: .7; cursor: default; }
 .section-tabs .tab-planned .tag { font-size: .62rem; border: 1px solid var(--border); border-radius: 8px; padding: 0 .35rem; }
 .section-tabs a.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 800; }
 .hello { background: linear-gradient(120deg, var(--primary-soft), var(--surface)); border: 1px solid var(--border); border-radius: 20px; padding: 1.3rem 1.5rem; margin-bottom: 1rem; }
