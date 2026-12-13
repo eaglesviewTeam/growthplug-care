@@ -37,7 +37,7 @@ export default function MedicationRoundPage() {
       <PageHeader title="Medication round" subtitle="Record each dose as it is given, refused or not given. Records cannot be changed; a manager adds a correction." actions={<TextField label="Day" type="date" value={date || data?.date || ''} onChange={setDate} />} />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {alerts.length ? <div className="alert a" role="alert"><strong>Refused three times in a row:</strong> {alerts.map((row) => `${row.residentName} (${row.medicationName})`).join(', ')}</div> : null}
-      <div className="grid cols-4" style={{ marginBottom: '1rem' }}>
+      <div className="grid kpis compact">
         <KpiCard label="Due now" value={count('DUE')} tone={count('DUE') ? 'b' : undefined} />
         <KpiCard label="Late" value={count('LATE')} tone={count('LATE') ? 'a' : undefined} />
         <KpiCard label="Missed" value={count('MISSED')} tone={count('MISSED') ? 'r' : undefined} />
