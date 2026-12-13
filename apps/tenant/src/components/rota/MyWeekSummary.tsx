@@ -29,7 +29,7 @@ export function MyWeekSummary({ today }: { today: string }) {
   return (
     <div style={{ marginTop: '1rem' }}>
       <h3 style={{ margin: '0 0 .5rem' }}>My week</h3>
-      <div className="grid kpis">
+      <div className="grid kpis compact">
         <KpiCard label="Hours rostered" value={Math.round(rosteredHours(shifts) * 10) / 10} detail={`${formatDate(from)} to ${formatDate(to)}`} href="/rota/my-schedule/" />
         <KpiCard label="Hours worked" value={hoursOf(worked)} detail={`${hoursOf(approved)} approved by your manager`} href="/rota/my-timesheets/" />
         <KpiCard label="Leave waiting" value={leave.length} tone={leave.length ? 'a' : 'g'} detail={leave.length ? 'Not approved yet' : 'Nothing waiting'} href="/rota/my-schedule/" />
