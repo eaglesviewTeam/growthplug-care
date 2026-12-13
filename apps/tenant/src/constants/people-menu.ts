@@ -69,10 +69,10 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
   },
   { ...CARE, label: 'Approvals', icon: UserCheck, href: '/care/approvals', alsoActiveFor: ['/care/responses'], gate: '/care/approvals' },
   {
-    ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks', '/workforce/reviews', '/workforce/wellbeing'], gate: '/workforce',
+    ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/detail', '/workforce/outstanding', '/workforce/checks', '/workforce/reviews', '/workforce/wellbeing'], gate: '/workforce',
     // The workforce pages show their own tab bar (WorkforceTabs), so no children here or the tabs appear twice.
   },
-  { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
+  { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', alsoActiveFor: ['/workforce/courses'], gate: '/workforce/me' },
   {
     ...SCHEDULE, label: 'Staff schedule', icon: CalendarDays, href: '/rota', exact: true, alsoActiveFor: ['/rota/overview', '/rota/gaps', '/rota/requests', '/rota/setup'], gate: '/rota',
     children: [
