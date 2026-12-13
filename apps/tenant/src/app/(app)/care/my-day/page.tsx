@@ -36,19 +36,16 @@ export default function MyDayPage() {
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card" style={{ padding: '.75rem 1rem' }}>
         <div className="row" style={{ gap: '.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div className="row" style={{ gap: '.35rem', alignItems: 'flex-end' }}>
-            <button type="button" className="btn small" aria-label="Previous day" onClick={() => { setDate(addDays(date, -1)); setRangeEnd(''); }}>‹</button>
+          <div onFocusCapture={() => setShowCalendar(true)} onClick={() => setShowCalendar(true)}>
             <TextField label="From" type="date" value={date} onChange={(value) => value && setDate(value)} />
-            <button type="button" className="btn small" aria-label="Next day" onClick={() => { setDate(addDays(date, 1)); setRangeEnd(''); }}>›</button>
           </div>
           <TextField label="To (optional)" type="date" value={rangeEnd} onChange={setRangeEnd} />
           <div className="row" style={{ gap: '.35rem' }}>
-            <button type="button" className="btn small" onClick={() => { setDate(isoDay(new Date())); setRangeEnd(''); }}>Today</button>
-            <button type="button" className="btn small" aria-expanded={showCalendar} onClick={() => setShowCalendar((value) => !value)}>{showCalendar ? 'Hide calendar' : 'Calendar'}</button>
+            <button type="button" className="btn small" onClick={() => { setDate(isoDay(new Date())); setRangeEnd(''); setShowCalendar(false); }}>Today</button>
           </div>
         </div>
         <p className="muted small-text" style={{ margin: '.5rem 0 0' }}>Pick one day, or add an end date to see up to {MAX_RANGE_DAYS} days.</p>
-        {showCalendar ? <div style={{ marginTop: '.75rem' }}><DayCalendar value={date} onPick={(picked) => { setDate(picked); setRangeEnd(''); }} /></div> : null}
+        {showCalendar ? <div style={{ marginTop: '.75rem' }}><DayCalendar value={date} onPick={(picked) => { setDate(picked); setRangeEnd(''); setShowCalendar(false); }} /></div> : null}
       </div>
       {days.length && !days[0].residents.length ? <div className="card empty" style={{ marginTop: '1rem' }}><strong>No residents are assigned to you.</strong><p className="muted">Your manager assigns residents to you.</p></div> : null}
       {days.length && days[0].residents.length ? (
