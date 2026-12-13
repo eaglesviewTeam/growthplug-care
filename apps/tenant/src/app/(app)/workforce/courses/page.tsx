@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { TrainingCourseView } from '@growthplug-care/shared-types';
-import { ConfirmDialog, DataTable, ListToolbar, PageHeader, Paginator, StatusBadge, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { ConfirmDialog, DataTable, ListToolbar, Paginator, StatusBadge, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { CoursePanel } from '../../../../components/workforce/CoursePanel';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission, usePermission } from '../../../../lib/usePermission';
@@ -21,7 +21,6 @@ export default function CoursesPage() {
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', active: '' });
   const [editing, setEditing] = useState<TrainingCourseView | 'new' | null>(null);
   const [retiring, setRetiring] = useState<TrainingCourseView | null>(null);
-  const [syncing, setSyncing] = useState(false);
   const list = usePaginatedList<TrainingCourseView>((query) => services.workforce.courses(query), filters);
 
   async function retire() {
@@ -36,28 +35,16 @@ export default function CoursesPage() {
     }
   }
 
-  async function sync() {
-    setSyncing(true);
-    try {
-      const result = await services.workforce.sync();
-      toast(result.configured ? `Synced: ${result.created} added, ${result.updated} updated, ${result.skipped} skipped.` : 'BudLearn is not connected yet, so nothing was fetched.');
-      list.reload();
-    } catch (error) {
-      toast(messageOf(error), 'error');
-    } finally {
-      setSyncing(false);
-    }
-  }
 
   if (!canView && !canConfigure) return <div className="card empty"><strong>You do not have access to the course list.</strong></div>;
 
   return (
     <>
-      <PageHeader
-        title="Training courses"
-        subtitle="What training exists, how long it lasts and who needs it."
-        actions={canConfigure ? <><button type="button" className="btn" onClick={sync} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync from BudLearn'}</button><button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ New course</button></> : undefined}
-      />
+      {canConfigure ? (
+        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: '.75rem' }}>
+          <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ New course</button>
+        </div>
+      ) : null}
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by name or code…" filters={[{ key: 'active', label: 'courses', options: [{ value: 'true', label: 'In use' }, { value: 'false', label: 'Retired' }] }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}

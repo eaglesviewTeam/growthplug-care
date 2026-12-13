@@ -16,6 +16,7 @@ export default function PrnAndTopicalsPage() {
   const [topicals, setTopicals] = useState<MedicationRegisterRow[]>([]);
   const [error, setError] = useState('');
   const [givingId, setGivingId] = useState<string | null>(null);
+  const [view, setView] = useState<'prn' | 'topicals'>('prn');
 
   const load = useCallback(() => {
     services.careMedication.due(careHomeId ? { careHomeId } : undefined).then((result) => { setData(result); setError(''); }).catch((failure) => setError(messageOf(failure)));
@@ -28,8 +29,11 @@ export default function PrnAndTopicalsPage() {
     <>
       <PageHeader title="PRN and topicals" subtitle="Medicines given when a resident needs them. Each dose is checked against the gap and daily limit set for it." />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
-      <div className="card flush">
-        <h3 style={{ margin: '1rem 1rem 0' }}>As needed (PRN)</h3>
+      <div className="seg" role="group" aria-label="Which medicines">
+        <button type="button" className={view === 'prn' ? 'on' : undefined} onClick={() => setView('prn')}>As needed (PRN)</button>
+        <button type="button" className={view === 'topicals' ? 'on' : undefined} onClick={() => setView('topicals')}>Creams, patches and other topicals</button>
+      </div>
+      {view === 'prn' ? <div className="card flush">
         <DataTable
           loading={!data && !error}
           rows={data?.asNeeded ?? []}
@@ -43,9 +47,8 @@ export default function PrnAndTopicalsPage() {
             { key: 'give', header: '', render: (row) => (data?.permissions.canRecord ? <button type="button" className="btn small primary" onClick={() => setGivingId(row.id)}>Give</button> : null) },
           ]}
         />
-      </div>
-      <div className="card flush" style={{ marginTop: '1rem' }}>
-        <h3 style={{ margin: '1rem 1rem 0' }}>Creams, patches and other topicals</h3>
+      </div> : null}
+      {view === 'topicals' ? <div className="card flush">
         <DataTable
           loading={false}
           rows={topicals}
@@ -58,7 +61,7 @@ export default function PrnAndTopicalsPage() {
             { key: 'when', header: 'When', render: (row) => row.frequency ?? <span className="muted">Not said</span> },
           ]}
         />
-      </div>
+      </div> : null}
       {giving ? <AsNeededPanel schedule={giving} onClose={() => setGivingId(null)} onSaved={load} /> : null}
     </>
   );

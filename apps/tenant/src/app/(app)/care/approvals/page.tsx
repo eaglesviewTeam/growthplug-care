@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CARE_APPROVAL_KINDS, CARE_APPROVAL_KIND_LABELS, type CareApprovalItem, type CareApprovalKind } from '@growthplug-care/shared-types';
 import { CheckboxField, DataTable, PageHeader, Paginator, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { ApprovalPopup, approvalTarget } from '../../../../components/care/ApprovalPopup';
 import { EmergingReviews } from '../../../../components/care/EmergingReviews';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -16,6 +17,7 @@ export default function CareApprovalsPage() {
   const canConfigure = usePermission('clinical:configure', careHomeId || undefined);
   const [kind, setKind] = useState<CareApprovalKind>('FORM');
   const [emerging, setEmerging] = useState(false);
+  const [opened, setOpened] = useState<ReturnType<typeof approvalTarget>>(null);
   const [selfApproval, setSelfApproval] = useState<boolean | null>(null);
   const list = usePaginatedList<CareApprovalItem>((query) => services.careApprovals.queue({ ...query, kind }), { kind, careHomeId });
 
@@ -47,7 +49,7 @@ export default function CareApprovalsPage() {
           loading={list.loading}
           rows={list.rows}
           rowKey={(row) => row.id}
-          onRowClick={(row) => router.push(row.link)}
+          onRowClick={(row) => { const target = approvalTarget(row.link); if (target) setOpened(target); else router.push(row.link); }}
           emptyTitle="Nothing is waiting"
           columns={[
             { key: 'resident', header: 'Resident', render: (row) => <><div className="cell-title">{row.residentName}</div><div className="cell-sub">{row.careHomeName}</div></> },
@@ -58,6 +60,7 @@ export default function CareApprovalsPage() {
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
       </div> : null}
+      {opened ? <ApprovalPopup target={opened} onClose={() => setOpened(null)} onChanged={list.reload} /> : null}
       {selfApproval !== null && !emerging ? (
         <div className="card" style={{ marginTop: '1rem' }}>
           <CheckboxField label="In this home, a manager may approve a care plan they wrote themselves" checked={selfApproval} onChange={toggle} />

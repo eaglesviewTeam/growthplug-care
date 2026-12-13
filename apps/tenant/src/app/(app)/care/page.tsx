@@ -28,6 +28,7 @@ function CareView() {
   const [kind, setKind] = useState<OversightKind>((params.get('kind') as OversightKind) ?? 'REVIEWS_OVERDUE');
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', careHomeId: careHomeContext });
   const [recording, setRecording] = useState<Recording>(null);
+  const [view, setView] = useState<'attention' | 'homes' | 'record'>('attention');
   const list = usePaginatedList<CareOversightItem>((query) => services.care.oversightItems({ ...query, kind }), { ...filters, kind });
 
   useEffect(() => {
@@ -47,18 +48,23 @@ function CareView() {
 
       {canView ? (
         <>
-          <div className="grid kpis" role="list" aria-label="What needs attention">
+          <div className="grid kpis compact" role="list" aria-label="What needs attention">
             {OVERSIGHT_TILES.map((tile) => {
               const value = overview ? (overview.totals as unknown as Record<string, number>)[tile.countKey] : 0;
               return (
                 <div key={tile.kind} role="listitem">
-                  <KpiCard label={tile.label} value={overview ? value : '…'} tone={value ? tile.tone : 'g'} detail={kind === tile.kind ? 'Showing below' : 'Show the list'} onClick={() => setKind(tile.kind)} />
+                  <KpiCard label={tile.label} value={overview ? value : '…'} tone={value ? tile.tone : 'g'} detail={kind === tile.kind ? 'Showing below' : undefined} onClick={() => { setKind(tile.kind); setView('attention'); }} />
                 </div>
               );
             })}
           </div>
 
-          <div className="card flush">
+          <div className="seg" role="group" aria-label="Show">
+            <button type="button" className={view === 'attention' ? 'on' : undefined} onClick={() => setView('attention')}>Needs attention</button>
+            {overview && overview.homes.length > 1 ? <button type="button" className={view === 'homes' ? 'on' : undefined} onClick={() => setView('homes')}>By care home</button> : null}
+            {canRecord ? <button type="button" className={view === 'record' ? 'on' : undefined} onClick={() => setView('record')}>Record care</button> : null}
+          </div>
+          {view === 'attention' ? <div className="card flush">
             <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>{OVERSIGHT_TILES.find((tile) => tile.kind === kind)?.label}</h3></div>
             <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by name or reference…" />
             <p className="muted small-text" style={{ margin: '0 1rem' }}><strong>Level</strong> is the risk level from the latest assessment, set when an assessment is recorded. <strong>Date</strong> is when the review or assessment is due, set on the care plan or by the assessment's review schedule.</p>
@@ -78,10 +84,10 @@ function CareView() {
               ]}
             />
             <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-          </div>
+          </div> : null}
 
-          {overview && overview.homes.length > 1 ? (
-            <div className="card flush" style={{ marginTop: '1rem' }}>
+          {view === 'homes' && overview && overview.homes.length > 1 ? (
+            <div className="card flush">
               <div style={{ padding: '1rem 1rem 0' }}><h3 style={{ margin: 0 }}>By care home</h3><div className="cell-sub">Use the care home selector at the top to look at one home.</div></div>
               <DataTable
                 loading={false}
@@ -101,11 +107,11 @@ function CareView() {
         </>
       ) : null}
 
-      {canRecord ? (
-        <div style={{ marginTop: '1rem' }}>
+      {canRecord && (view === 'record' || !canView) ? (
+        <div>
           <ResidentPicker onObservation={(resident) => setRecording({ mode: 'observation', resident })} onAssessment={(resident) => setRecording({ mode: 'assessment', resident })} />
         </div>
-      ) : !canView ? (
+      ) : !canView && !canRecord ? (
         <div className="card empty"><strong>You do not have access to care records.</strong></div>
       ) : null}
 

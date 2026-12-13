@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { APPROVER_TIER_LABELS, formatPounds, type ActivityView, type PurchaseRequestDetail } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextAreaField, formatDate, formatDateTime, toast } from '@growthplug-care/shared-ui';
@@ -14,6 +14,7 @@ import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
 
 function DetailView() {
+  const router = useRouter();
   const id = useSearchParams().get('id') ?? '';
   const [request, setRequest] = useState<PurchaseRequestDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -138,7 +139,7 @@ function DetailView() {
       </div>
       {dialog ? <DecisionDialog requestId={request.id} mode={dialog} onClose={() => setDialog(null)} onDone={load} /> : null}
       {editing ? <RequestPanel existing={request} onClose={() => setEditing(false)} onSaved={load} /> : null}
-      {ordering ? <CreateOrderPanel requestId={request.id} onClose={() => setOrdering(false)} onCreated={(order) => { window.location.href = `/procurement/orders/detail/?id=${order.id}`; }} /> : null}
+      {ordering ? <CreateOrderPanel requestId={request.id} onClose={() => setOrdering(false)} onCreated={(order) => { router.push(`/procurement/orders/detail/?id=${order.id}`); }} /> : null}
     </>
   );
 }
