@@ -70,14 +70,7 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
   { ...CARE, label: 'Approvals', icon: UserCheck, href: '/care/approvals', alsoActiveFor: ['/care/responses'], gate: '/care/approvals' },
   {
     ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks', '/workforce/reviews', '/workforce/wellbeing'], gate: '/workforce',
-    children: [
-      { label: 'Staff directory', href: '/workforce', exact: true, alsoActiveFor: ['/workforce/detail'] },
-      { label: 'Pre-employment and checks', href: '/workforce/checks', anyOf: ['workforce:view'] },
-      { label: 'Supervisions and appraisals', href: '/workforce/reviews', anyOf: ['workforce:view'] },
-      { label: 'Absence and wellbeing', href: '/workforce/wellbeing', anyOf: ['workforce:view'] },
-      { label: 'Compliance due', href: '/workforce/outstanding', anyOf: ['workforce:view'] },
-      { label: 'Training courses', href: '/workforce/courses', anyOf: ['workforce:view'] },
-    ],
+    // The workforce pages show their own tab bar (WorkforceTabs), so no children here or the tabs appear twice.
   },
   { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
   { ...SCHEDULE, label: 'Shift overview', icon: LayoutGrid, href: '/rota/overview', exact: true, gate: '/rota/overview' },
