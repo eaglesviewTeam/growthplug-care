@@ -54,6 +54,16 @@ export async function seedDemoCompleteness(prisma: PrismaClient, organisationId:
     added = true;
   }
 
+  // Homes with no rooms get a set, so Rooms and beds and the bed counts are not zero.
+  for (const home of homes) {
+    if (await prisma.room.count({ where: { careHomeId: home.id, deletedAt: null } })) continue;
+    await prisma.room.createMany({
+      data: Array.from({ length: 12 }, (_, index) => ({ organisationId, careHomeId: home.id, name: String(index + 1), floor: index < 6 ? 'Ground' : 'First', roomType: index % 4 === 3 ? 'Double' : 'Single', capacity: index % 4 === 3 ? 2 : 1 })),
+      skipDuplicates: true,
+    });
+    added = true;
+  }
+
   // Appointments and care notes for a handful of residents, not only the first.
   const author = (await prisma.user.findFirst({ where: { organisationId, email: 'joseph.mensah@careplusparadise.test' }, select: { id: true, displayName: true } })) ?? (await prisma.user.findFirst({ where: { organisationId }, select: { id: true, displayName: true } }));
   const residents = await prisma.resident.findMany({ where: { organisationId, status: 'ADMITTED' }, select: { id: true, careHomeId: true }, orderBy: { createdAt: 'asc' }, take: 8 });
