@@ -20,6 +20,7 @@ export default function MyWorkTodayPage() {
   const [unread, setUnread] = useState<CareHandoverView[]>([]);
   const [formsDue, setFormsDue] = useState(0);
   const [day, setDay] = useState<CareDay | null>(null);
+  const [tab, setTab] = useState<'today' | 'week'>('today');
 
   useEffect(() => {
     services.rota.myShifts({ from: today, to: today, limit: 20 }).then((result) => setShifts(result.data)).catch(() => setShifts([]));
@@ -38,22 +39,27 @@ export default function MyWorkTodayPage() {
   return (
     <>
       <PageHeader title="My work today" subtitle={formatDate(today)} />
-      <div className="grid kpis">
-        <KpiCard label="Shifts today" value={shifts.length} />
-        {canCare ? <KpiCard label="Unread handovers" value={unread.length} tone={unread.length ? 'a' : 'g'} href="/care/handover/" /> : null}
-        {canCare ? <KpiCard label="Activities left" value={left} tone={overdue ? 'r' : 'g'} detail={overdue ? `${overdue} overdue` : undefined} href="/care/my-day/" /> : null}
-        {canMedicate ? <KpiCard label="Medicines due" value={doses.length} tone={doses.some((dose) => dose.status === 'MISSED') ? 'r' : doses.length ? 'a' : 'g'} detail={doses.some((dose) => dose.status !== 'DUE') ? `${doses.filter((dose) => dose.status !== 'DUE').length} late or missed` : undefined} href="/care/medication/round/" /> : null}
-        {canCare ? <KpiCard label="Forms to fill in" value={formsDue} tone={formsDue ? 'a' : 'g'} href="/care/forms/staff/" /> : null}
+      <div className="seg" role="group" aria-label="Show">
+        <button type="button" className={tab === 'today' ? 'on' : undefined} onClick={() => setTab('today')}>Today</button>
+        <button type="button" className={tab === 'week' ? 'on' : undefined} onClick={() => setTab('week')}>My week</button>
       </div>
-      <div className="card row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+      {tab === 'today' ? <>
+      {!shifts.length ? <div className="card" style={{ padding: '.75rem 1rem', marginBottom: '1rem' }}><strong>No shift rostered today</strong></div> : <ShiftList rows={shifts} showPerson={false} />}
+      <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', margin: '0 0 1rem' }}>
         <Link href="/rota/clock/" className="btn primary">Clock in or out</Link>
         {canCare ? <Link href="/care/my-day/" className="btn">My activities</Link> : null}
         {canMedicate ? <Link href="/care/medication/round/" className="btn">Medication round</Link> : null}
         {canCare ? <Link href="/care/handover/" className="btn">Handovers</Link> : null}
         <Link href="/rota/my-schedule/" className="btn">My schedule</Link>
       </div>
-      {!shifts.length ? <div className="card empty"><strong>No shift rostered today</strong></div> : <ShiftList rows={shifts} showPerson={false} />}
-      <MyWeekSummary today={today} />
+      {canCare || canMedicate ? <h3 style={{ margin: '0 0 .5rem' }}>Waiting for you</h3> : null}
+      <div className="grid kpis compact">
+        {canCare ? <KpiCard label="Unread handovers" value={unread.length} tone={unread.length ? 'a' : 'g'} href="/care/handover/" /> : null}
+        {canCare ? <KpiCard label="Activities left" value={left} tone={overdue ? 'r' : 'g'} detail={overdue ? `${overdue} overdue` : undefined} href="/care/my-day/" /> : null}
+        {canMedicate ? <KpiCard label="Medicines due" value={doses.length} tone={doses.some((dose) => dose.status === 'MISSED') ? 'r' : doses.length ? 'a' : 'g'} detail={doses.some((dose) => dose.status !== 'DUE') ? `${doses.filter((dose) => dose.status !== 'DUE').length} late or missed` : undefined} href="/care/medication/round/" /> : null}
+        {canCare ? <KpiCard label="Forms to fill in" value={formsDue} tone={formsDue ? 'a' : 'g'} href="/care/forms/staff/" /> : null}
+      </div>
+      </> : <MyWeekSummary today={today} />}
     </>
   );
 }

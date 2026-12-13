@@ -3,9 +3,9 @@ import { seedMedicationSamples } from './medication-samples.seed';
 import { seedMedicationOversightSamples } from './medication-oversight-samples.seed';
 
 const DAY = 86_400_000;
-const STAFF_FORM_KEY = 'staff-wellbeing';
+export const STAFF_FORM_KEY = 'staff-wellbeing';
 
-const STAFF_WELLBEING_FORM = {
+export const STAFF_WELLBEING_FORM = {
   sections: [
     {
       id: 'staff-wellbeing-1',

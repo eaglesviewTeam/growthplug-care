@@ -45,10 +45,6 @@ function ManageResidentsView() {
       />
       {canView ? (
         <>
-          <div className="seg" role="group" aria-label="How to show residents">
-            <button type="button" className={view === 'list' ? 'on' : undefined} onClick={() => setView('list')}>List</button>
-            <button type="button" className={view === 'cards' ? 'on' : undefined} onClick={() => setView('cards')}>Cards</button>
-          </div>
           <div className="card flush">
             <ListToolbar
               values={filters}
@@ -64,6 +60,10 @@ function ManageResidentsView() {
                 <option value="true">Only those I am key worker for</option>
               </Select>
               {filters['dolsExpiring'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, dolsExpiring: '' })}>Authorisation ending soon ✕</button> : null}
+    <div className="seg" style={{ marginBottom: 0 }} role="group" aria-label="How to show residents">
+      <button type="button" className={view === 'list' ? 'on' : undefined} onClick={() => setView('list')}>List</button>
+      <button type="button" className={view === 'cards' ? 'on' : undefined} onClick={() => setView('cards')}>Cards</button>
+    </div>
             </ListToolbar>
             {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
             {view === 'cards' ? <ResidentCards loading={list.loading} rows={list.rows} onOpen={(row) => router.push(`/residents/detail/?id=${row.id}`)} /> : (

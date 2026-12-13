@@ -18,6 +18,7 @@ function AuditsView() {
   const careHomeContext = useCareHomeStore((state) => state.careHomeId);
   const canRecord = usePermission('housekeeping:create');
   const [recording, setRecording] = useState(false);
+  const [view, setView] = useState<'trend' | 'audits'>('trend');
   const [values, setValues] = useState<Record<string, string>>({ search: '' });
   const [overdue, setOverdue] = useState(params.get('overdue') ?? '');
   const [trends, setTrends] = useState<IpcTrendSeries[] | null>(null);
@@ -37,10 +38,12 @@ function AuditsView() {
       />
       <HousekeepingTabs />
       <HousekeepingStatsTiles />
-      <h2 style={{ fontSize: '1.1rem' }}>Last six months</h2>
-      {trends ? <IpcTrendTable series={trends} /> : <div className="skeleton" style={{ height: 160 }} aria-busy="true" />}
-      <h2 style={{ fontSize: '1.1rem', marginTop: '1.5rem' }}>All audits</h2>
-      <div className="card flush">
+      <div className="seg" role="group" aria-label="Show">
+        <button type="button" className={view === 'trend' ? 'on' : undefined} onClick={() => setView('trend')}>Last six months</button>
+        <button type="button" className={view === 'audits' ? 'on' : undefined} onClick={() => setView('audits')}>All audits</button>
+      </div>
+      {view === 'trend' ? (trends ? <IpcTrendTable series={trends} /> : <div className="skeleton" style={{ height: 160 }} aria-busy="true" />) : null}
+      {view === 'audits' ? <div className="card flush">
         <ListToolbar values={values} onChange={setValues} searchPlaceholder="Search by area or findings…">
           {overdue ? <button type="button" className="btn small" onClick={() => setOverdue('')}>Overdue only ✕</button> : null}
         </ListToolbar>
@@ -60,7 +63,7 @@ function AuditsView() {
           ]}
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
+      </div> : null}
       {recording ? <IpcAuditPanel onClose={() => setRecording(false)} onSaved={list.reload} /> : null}
     </>
   );

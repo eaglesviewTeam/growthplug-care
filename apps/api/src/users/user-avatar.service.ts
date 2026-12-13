@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import type { Readable } from 'stream';
+import { Readable } from 'stream';
 import { PrismaService } from '@growthplug-care/db';
 import { hasPermission, type RequestUser } from '@growthplug-care/shared-types';
 import { AuditService } from '../audit/audit.service';
@@ -28,6 +28,12 @@ export class UserAvatarService {
     const row = await this.prisma.user.findFirst({ where: { id, ...scopeToOrganisation(actor.organisationId) }, select: { profileImageUrl: true } });
     if (!row) throw new NotFoundException('Person not found.');
     if (!row.profileImageUrl) return null;
+    // Demo staff point at a public sample photo; everyone else has a file in our own storage.
+    if (/^https:\/\//.test(row.profileImageUrl)) {
+      const response = await fetch(row.profileImageUrl).catch(() => null);
+      if (!response?.ok || !response.body) return null;
+      return { stream: Readable.fromWeb(response.body as never), mimeType: response.headers.get('content-type') ?? 'image/jpeg' };
+    }
     const extension = row.profileImageUrl.split('.').pop() ?? '';
     return { stream: await this.storage.read(row.profileImageUrl), mimeType: AVATAR_MIME_BY_EXTENSION[extension] ?? 'image/jpeg' };
   }
@@ -43,7 +49,7 @@ export class UserAvatarService {
     const key = `${actor.organisationId}/avatars/${id}-${randomUUID()}.${extension}`;
     await this.storage.save(key, file.buffer);
     await this.prisma.user.update({ where: { id }, data: { profileImageUrl: key } });
-    if (existing.profileImageUrl) await this.storage.remove(existing.profileImageUrl).catch(() => undefined);
+    if (existing.profileImageUrl && !existing.profileImageUrl.startsWith('http')) await this.storage.remove(existing.profileImageUrl).catch(() => undefined);
     await this.audit.record(actor, { action: 'user.photo.changed', entityType: 'User', entityId: id });
     return { saved: true };
   }
@@ -53,7 +59,7 @@ export class UserAvatarService {
     const existing = await this.prisma.user.findFirst({ where: { id, ...scopeToOrganisation(actor.organisationId) }, select: { profileImageUrl: true } });
     if (!existing) throw new NotFoundException('Person not found.');
     await this.prisma.user.update({ where: { id }, data: { profileImageUrl: null } });
-    if (existing.profileImageUrl) await this.storage.remove(existing.profileImageUrl).catch(() => undefined);
+    if (existing.profileImageUrl && !existing.profileImageUrl.startsWith('http')) await this.storage.remove(existing.profileImageUrl).catch(() => undefined);
     await this.audit.record(actor, { action: 'user.photo.removed', entityType: 'User', entityId: id });
   }
 

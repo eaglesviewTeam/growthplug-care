@@ -8,6 +8,7 @@ import { seedBusiness } from './seeds/business.seed';
 import { seedCare } from './seeds/care.seed';
 import { seedCareForms } from './seeds/care-forms.seed';
 import { seedPeopleRestructure } from './seeds/people-restructure.seed';
+import { seedDemoCompleteness } from './seeds/demo-completeness.seed';
 import { seedCareDaily } from './seeds/care-daily.seed';
 import { seedComplianceRequirement } from './seeds/compliance-requirements.seed';
 import { seedCqcAssessments } from './seeds/cqc-assessments.seed';
@@ -265,7 +266,9 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
 
 async function topUpPeople(prisma: PrismaClient, organisationId: string) {
   const added = await seedPeople(prisma, organisationId, await bcrypt.hash(DEMO_PASSWORD, 10));
-  const restructured = await seedPeopleRestructure(prisma, organisationId);
+  const restructuredPeople = await seedPeopleRestructure(prisma, organisationId);
+  const completed = await seedDemoCompleteness(prisma, organisationId);
+  const restructured = restructuredPeople || completed;
   console.log(added || restructured ? 'Added the People section demo data.' : 'People section demo data is already there.');
 }
 

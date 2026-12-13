@@ -47,7 +47,7 @@ function InsightsView() {
       <InsightTabs />
       <div className="alert b" role="note"><span>{INSIGHT_DISCLAIMER}</span></div>
       {stats ? (
-        <div className="grid kpis">
+        <div className="grid kpis compact">
           <KpiCard label="New" value={stats.newInsights} tone={stats.newInsights ? 'b' : 'g'} detail="not looked at yet" />
           <KpiCard label="Critical" value={stats.critical} tone={stats.critical ? 'r' : 'g'} detail="open and critical" onClick={() => setFilters({ ...filters, severity: 'CRITICAL', status: '' })} />
           <KpiCard label="High" value={stats.high} tone={stats.high ? 'a' : 'g'} detail="open and high" onClick={() => setFilters({ ...filters, severity: 'HIGH', status: '' })} />

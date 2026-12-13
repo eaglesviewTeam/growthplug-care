@@ -22,6 +22,7 @@ function Chart() {
   const residentId = useSearchParams().get('id') ?? '';
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [chart, setChart] = useState<MedicationChart | null>(null);
+  const [view, setView] = useState<'chart' | 'gp' | 'asNeeded'>('chart');
   const [error, setError] = useState('');
   const from = addDays(to, -(CHART_DAYS - 1));
   const canExport = usePermission('medication:export', chart?.doses[0]?.careHomeId);
@@ -48,7 +49,12 @@ function Chart() {
     <>
       <PageHeader title={chart ? `Medication chart: ${chart.residentName}` : 'Medication chart'} subtitle="Each dose due, and what was done. Viewing this chart is logged." actions={<><TextField label="Up to" type="date" value={to} onChange={setTo} />{canExport ? <button type="button" className="btn" onClick={() => downloadMedicationChart(residentId, from, to).catch((failure) => setError(messageOf(failure)))}>Download PDF</button> : null}</>} />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
-      <div className="card flush" style={{ overflowX: 'auto' }}>
+      <div className="seg" role="group" aria-label="Show">
+        <button type="button" className={view === 'chart' ? 'on' : undefined} onClick={() => setView('chart')}>Chart</button>
+        <button type="button" className={view === 'gp' ? 'on' : undefined} onClick={() => setView('gp')}>GP review</button>
+        {chart?.asNeededRecords.length ? <button type="button" className={view === 'asNeeded' ? 'on' : undefined} onClick={() => setView('asNeeded')}>As-needed doses</button> : null}
+      </div>
+      {view === 'chart' ? <div className="card flush" style={{ overflowX: 'auto' }}>
         <table className="table">
           <thead><tr><th>Medicine</th>{days.map((day) => <th key={day}>{day.slice(5)}</th>)}</tr></thead>
           <tbody>
@@ -60,11 +66,10 @@ function Chart() {
             )) : <tr><td colSpan={days.length + 1} className="muted">No scheduled doses in this period.</td></tr>}
           </tbody>
         </table>
-      </div>
-      {chart ? <GpReviewCard residentId={residentId} careHomeId={chart.doses[0]?.careHomeId} /> : null}
-      {chart?.asNeededRecords.length ? (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <h3 style={{ marginTop: 0 }}>As-needed doses</h3>
+      </div> : null}
+      {chart && view === 'gp' ? <GpReviewCard residentId={residentId} careHomeId={chart.doses[0]?.careHomeId} /> : null}
+      {view === 'asNeeded' && chart?.asNeededRecords.length ? (
+        <div className="card">
           {chart.asNeededRecords.map((record) => <p key={record.id} className="small-text"><strong>{record.medicationName}</strong> · {formatDateTime(record.recordedAt)} · <PersonLabel userId={record.recordedById} name={record.recordedByName} /> · {record.note}{record.effect ? ` (effect: ${record.effect})` : ''}{record.isSuperseded ? ' · corrected' : ''}</p>)}
         </div>
       ) : null}
