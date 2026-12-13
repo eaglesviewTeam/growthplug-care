@@ -266,7 +266,9 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
 
 async function topUpPeople(prisma: PrismaClient, organisationId: string) {
   const added = await seedPeople(prisma, organisationId, await bcrypt.hash(DEMO_PASSWORD, 10));
-  const restructured = (await seedPeopleRestructure(prisma, organisationId)) || (await seedDemoCompleteness(prisma, organisationId));
+  const restructuredPeople = await seedPeopleRestructure(prisma, organisationId);
+  const completed = await seedDemoCompleteness(prisma, organisationId);
+  const restructured = restructuredPeople || completed;
   console.log(added || restructured ? 'Added the People section demo data.' : 'People section demo data is already there.');
 }
 
