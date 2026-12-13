@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { OrganisationView } from '@growthplug-care/shared-types';
 import {
@@ -94,7 +95,7 @@ export default function OrganisationsPage() {
           rowKey={(row) => row.id}
           emptyTitle="No organisations yet"
           columns={[
-            { key: 'name', header: 'Organisation', render: (row) => <><div className="cell-title">{row.legalName}</div><div className="cell-sub">{row.contactEmail}</div></> },
+            { key: 'name', header: 'Organisation', render: (row) => <><div className="cell-title"><Link href={`/organisations/detail/?id=${row.id}`}>{row.legalName}</Link></div><div className="cell-sub">{row.contactEmail}</div></> },
             { key: 'package', header: 'Package', render: (row) => humanise(row.subscriptionPackage) },
             { key: 'status', header: 'Status', render: (row) => <StatusBadge tone={row.status === 'ACTIVE' ? 'g' : row.status === 'SUSPENDED' ? 'a' : 'n'}>{humanise(row.status)}</StatusBadge> },
             { key: 'created', header: 'Created', render: (row) => formatDate(row.createdAt) },

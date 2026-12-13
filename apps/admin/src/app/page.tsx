@@ -9,7 +9,7 @@ export default function Home() {
   const { status, hydrate } = useAuthStore();
   useEffect(() => {
     if (status === 'loading') void hydrate();
-    else router.replace(status === 'ready' ? '/organisations/' : '/login/');
+    else router.replace(status === 'ready' ? '/dashboard/' : '/login/');
   }, [status, hydrate, router]);
   return <div className="auth-page" aria-busy="true"><div className="skeleton" style={{ width: 220, height: 24 }} /></div>;
 }

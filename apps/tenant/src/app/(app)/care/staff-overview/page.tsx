@@ -17,7 +17,7 @@ export default function StaffAllocationOverviewPage() {
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [assignments, setAssignments] = useState<CareAssignmentView[]>([]);
   const [counts, setCounts] = useState({ DONE: 0, NOT_DONE: 0, REFUSED: 0 });
-  const filters = { from: date, to: date, careHomeId };
+  const filters = { startDate: date, endDate: date, careHomeId };
   const list = usePaginatedList<CareDailyLogView>((query) => services.careDaily.dailyLog(query), filters);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function StaffAllocationOverviewPage() {
   }, [careHomeId]);
   useEffect(() => {
     (['DONE', 'NOT_DONE', 'REFUSED'] as const).forEach((outcome) => {
-      services.careDaily.dailyLog({ outcome, from: date, to: date, limit: 1, ...(careHomeId ? { careHomeId } : {}) }).then((result) => setCounts((current) => ({ ...current, [outcome]: result.meta?.totalItems ?? result.data.length }))).catch(() => undefined);
+      services.careDaily.dailyLog({ outcome, startDate: date, endDate: date, limit: 1, ...(careHomeId ? { careHomeId } : {}) }).then((result) => setCounts((current) => ({ ...current, [outcome]: result.meta?.totalItems ?? result.data.length }))).catch(() => undefined);
     });
   }, [date, careHomeId]);
 
