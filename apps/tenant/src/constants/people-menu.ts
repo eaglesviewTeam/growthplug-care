@@ -72,6 +72,7 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ...WORKFORCE, label: 'Staff records', icon: GraduationCap, href: '/workforce', exact: true, alsoActiveFor: ['/workforce/courses', '/workforce/detail', '/workforce/outstanding', '/workforce/checks', '/workforce/reviews', '/workforce/wellbeing'], gate: '/workforce',
     // The workforce pages show their own tab bar (WorkforceTabs), so no children here or the tabs appear twice.
   },
+  { ...WORKFORCE, label: 'My training', icon: GraduationCap, href: '/workforce/me', gate: '/workforce/me' },
   {
     ...SCHEDULE, label: 'Staff schedule', icon: CalendarDays, href: '/rota', exact: true, alsoActiveFor: ['/rota/overview', '/rota/gaps', '/rota/requests', '/rota/setup'], gate: '/rota',
     children: [
@@ -91,13 +92,12 @@ export const PEOPLE_MENU: SectionMenuEntry[] = [
     ],
   },
   {
-    ...SCHEDULE, label: 'My work', icon: UserCheck, href: '/rota/today', alsoActiveFor: ['/rota/my-schedule', '/rota/clock', '/rota/my-timesheets', '/workforce/me'], gate: '/rota/my-schedule',
+    ...SCHEDULE, label: 'My work', icon: UserCheck, href: '/rota/today', alsoActiveFor: ['/rota/my-schedule', '/rota/clock', '/rota/my-timesheets'], gate: '/rota/my-schedule',
     children: [
       { label: 'Today', href: '/rota/today', anyOf: ['rota:submit'] },
       { label: 'My schedule', href: '/rota/my-schedule', anyOf: ['rota:submit'] },
       { label: 'Clock in and out', href: '/rota/clock', anyOf: ['rota:submit'] },
       { label: 'My timesheets', href: '/rota/my-timesheets', anyOf: ['rota:submit'] },
-      { label: 'My training', href: '/workforce/me' },
     ],
   },
 ];
