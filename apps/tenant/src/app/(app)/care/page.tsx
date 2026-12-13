@@ -53,7 +53,7 @@ function CareView() {
               const value = overview ? (overview.totals as unknown as Record<string, number>)[tile.countKey] : 0;
               return (
                 <div key={tile.kind} role="listitem">
-                  <KpiCard label={tile.label} value={overview ? value : '…'} tone={value ? tile.tone : 'g'} detail={kind === tile.kind ? 'Showing below' : 'Show the list'} onClick={() => { setKind(tile.kind); setView('attention'); }} />
+                  <KpiCard label={tile.label} value={overview ? value : '…'} tone={value ? tile.tone : 'g'} detail={kind === tile.kind ? 'Showing below' : undefined} onClick={() => { setKind(tile.kind); setView('attention'); }} />
                 </div>
               );
             })}

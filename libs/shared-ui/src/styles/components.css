@@ -229,6 +229,9 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .overview-tile .big { font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
 .overview-tile .caption { color: var(--muted); font-size: .85rem; margin-bottom: .4rem; }
 .overview-tile .stat { display: flex; justify-content: space-between; gap: .6rem; font-size: .9rem; padding: .2rem 0; border-top: 1px solid var(--border); }
-.grid.kpis.compact { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .6rem; }
+.grid.kpis.compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; align-items: stretch; }
+.grid.kpis.compact > * { display: flex; }
+.grid.kpis.compact > * > .kpi { height: 100%; }
+.grid.kpis.compact .kpi .label { line-height: 1.25; min-height: 2.5em; }
 .grid.kpis.compact .kpi { padding: .6rem .8rem; }
 .grid.kpis.compact .kpi .value { font-size: 1.4rem; }
