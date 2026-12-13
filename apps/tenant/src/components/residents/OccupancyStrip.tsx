@@ -11,13 +11,13 @@ export function OccupancyStrip({ rows, showHomes = true }: { rows: OccupancyRow[
   const percent = beds ? Math.round((occupied / beds) * 100) : 0;
   return (
     <>
-      <div className="grid kpis">
+      <div className="grid kpis compact">
         <KpiCard label="Beds in use" value={`${percent}%`} detail={`${occupied} of ${beds} beds`} tone={percent >= 98 ? 'a' : 'g'} />
         <KpiCard label="Available beds" value={available} detail={reserved ? `${reserved} held for an offer` : 'None held'} />
       </div>
       {showHomes && rows.length > 1 ? (
-        <div className="card">
-          <h3>By home</h3>
+        <div className="card" style={{ marginBottom: '1rem', padding: '.75rem 1rem' }}>
+          <h3 style={{ margin: '0 0 .4rem', fontSize: '1rem' }}>By home</h3>
           <ul className="timeline" style={{ marginBottom: 0 }}>
             {rows.map((row) => (
               <li key={row.careHomeId}>
