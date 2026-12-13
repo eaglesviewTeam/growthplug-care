@@ -35,11 +35,9 @@ export function Paginator({ page, totalPages, totalItems, limit, onPageChange }:
 export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
   return (
     <div className="page-header">
-      <div className="grow">
-        <h1>{title}</h1>
-        {subtitle ? <p className="sub">{subtitle}</p> : null}
-      </div>
-      {actions ? <div className="row">{actions}</div> : null}
+      <h1>{title}</h1>
+      {actions ? <div className="row page-header-actions">{actions}</div> : null}
+      {subtitle ? <p className="sub">{subtitle}</p> : null}
     </div>
   );
 }
