@@ -35,7 +35,7 @@ export default function MyDayPage() {
       <PageHeader title="My residents" subtitle={days.length ? (days.length > 1 ? `Care planned from ${formatDate(days[0].date)} to ${formatDate(days[days.length - 1].date)}` : `Care planned for ${formatDate(days[0].date)}`) : 'Your residents and today’s care'} />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="card" style={{ padding: '.75rem 1rem' }}>
-        <div className="row" style={{ gap: '.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="row inline-fields" style={{ gap: '.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div onFocusCapture={() => setShowCalendar(true)} onClick={() => setShowCalendar(true)}>
             <TextField label="From" type="date" value={date} onChange={(value) => value && setDate(value)} />
           </div>

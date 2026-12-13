@@ -235,3 +235,5 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .grid.kpis.compact .kpi .label { line-height: 1.25; min-height: 2.5em; }
 .grid.kpis.compact .kpi { padding: .6rem .8rem; }
 .grid.kpis.compact .kpi .value { font-size: 1.4rem; }
+/* Fields laid side by side in a toolbar row line up with their buttons. */
+.inline-fields .field { margin-bottom: 0; }
