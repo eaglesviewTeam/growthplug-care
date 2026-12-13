@@ -21,7 +21,7 @@ export default function MyTrainingPage() {
 
   return (
     <>
-      <p className="muted" style={{ margin: \'0 0 .75rem\' }}>{todo ? `${todo} course${todo === 1 ? '' : 's'} need${todo === 1 ? 's' : ''} your attention. ${data.percent}% of what you need is in date.` : `Everything you need is in date (${data.percent}%).`}</p>
+      <p className="muted" style={{ margin: '0 0 .75rem' }}>{todo ? `${todo} course${todo === 1 ? '' : 's'} need${todo === 1 ? 's' : ''} your attention. ${data.percent}% of what you need is in date.` : `Everything you need is in date (${data.percent}%).`}</p>
       <div className="stack">
         <div className="card flush"><RequirementsTable requirements={data.requirements} /></div>
         <div className="card">
