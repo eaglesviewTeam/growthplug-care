@@ -12,7 +12,6 @@ export function WorkforceTabs() {
   const tabs = [
     ...(canView ? [{ href: '/workforce', label: 'Staff directory' }, { href: '/workforce/checks', label: 'Pre-employment and checks' }, { href: '/workforce/reviews', label: 'Supervisions and appraisals' }, { href: '/workforce/wellbeing', label: 'Absence and wellbeing' }, { href: '/workforce/outstanding', label: 'Compliance due' }] : []),
     ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training courses' }] : []),
-    { href: '/workforce/me', label: 'My training' },
   ];
   const current = (href: string) => (href === '/workforce' ? pathname === href || pathname === '/workforce/detail' : pathname.startsWith(href));
   return (
