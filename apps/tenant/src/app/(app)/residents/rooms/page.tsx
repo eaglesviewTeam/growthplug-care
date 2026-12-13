@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { ROOM_STATUSES, ROOM_STATUS_LABELS, type OccupancyRow, type RoomView } from '@growthplug-care/shared-types';
 import { ConfirmDialog, DataTable, ListToolbar, PageHeader, Paginator, StatusFrom, toast, usePaginatedList } from '@growthplug-care/shared-ui';
-import { OccupancyStrip } from '../../../../components/residents/OccupancyStrip';
+import { OccupancyByHome, OccupancyStrip } from '../../../../components/residents/OccupancyStrip';
 import { BulkRoomsPanel } from '../../../../components/residents/BulkRoomsPanel';
 import { RoomCards } from '../../../../components/residents/RoomCards';
 import { RoomHistoryPanel } from '../../../../components/residents/RoomHistoryPanel';
@@ -26,7 +26,7 @@ function RoomsView() {
   const [editing, setEditing] = useState<RoomView | 'new' | null>(null);
   const [bulk, setBulk] = useState(false);
   const [history, setHistory] = useState<RoomView | null>(null);
-  const [view, setView] = useState<'list' | 'cards'>('list');
+  const [view, setView] = useState<'list' | 'cards' | 'homes'>('list');
   const [removing, setRemoving] = useState<RoomView | null>(null);
   const list = usePaginatedList<RoomView>((query) => services.residents.rooms(query), filters);
 
@@ -59,12 +59,14 @@ function RoomsView() {
         subtitle="Who is in which room, and which beds are free. A room's status follows from who lives in it."
         actions={<><Link href="/residents/manage/" className="btn">Manage residents</Link>{canManage ? <button type="button" className="btn" onClick={() => setBulk(true)}>Add many rooms</button> : null}{canManage ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Add a room</button> : null}</>}
       />
-      <OccupancyStrip rows={occupancy} showHomes={!careHomeContext} />
+      <OccupancyStrip rows={occupancy} showHomes={false} />
       <div className="seg" role="group" aria-label="How to show rooms">
         <button type="button" className={view === 'list' ? 'on' : undefined} onClick={() => setView('list')}>List</button>
         <button type="button" className={view === 'cards' ? 'on' : undefined} onClick={() => setView('cards')}>Cards</button>
+        {!careHomeContext && occupancy.length > 1 ? <button type="button" className={view === 'homes' ? 'on' : undefined} onClick={() => setView('homes')}>By home</button> : null}
       </div>
-      <div className="card flush">
+      {view === 'homes' && !careHomeContext ? <OccupancyByHome rows={occupancy} /> : null}
+      {view !== 'homes' || careHomeContext ? <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by room name or floor…" filters={[{ key: 'roomStatus', label: 'room states', options: ROOM_STATUS_OPTIONS }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         {view === 'cards' ? <RoomCards rows={list.rows} loading={list.loading} canManage={canManage} onEdit={setEditing} onHistory={setHistory} /> : <DataTable
@@ -90,7 +92,7 @@ function RoomsView() {
           ]}
         />}
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
+      </div> : null}
       {editing ? <RoomPanel room={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={reloadAll} /> : null}
       {history ? <RoomHistoryPanel room={history} onClose={() => setHistory(null)} /> : null}
       {bulk ? <BulkRoomsPanel onClose={() => setBulk(false)} onSaved={reloadAll} /> : null}
