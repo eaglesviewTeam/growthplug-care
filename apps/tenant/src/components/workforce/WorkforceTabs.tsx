@@ -14,7 +14,7 @@ export function WorkforceTabs() {
   ];
   // My training and the course list are the two tabs of the training area, apart from the staff records tabs.
   if (pathname.startsWith('/workforce/me') || pathname.startsWith('/workforce/courses')) {
-    const trainingTabs = [{ href: '/workforce/me', label: 'My training' }, ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training' }] : [])];
+    const trainingTabs = [{ href: '/workforce/me', label: 'My training' }, ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training courses' }] : [])];
     return (
       <nav className="tabs" aria-label="Training sections">
         {trainingTabs.map((tab) => <Link key={tab.href} href={`${tab.href}/`} className={pathname.startsWith(tab.href) ? 'on' : undefined} aria-current={pathname.startsWith(tab.href) ? 'page' : undefined}>{tab.label}</Link>)}
