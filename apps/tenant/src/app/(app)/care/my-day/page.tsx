@@ -39,7 +39,7 @@ export default function MyDayPage() {
           <div onFocusCapture={() => setShowCalendar(true)} onClick={() => setShowCalendar(true)}>
             <TextField label="From" type="date" value={date} onChange={(value) => value && setDate(value)} />
           </div>
-          <TextField label="To (optional)" type="date" value={rangeEnd} onChange={setRangeEnd} />
+          <TextField label="To" type="date" value={rangeEnd} onChange={setRangeEnd} />
           <div className="row" style={{ gap: '.35rem' }}>
             <button type="button" className="btn small" onClick={() => { setDate(isoDay(new Date())); setRangeEnd(''); setShowCalendar(false); }}>Today</button>
           </div>
