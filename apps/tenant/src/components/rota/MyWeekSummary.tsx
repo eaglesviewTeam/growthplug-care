@@ -27,8 +27,7 @@ export function MyWeekSummary({ today }: { today: string }) {
   const approved = sheets.filter((row) => row.status === 'APPROVED').reduce((total, row) => total + row.actualMinutes, 0);
   const upcoming = shifts.filter((row) => row.shiftDate >= today).slice(0, 7);
   return (
-    <div style={{ marginTop: '1rem' }}>
-      <h3 style={{ margin: '0 0 .5rem' }}>My week</h3>
+    <div>
       <div className="grid kpis compact">
         <KpiCard label="Hours rostered" value={Math.round(rosteredHours(shifts) * 10) / 10} detail={`${formatDate(from)} to ${formatDate(to)}`} href="/rota/my-schedule/" />
         <KpiCard label="Hours worked" value={hoursOf(worked)} detail={`${hoursOf(approved)} approved by your manager`} href="/rota/my-timesheets/" />

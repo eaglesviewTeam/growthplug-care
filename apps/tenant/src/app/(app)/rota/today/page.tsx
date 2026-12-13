@@ -20,6 +20,7 @@ export default function MyWorkTodayPage() {
   const [unread, setUnread] = useState<CareHandoverView[]>([]);
   const [formsDue, setFormsDue] = useState(0);
   const [day, setDay] = useState<CareDay | null>(null);
+  const [tab, setTab] = useState<'today' | 'week'>('today');
 
   useEffect(() => {
     services.rota.myShifts({ from: today, to: today, limit: 20 }).then((result) => setShifts(result.data)).catch(() => setShifts([]));
@@ -38,7 +39,11 @@ export default function MyWorkTodayPage() {
   return (
     <>
       <PageHeader title="My work today" subtitle={formatDate(today)} />
-      <h3 style={{ margin: '0 0 .5rem' }}>Today</h3>
+      <div className="seg" role="group" aria-label="Show">
+        <button type="button" className={tab === 'today' ? 'on' : undefined} onClick={() => setTab('today')}>Today</button>
+        <button type="button" className={tab === 'week' ? 'on' : undefined} onClick={() => setTab('week')}>My week</button>
+      </div>
+      {tab === 'today' ? <>
       {!shifts.length ? <div className="card" style={{ padding: '.75rem 1rem', marginBottom: '1rem' }}><strong>No shift rostered today</strong></div> : <ShiftList rows={shifts} showPerson={false} />}
       <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', margin: '0 0 1rem' }}>
         <Link href="/rota/clock/" className="btn primary">Clock in or out</Link>
@@ -54,7 +59,7 @@ export default function MyWorkTodayPage() {
         {canMedicate ? <KpiCard label="Medicines due" value={doses.length} tone={doses.some((dose) => dose.status === 'MISSED') ? 'r' : doses.length ? 'a' : 'g'} detail={doses.some((dose) => dose.status !== 'DUE') ? `${doses.filter((dose) => dose.status !== 'DUE').length} late or missed` : undefined} href="/care/medication/round/" /> : null}
         {canCare ? <KpiCard label="Forms to fill in" value={formsDue} tone={formsDue ? 'a' : 'g'} href="/care/forms/staff/" /> : null}
       </div>
-      <MyWeekSummary today={today} />
+      </> : <MyWeekSummary today={today} />}
     </>
   );
 }
