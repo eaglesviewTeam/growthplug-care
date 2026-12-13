@@ -13,7 +13,7 @@ export function HousekeepingStatsTiles() {
   }, []);
   if (!stats) return <div className="skeleton" style={{ height: 88, marginBottom: '1rem' }} aria-busy="true" />;
   return (
-    <div className="grid kpis" style={{ marginBottom: '1rem' }}>
+    <div className="grid kpis compact" style={{ marginBottom: '1rem' }}>
       <KpiCard label="Checks due today" value={stats.checksDueToday} tone={stats.checksDueToday ? 'b' : 'g'} href="/housekeeping/?view=today" />
       <KpiCard label="Overdue checks" value={stats.checksOverdue} tone={stats.checksOverdue ? 'r' : 'g'} href="/housekeeping/?view=OVERDUE" />
       <KpiCard label="Failed this month" value={stats.failedThisMonth} tone={stats.failedThisMonth ? 'a' : 'g'} href="/housekeeping/?view=FAILED" />
