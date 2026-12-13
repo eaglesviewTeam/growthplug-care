@@ -7,6 +7,7 @@ import { CoursePanel } from '../../../../components/workforce/CoursePanel';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission, usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
+import { TRAINING_TABS, type TrainingTab } from '../../../../constants/training';
 
 const describeAudience = (course: TrainingCourseView) => {
   const { audience } = course;
@@ -22,6 +23,7 @@ export default function CoursesPage() {
   const [editing, setEditing] = useState<TrainingCourseView | 'new' | null>(null);
   const [retiring, setRetiring] = useState<TrainingCourseView | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [tab, setTab] = useState<TrainingTab>('courses');
   const list = usePaginatedList<TrainingCourseView>((query) => services.workforce.courses(query), filters);
 
   async function retire() {
@@ -54,11 +56,21 @@ export default function CoursesPage() {
   return (
     <>
       <PageHeader
-        title="Training courses"
+        title="Training"
         subtitle="What training exists, how long it lasts and who needs it."
-        actions={canConfigure ? <><button type="button" className="btn" onClick={sync} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync from BudLearn'}</button><button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ New course</button></> : undefined}
+        actions={canConfigure && tab === 'courses' ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ New course</button> : undefined}
       />
-      <div className="card flush">
+      <div className="tabs" role="tablist">
+        {TRAINING_TABS.filter((option) => option.value === 'courses' || canConfigure).map((option) => <button key={option.value} type="button" role="tab" aria-selected={tab === option.value} className={tab === option.value ? 'on' : undefined} onClick={() => setTab(option.value)}>{option.label}</button>)}
+      </div>
+      {tab === 'sync' ? (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>BudLearn</h3>
+          <p className="muted">Bring in the courses and completions held in BudLearn. Courses that already exist are updated, not duplicated.</p>
+          <button type="button" className="btn primary" onClick={sync} disabled={syncing}>{syncing ? 'Syncing…' : 'Sync from BudLearn'}</button>
+        </div>
+      ) : null}
+      {tab === 'courses' ? <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by name or code…" filters={[{ key: 'active', label: 'courses', options: [{ value: 'true', label: 'In use' }, { value: 'false', label: 'Retired' }] }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable
@@ -77,7 +89,7 @@ export default function CoursesPage() {
           ]}
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
+      </div> : null}
       {editing ? <CoursePanel course={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={list.reload} /> : null}
       <ConfirmDialog open={!!retiring} title="Retire this course?" message="People will no longer be asked to complete it. Existing completions stay on record." confirmLabel="Retire" danger onConfirm={retire} onCancel={() => setRetiring(null)} />
     </>

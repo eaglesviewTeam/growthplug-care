@@ -11,7 +11,7 @@ export function WorkforceTabs() {
   const canConfigure = useOrganisationPermission('workforce:configure');
   const tabs = [
     ...(canView ? [{ href: '/workforce', label: 'Staff directory' }, { href: '/workforce/checks', label: 'Pre-employment and checks' }, { href: '/workforce/reviews', label: 'Supervisions and appraisals' }, { href: '/workforce/wellbeing', label: 'Absence and wellbeing' }, { href: '/workforce/outstanding', label: 'Compliance due' }] : []),
-    ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training courses' }] : []),
+    ...(canView || canConfigure ? [{ href: '/workforce/courses', label: 'Training' }] : []),
   ];
   // My training stands on its own, with no tab bar above it.
   if (pathname.startsWith('/workforce/me')) return null;
