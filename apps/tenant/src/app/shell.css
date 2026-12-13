@@ -83,7 +83,7 @@
 .mapping-list { margin: 0; display: grid; gap: .7rem; }
 .mapping-list dt { color: var(--muted); font-size: .8rem; margin-bottom: .15rem; }
 .mapping-list dd { margin: 0; }
-.section-tabs { display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: thin; padding: 0 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+.section-tabs { display: flex; gap: .3rem; flex-wrap: wrap; padding: 0 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
 .section-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 .9rem; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
 .section-tabs a:hover { color: var(--primary); }
 .section-tabs .tab-planned { flex: none; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: 0 .9rem; color: var(--muted); font-weight: 600; opacity: .7; cursor: default; }
