@@ -41,7 +41,8 @@ h3 { font-size: 1.05rem; margin: 0 0 .6rem; }
 .small-text { font-size: .85rem; }
 .page-header { display: flex; gap: .8rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: 1.1rem; }
 .page-header .sub { color: var(--muted); margin: .15rem 0 0; }
-
+.page-header > .grow { flex: 1 1 20rem; min-width: 0; }
+.page-header > .row { flex-wrap: wrap; }
 /* KPI */
 .kpi { text-align: left; cursor: pointer; display: block; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.1rem; text-decoration: none; color: var(--text); }
 a.kpi:hover, button.kpi:hover { border-color: var(--primary); }
