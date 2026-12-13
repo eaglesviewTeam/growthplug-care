@@ -30,13 +30,17 @@ export default function MedicationReviewsPage() {
     services.careMedication.gpReviewOverview(careHomeId || undefined).then(setReviews).catch(() => setReviews([]));
   }, [careHomeId]);
   useEffect(load, [load]);
+  const [view, setView] = useState<'errors' | 'gp'>('errors');
 
   return (
     <>
       <PageHeader title="Reviews and errors" subtitle="Medicine errors reported for review, and when each resident's medicine list was last reviewed by their GP." actions={canReport ? <button type="button" className="btn primary" onClick={() => setReporting(true)}>Report an error</button> : undefined} />
       {failure ? <div className="alert r" role="alert">{failure}</div> : null}
-      <div className="card flush">
-        <h3 style={{ margin: '1rem 1rem 0' }}>Reported errors</h3>
+      <div className="seg" role="group" aria-label="Show">
+        <button type="button" className={view === 'errors' ? 'on' : undefined} onClick={() => setView('errors')}>Reported errors</button>
+        <button type="button" className={view === 'gp' ? 'on' : undefined} onClick={() => setView('gp')}>GP review of medicine lists</button>
+      </div>
+      {view === 'errors' ? <div className="card flush">
         <DataTable
           loading={!errors && !failure}
           rows={errors ?? []}
@@ -50,9 +54,8 @@ export default function MedicationReviewsPage() {
             { key: 'action', header: '', render: (row) => (canReview && row.status === 'OPEN' ? <button type="button" className="btn small" onClick={() => setReviewing(row)}>Review</button> : null) },
           ]}
         />
-      </div>
-      <div className="card flush" style={{ marginTop: '1rem' }}>
-        <h3 style={{ margin: '1rem 1rem 0' }}>GP review of each resident's medicine list</h3>
+      </div> : null}
+      {view === 'gp' ? <div className="card flush">
         <DataTable
           loading={!reviews}
           rows={reviews ?? []}
@@ -64,7 +67,7 @@ export default function MedicationReviewsPage() {
             { key: 'due', header: '', render: (row) => (row.isDue ? <span className="badge a">Review due</span> : <span className="badge g">Up to date</span>) },
           ]}
         />
-      </div>
+      </div> : null}
       {reporting ? <ReportErrorPanel careHomeId={careHomeId} onClose={() => setReporting(false)} onSaved={load} /> : null}
       {reviewing ? <ReviewErrorPanel report={reviewing} onClose={() => setReviewing(null)} onSaved={load} /> : null}
     </>

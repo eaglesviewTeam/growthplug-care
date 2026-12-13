@@ -14,6 +14,7 @@ import { PersonLabel } from '../../../../../components/PersonLabel';
 
 /** The medication round: what is due, what is late or missed, and what has been done. */
 export default function MedicationRoundPage() {
+  const [view, setView] = useState<'scheduled' | 'asNeeded'>('scheduled');
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const [date, setDate] = useState('');
   const [data, setData] = useState<MedicationDueResponse | null>(null);
@@ -43,7 +44,13 @@ export default function MedicationRoundPage() {
         <KpiCard label="Missed" value={count('MISSED')} tone={count('MISSED') ? 'r' : undefined} />
         <KpiCard label="Given" value={count('GIVEN')} tone="g" />
       </div>
-      <div className="card flush">
+      {data?.asNeeded.length ? (
+        <div className="seg" role="group" aria-label="Show">
+          <button type="button" className={view === 'scheduled' ? 'on' : undefined} onClick={() => setView('scheduled')}>Scheduled doses</button>
+          <button type="button" className={view === 'asNeeded' ? 'on' : undefined} onClick={() => setView('asNeeded')}>As-needed medicines</button>
+        </div>
+      ) : null}
+      {view === 'scheduled' || !data?.asNeeded.length ? <div className="card flush">
         <DataTable
           loading={!data && !error}
           rows={doses}
@@ -58,10 +65,9 @@ export default function MedicationRoundPage() {
             { key: 'action', header: '', render: (row) => !data ? null : row.record ? (data.permissions.canWitness ? <button type="button" className="btn small" onClick={() => setRecording({ dose: row, correcting: true })}>Correct</button> : null) : data.permissions.canRecord && row.status !== 'UPCOMING' ? <button type="button" className="btn small primary" onClick={() => setRecording({ dose: row, correcting: false })}>Record</button> : null },
           ]}
         />
-      </div>
-      {data?.asNeeded.length ? (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <h3 style={{ marginTop: 0 }}>As-needed medicines</h3>
+      </div> : null}
+      {view === 'asNeeded' && data?.asNeeded.length ? (
+        <div className="card">
           <DataTable
             loading={false}
             rows={data.asNeeded}
