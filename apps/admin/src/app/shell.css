@@ -44,3 +44,13 @@
   .topbar { padding: .5rem .8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } .tile:hover { transform: none; } }
+
+.section-tabs { display: flex; gap: .3rem; flex-wrap: wrap; padding: 0 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+.section-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; }
+.section-tabs a:hover { color: var(--primary); }
+.section-tabs a.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 800; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin: .5rem 0; }
+.row-actions { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.plain-list { list-style: none; padding: 0; margin: .6rem 0 0; }
+.plain-list li { padding: .25rem 0; }
+@media (max-width: 900px) { .section-tabs { padding: 0 .5rem; } }

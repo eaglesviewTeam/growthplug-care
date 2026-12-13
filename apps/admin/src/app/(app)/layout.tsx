@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { BrandLogo, ThemeButton } from '@growthplug-care/shared-ui';
+import { PlatformTabs } from '../../components/PlatformTabs';
 import { useAuthStore } from '../../store/auth.store';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <ThemeButton />
         <button type="button" className="btn" onClick={() => { signOut(); router.replace('/login/'); }}>Sign out</button>
       </header>
+      <PlatformTabs />
       <main className="content">{children}</main>
     </div>
   );

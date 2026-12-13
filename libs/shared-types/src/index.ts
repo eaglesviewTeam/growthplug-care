@@ -9,6 +9,7 @@ export * from './lib/modules.constants';
 export * from './lib/enums.types';
 export * from './lib/pagination.types';
 export * from './lib/organisation.types';
+export * from './lib/platform-admin.types';
 export * from './lib/people.types';
 export * from './lib/identity.types';
 export * from './lib/platform-services.types';
