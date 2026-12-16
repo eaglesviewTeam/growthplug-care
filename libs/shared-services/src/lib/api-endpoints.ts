@@ -18,6 +18,7 @@ import { WORKFORCE_ENDPOINTS } from './api-endpoints.workforce';
 import { DOCUMENT_ENDPOINTS } from './api-endpoints.document';
 import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
 import { RISK_ENDPOINTS } from './api-endpoints.risk';
+import { ATTACHMENT_ENDPOINTS } from './api-endpoints.follow-up';
 import { SAFEGUARDING_ENDPOINTS } from './api-endpoints.safeguarding';
 import { INCIDENT_ENDPOINTS } from './api-endpoints.incident';
 /** Every API path the frontends call. No hardcoded strings elsewhere. */
@@ -113,6 +114,8 @@ export const API_ENDPOINTS = {
     submit: (id: string) => `/audits/${id}/submit`,
     approve: (id: string) => `/audits/${id}/approve`,
     returnAudit: (id: string) => `/audits/${id}/return`,
+    retake: (id: string) => `/audits/${id}/retake`,
+    scheduleNext: (id: string) => `/audits/${id}/schedule-next`,
     activity: (id: string) => `/audits/${id}/activity`,
     templates: '/audits/templates',
     template: (id: string) => `/audits/templates/${id}`,
@@ -133,10 +136,14 @@ export const API_ENDPOINTS = {
     reopen: (id: string) => `/actions/${id}/reopen`,
     cancel: (id: string) => `/actions/${id}/cancel`,
     activity: (id: string) => `/actions/${id}/activity`,
+    checklist: (id: string, itemId: string) => `/actions/${id}/checklist/${itemId}`,
+    people: '/actions/people',
+    sla: '/actions/sla',
   },
   incidents: INCIDENT_ENDPOINTS,
   safeguarding: SAFEGUARDING_ENDPOINTS,
   risks: RISK_ENDPOINTS,
+  attachments: ATTACHMENT_ENDPOINTS,
   complaints: COMPLAINT_ENDPOINTS,
   documents: DOCUMENT_ENDPOINTS,
   workforce: WORKFORCE_ENDPOINTS,

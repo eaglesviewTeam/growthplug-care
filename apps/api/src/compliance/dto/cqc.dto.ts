@@ -117,6 +117,10 @@ export class UpdateRegulationDto {
   @IsBoolean() @IsOptional() isActive?: boolean;
 }
 
+export class RevertVersionDto {
+  @Type(() => Number) @IsInt() @Min(1) version: number;
+}
+
 export class FrameworkItemsQueryDto {
   @IsUUID() @IsOptional() readonly frameworkId?: string;
   @IsIn(CQC_DOMAIN_VALUES) @IsOptional() readonly domain?: string;

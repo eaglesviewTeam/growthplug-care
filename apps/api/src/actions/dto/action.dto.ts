@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBooleanString,
   IsBoolean,
   IsDateString,
@@ -11,6 +13,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { ACTION_SOURCE_GROUPS, CORRECTIVE_ACTION_SOURCES, RISK_LEVELS } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
@@ -35,6 +38,10 @@ export class CreateActionDto {
   @IsString() @IsOptional() @MaxLength(2000) rootCause?: string;
   /** For actions from an inspection or a regulatory breach: the report or notice they came from. */
   @IsString() @IsOptional() @MaxLength(160) sourceReference?: string;
+  /** The risk assessment that measures what this action means for residents. */
+  @IsUUID() @IsOptional() riskId?: string;
+  /** Staff whose training must be put right. They are recorded for inspectors; they do not close the action. */
+  @IsArray() @ArrayMaxSize(40) @IsUUID(undefined, { each: true }) @IsOptional() trainingStaffIds?: string[];
 }
 
 export class UpdateActionDto {
@@ -47,6 +54,18 @@ export class UpdateActionDto {
   @IsDateString() @IsOptional() dueDate?: string;
   @IsString() @IsOptional() @MaxLength(4000) actionPlan?: string;
   @IsString() @IsOptional() @MaxLength(2000) verificationRequirements?: string;
+  /** A risk assessment id, or an empty string to unlink it. */
+  @ValidateIf((_object, value) => value !== '') @IsUUID() @IsOptional() riskId?: string;
+  @IsArray() @ArrayMaxSize(40) @IsUUID(undefined, { each: true }) @IsOptional() trainingStaffIds?: string[];
+}
+
+export class TickChecklistDto {
+  @IsBoolean() completed: boolean;
+}
+
+export class ActionPeopleQueryDto {
+  @IsUUID() careHomeId: string;
+  @IsIn(['owner', 'manager', 'staff']) role: string;
 }
 
 export class AssignActionDto {

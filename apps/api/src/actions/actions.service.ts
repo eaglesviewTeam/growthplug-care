@@ -22,7 +22,7 @@ import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers
 import { NotificationsService } from '../notifications/notifications.service';
 import { ReferenceService } from '../reference/reference.service';
 import { TasksService } from '../tasks/tasks.service';
-import { ACTION_ENTITY, ACTION_REFERENCE_PREFIX, DUE_DAYS_BY_PRIORITY, REJECTED_ACTION_DUE_DAYS, REOPENED_ACTION_DUE_DAYS } from './constants/action.constants';
+import { ACTION_ENTITY, ACTION_REFERENCE_PREFIX, CHECKLIST_PROGRESS_CAP, REJECTED_ACTION_DUE_DAYS, REOPENED_ACTION_DUE_DAYS } from './constants/action.constants';
 import {
   AssignActionDto,
   CancelActionDto,
@@ -37,7 +37,10 @@ import {
   VerifyActionDto,
 } from './dto/action.dto';
 import { ACTION_INCLUDE, toActionSummary } from './helpers/action.mapper';
+import { ActionSlaService } from './action-sla.service';
 import { ActionSourcesService } from './action-sources.service';
+import { ActionChecklistService } from './action-checklist.service';
+import { diffChanges } from '../audit/helpers/change-diff.helper';
 
 const WORKABLE = WORKABLE_ACTION_STATUSES as string[];
 const addDays = (days: number) => {
@@ -62,6 +65,8 @@ export class ActionsService {
     private readonly activity: ActivityService,
     private readonly trail: ComplianceTrailService,
     private readonly sources: ActionSourcesService,
+    private readonly sla: ActionSlaService,
+    private readonly checklist: ActionChecklistService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -106,6 +111,10 @@ export class ActionsService {
       actionPlan: row.actionPlan,
       rootCause: row.rootCause,
       verificationRequirements: row.verificationRequirements,
+      riskId: row.riskId,
+      risk: await this.linkedRisk(user, row.riskId),
+      trainingStaff: await this.namedPeople(row.trainingStaffIds),
+      checklist: await this.checklist.list(row.id),
       submittedAt: row.submittedAt?.toISOString() ?? null,
       verifiedAt: row.verifiedAt?.toISOString() ?? null,
       verifiedByName: verifier?.displayName ?? null,
@@ -146,6 +155,9 @@ export class ActionsService {
     const source = await this.sources.resolve(user, dto);
     this.access.assertHome(user, 'correctiveAction:create', source.careHomeId);
     const priority = (dto.priority ?? source.priority ?? 'MEDIUM') as never;
+    const riskLevel = (dto.riskLevel ?? priority) as never;
+    if (dto.riskId) await this.assertRiskFor(user.organisationId, dto.riskId, source.careHomeId);
+    if (dto.trainingStaffIds?.length) await this.assertStaff(user.organisationId, dto.trainingStaffIds);
     const row = await this.insert(user, {
       careHomeId: source.careHomeId,
       title: dto.title.trim(),
@@ -155,14 +167,19 @@ export class ActionsService {
       sourceReference: source.sourceReference,
       sourceTitle: source.sourceTitle,
       priority,
-      riskLevel: (dto.riskLevel ?? priority) as never,
+      riskLevel,
       ownerId: dto.ownerId,
       managerId: dto.managerId ?? source.managerId,
-      dueDate: dto.dueDate ? new Date(dto.dueDate) : addDays(DUE_DAYS_BY_PRIORITY[priority as keyof typeof DUE_DAYS_BY_PRIORITY]),
+      // Left out, the date follows the organisation's service level for how serious the risk is.
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : await this.sla.dueDateFor(user.organisationId, riskLevel),
       actionPlan: dto.actionPlan?.trim(),
       rootCause: dto.rootCause?.trim(),
       verificationRequirements: dto.verificationRequirements?.trim(),
+      riskId: dto.riskId,
+      trainingStaffIds: dto.trainingStaffIds,
     });
+    await this.checklist.sync(user.organisationId, row.id, 'PLAN', row.actionPlan);
+    await this.checklist.sync(user.organisationId, row.id, 'VERIFICATION', row.verificationRequirements);
     return this.get(user, row.id);
   }
 
@@ -171,23 +188,32 @@ export class ActionsService {
     this.access.assertHome(user, 'correctiveAction:edit', action.careHomeId);
     if (!WORKABLE.includes(action.status) && action.status !== 'SUBMITTED') throw new ConflictException('This action is closed and cannot be changed.');
     if (dto.managerId) await this.assertPerson(user.organisationId, dto.managerId);
-    await this.prisma.correctiveAction.update({
-      where: { id },
-      data: {
-        title: dto.title?.trim(),
-        description: dto.description?.trim(),
-        priority: dto.priority as never,
-        riskLevel: dto.riskLevel as never,
-        managerId: dto.managerId,
-        dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
-        actionPlan: dto.actionPlan?.trim(),
-        rootCause: dto.rootCause?.trim(),
-        verificationRequirements: dto.verificationRequirements?.trim(),
-        updatedBy: CreatorHelper.resolve(user),
-      },
+    if (dto.riskId) await this.assertRiskFor(user.organisationId, dto.riskId, action.careHomeId);
+    if (dto.trainingStaffIds?.length) await this.assertStaff(user.organisationId, dto.trainingStaffIds);
+    const data = {
+      title: dto.title?.trim(),
+      description: dto.description?.trim(),
+      priority: dto.priority,
+      riskLevel: dto.riskLevel,
+      managerId: dto.managerId,
+      dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
+      actionPlan: dto.actionPlan?.trim(),
+      rootCause: dto.rootCause?.trim(),
+      verificationRequirements: dto.verificationRequirements?.trim(),
+      // An empty string unlinks the risk assessment.
+      riskId: dto.riskId === undefined ? undefined : dto.riskId || null,
+      trainingStaffIds: dto.trainingStaffIds,
+    };
+    const changes = diffChanges(action as unknown as Record<string, unknown>, data, {
+      title: 'Title', description: 'Details', priority: 'Priority', riskLevel: 'Risk level', managerId: 'Responsible manager', dueDate: 'Due date', actionPlan: 'Action plan',
+      rootCause: 'Root cause', verificationRequirements: 'How it will be verified', riskId: 'Risk assessment', trainingStaffIds: 'Staff needing training',
     });
+    await this.prisma.correctiveAction.update({ where: { id }, data: { ...data, priority: data.priority as never, riskLevel: data.riskLevel as never, updatedBy: CreatorHelper.resolve(user) } });
+    if (dto.actionPlan !== undefined) await this.checklist.sync(user.organisationId, id, 'PLAN', data.actionPlan ?? null);
+    if (dto.verificationRequirements !== undefined) await this.checklist.sync(user.organisationId, id, 'VERIFICATION', data.verificationRequirements ?? null);
+    if (dto.actionPlan !== undefined || dto.verificationRequirements !== undefined) await this.recomputeProgress(id);
     if (dto.dueDate) await this.prisma.task.updateMany({ where: this.openTaskWhere(id), data: { dueDate: new Date(dto.dueDate) } });
-    await this.log(user, 'updated', action);
+    await this.auditLog.record(user, { action: 'action.updated', entityType: ACTION_ENTITY, entityId: id, careHomeId: action.careHomeId, metadata: { changes, note: changes.length ? `Edited: ${changes.map((change) => change.field).join(', ')}` : undefined } });
     return this.get(user, id);
   }
 
@@ -343,7 +369,7 @@ export class ActionsService {
     user: RequestUser,
     input: {
       careHomeId: string; title: string; description?: string | null; sourceType: string; sourceId?: string | null; sourceReference?: string | null; sourceTitle?: string | null;
-      priority: never; riskLevel?: never; ownerId?: string; managerId?: string | null; dueDate: Date; actionPlan?: string; rootCause?: string; verificationRequirements?: string;
+      priority: never; riskLevel?: never; ownerId?: string; managerId?: string | null; dueDate: Date; actionPlan?: string; rootCause?: string; verificationRequirements?: string; riskId?: string; trainingStaffIds?: string[];
     },
   ) {
     const organisationId = user.organisationId;
@@ -369,6 +395,8 @@ export class ActionsService {
         actionPlan: input.actionPlan,
         rootCause: input.rootCause,
         verificationRequirements: input.verificationRequirements,
+        riskId: input.riskId,
+        trainingStaffIds: input.trainingStaffIds ?? [],
         status: input.ownerId ? 'ASSIGNED' : 'OPEN',
         createdBy: CreatorHelper.resolve(user),
       },
@@ -426,6 +454,47 @@ export class ActionsService {
   private async notifyDecision(user: RequestUser, action: { id: string; title: string; ownerId: string | null; managerId: string | null; organisationId: string }, title: string) {
     const recipients = [action.ownerId, action.managerId].filter((id): id is string => !!id && id !== user.id);
     await this.notifications.notify(action.organisationId, recipients, { type: 'action.decision', title, body: action.title, link: this.link(action.id) });
+  }
+
+  /** Ticks or unticks one checklist line. Progress follows the share ticked, up to just short of done. */
+  async tickChecklist(user: RequestUser, id: string, itemId: string, completed: boolean): Promise<CorrectiveActionDetail> {
+    const action = await this.requireRow(user, id);
+    const canHere = (key: Parameters<typeof hasPermission>[1]) => hasPermission(user.access, key, action.careHomeId);
+    if (!canHere('correctiveAction:submit') && !canHere('correctiveAction:verify') && !canHere('correctiveAction:edit')) throw new ForbiddenException('You cannot tick off steps on this action.');
+    if (!WORKABLE.includes(action.status) && action.status !== 'SUBMITTED') throw new ConflictException('This action is closed, so its steps can no longer be changed.');
+    await this.checklist.tick(user, id, itemId, completed);
+    await this.recomputeProgress(id);
+    return this.get(user, id);
+  }
+
+  private async recomputeProgress(id: string) {
+    const progress = await this.checklist.progress(id);
+    if (progress === null) return;
+    const row = await this.prisma.correctiveAction.findFirst({ where: { id }, select: { status: true } });
+    if (!row || !(WORKABLE.includes(row.status) || row.status === 'SUBMITTED')) return;
+    const capped = Math.min(progress, CHECKLIST_PROGRESS_CAP);
+    await this.prisma.correctiveAction.update({ where: { id }, data: { progress: row.status === 'SUBMITTED' ? 100 : capped, ...(capped > 0 && ['ASSIGNED', 'REOPENED', 'REJECTED'].includes(row.status) ? { status: 'IN_PROGRESS' } : {}) } });
+  }
+
+  private async linkedRisk(user: RequestUser, riskId: string | null) {
+    if (!riskId) return null;
+    const risk = await this.prisma.risk.findFirst({ where: { ...scopeToOrganisation(user.organisationId), id: riskId, ...this.access.homeFilter(user, 'risk:view') }, select: { id: true, reference: true, title: true } });
+    return risk ? { id: risk.id, reference: risk.reference, title: risk.title } : null;
+  }
+
+  private async namedPeople(ids: string[]) {
+    if (!ids.length) return [];
+    const people = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } });
+    return people.map((person) => ({ id: person.id, displayName: person.displayName }));
+  }
+
+  private async assertRiskFor(organisationId: string, riskId: string, careHomeId: string) {
+    if (!(await this.prisma.risk.count({ where: { id: riskId, organisationId, careHomeId } }))) throw new BadRequestException('That risk assessment does not belong to this care home.');
+  }
+
+  private async assertStaff(organisationId: string, ids: string[]) {
+    const count = await this.prisma.user.count({ where: { id: { in: ids }, organisationId, accountStatus: { not: 'DEACTIVATED' } } });
+    if (count !== new Set(ids).size) throw new BadRequestException('One of the people you chose to train does not belong to this organisation.');
   }
 
   private async assertOwnerCan(organisationId: string, ownerId: string, careHomeId: string) {

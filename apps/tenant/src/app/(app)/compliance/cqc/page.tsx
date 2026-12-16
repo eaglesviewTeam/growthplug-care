@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { CqcOverview, CqcPerformanceResult } from '@growthplug-care/shared-types';
-import { DataTable, MultiSelectField, PageHeader, StatusBadge, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
+import { DataTable, MultiSelectField, PageHeader, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { CqcPerformanceCard, RatingBadge } from '../../../../components/compliance/CqcPerformanceCard';
-import { CQC_DOMAIN_LABELS } from '../../../../constants/cqc';
-import { DOMAIN_RESULT_LABELS, REGULATORY_POSITION } from '../../../../constants/cqc-ui';
+import { LatestMockRatingCard } from '../../../../components/compliance/LatestMockRatingCard';
+import { REGULATORY_POSITION } from '../../../../constants/cqc-ui';
 import { downloadCqcReport } from '../../../../lib/download';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -54,30 +54,13 @@ export default function CqcOverviewPage() {
         }
       />
       <div className="stack">
-        <section className="card" aria-labelledby="approved-title">
-          <div className="row between">
-            <h2 id="approved-title" style={{ margin: 0, fontSize: '1.05rem' }}>Latest approved inspection</h2>
-            <StatusBadge tone="n">Indicative</StatusBadge>
-          </div>
-          {loading ? <div className="skeleton" style={{ height: 120, marginTop: '1rem' }} /> : approved ? (
-            <>
-              <div className="cqc-overall">
-                <div className="muted small-text"><Link href={`/compliance/cqc/assessments/detail/?id=${approved.id}`}>{approved.name}</Link> · {approved.careHomeName} · approved {formatDate(approved.decidedAt)} · rating rules v{approved.methodologyVersion}</div>
-                <div className="cqc-overall-value">{approved.overall.rating ? <RatingBadge rating={approved.overall.rating} /> : <StatusBadge tone="n">{approved.overall.status === 'INSUFFICIENT_EVIDENCE' ? 'Insufficient evidence' : 'Not rated'}</StatusBadge>}</div>
-                <div className="muted small-text">{approved.overall.explanation.join(' ')}</div>
-              </div>
-              <dl className="cqc-ratings">
-                {approved.domains.map((entry) => (
-                  <div key={entry.domain}>
-                    <dt>{CQC_DOMAIN_LABELS[entry.domain]}</dt>
-                    <dd>{entry.rating ? <RatingBadge rating={entry.rating} /> : <StatusBadge tone="n">{DOMAIN_RESULT_LABELS[entry.status]}</StatusBadge>}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          ) : <p className="muted">No inspection has been approved yet. Start a mock inspection to get an approved rating.</p>}
-          {overview?.latestOfficial ? <p className="small-text" style={{ marginBottom: 0 }}><span className="muted">Last official inspection: </span>{overview.latestOfficial.careHomeName}, {formatDate(overview.latestOfficial.inspectedAt)} <RatingBadge rating={overview.latestOfficial.overallRating} /> <Link href="/compliance/cqc/assessments/?group=EXTERNAL">See outcomes</Link></p> : null}
-        </section>
+        <LatestMockRatingCard approved={approved} loading={loading} title="Latest approved mock inspection" />
+        {overview?.latestOfficial ? (
+          <section className="card" aria-labelledby="official-title">
+            <h2 id="official-title" style={{ margin: 0, fontSize: '1.05rem' }}>Last official inspection</h2>
+            <p className="small-text" style={{ marginBottom: 0 }}>{overview.latestOfficial.careHomeName} · {formatDate(overview.latestOfficial.inspectedAt)} <RatingBadge rating={overview.latestOfficial.overallRating} /> <Link href="/compliance/cqc/assessments/?group=EXTERNAL">See outcomes</Link></p>
+          </section>
+        ) : null}
 
         <div className="grid kpis">
           <Link className="kpi" href="/compliance/cqc/assessments/"><div className="label">Inspections</div><div className="value">{overview?.assessments.total ?? '—'}</div><div className="detail">{overview ? `${overview.assessments.byStatus.APPROVED} completed · ${overview.assessments.byStatus.PENDING_REVIEW + overview.assessments.byStatus.PENDING_APPROVAL} waiting · ${overview.assessments.byStatus.IN_PROGRESS} in progress` : ''}</div></Link>

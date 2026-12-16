@@ -2,7 +2,7 @@
 
 import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
 import { useEffect, useState } from 'react';
-import type { AssessableItem, AssessmentFrameworkView, CqcAssessmentSummary, CorrectiveActionSummary } from '@growthplug-care/shared-types';
+import type { AssessableItem, AssessmentFrameworkView, CqcAssessmentSummary, CorrectiveActionSummary, InspectionOutcomeView } from '@growthplug-care/shared-types';
 import { MultiSelectField, SelectField, SideSlider, TextField, toast } from '@growthplug-care/shared-ui';
 import { CQC_DOMAIN_OPTIONS } from '../../constants/cqc';
 import { ASSESSMENT_TYPE_HINTS, ASSESSMENT_TYPE_OPTIONS, INSPECTION_CATEGORY_OPTIONS, RECURRENCE_OPTIONS } from '../../constants/cqc-ui';
@@ -35,9 +35,10 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
   const [loadingItems, setLoadingItems] = useState(false);
   const [actions, setActions] = useState<CorrectiveActionSummary[]>([]);
   const [previous, setPrevious] = useState<CqcAssessmentSummary[]>([]);
+  const [outcomes, setOutcomes] = useState<InspectionOutcomeView[]>([]);
   const [form, setForm] = useState({
     name: '', careHomeId: contextHome || (homes.length === 1 ? homes[0].id : ''), type: 'PERIODIC', category: external ? 'EXTERNAL' : 'INTERNAL', periodStart: '', periodEnd: '',
-    leadId: me?.id ?? '', reviewerId: '', approverId: '', relatedActionId: '', connectedAssessmentId: '', externalBody: '', repeat: '', interval: '1', occurrences: '4',
+    leadId: me?.id ?? '', reviewerId: '', approverId: '', relatedActionId: '', connectedAssessmentId: '', connectedOutcomeId: '', externalBody: '', repeat: '', interval: '1', occurrences: '4',
   });
   const [frameworkIds, setFrameworkIds] = useState<string[]>([]);
   const [itemIds, setItemIds] = useState<string[]>([]);
@@ -65,6 +66,7 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
     if (!form.careHomeId) return;
     if (form.type === 'FOLLOW_UP') services.actions.list({ ...OPTIONS_QUERY, careHomeId: form.careHomeId }).then((result) => setActions(result.data)).catch(() => setActions([]));
     services.cqc.assessments({ ...OPTIONS_QUERY, careHomeId: form.careHomeId }).then((result) => setPrevious(result.data)).catch(() => setPrevious([]));
+    services.cqc.outcomes({ ...OPTIONS_QUERY, careHomeId: form.careHomeId }).then((result) => setOutcomes(result.data)).catch(() => setOutcomes([]));
   }, [form.careHomeId, form.type]);
 
   async function start() {
@@ -86,6 +88,7 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
         ...(trial ? {} : { reviewerId: form.reviewerId, approverId: form.approverId }),
         ...(form.type === 'FOLLOW_UP' ? { relatedActionId: form.relatedActionId } : {}),
         ...(form.connectedAssessmentId ? { connectedAssessmentId: form.connectedAssessmentId } : {}),
+        ...(form.connectedOutcomeId ? { connectedOutcomeId: form.connectedOutcomeId } : {}),
         ...(form.category === 'EXTERNAL' ? { externalBody: form.externalBody.trim() } : {}),
         ...(form.type === 'PERIODIC' && form.repeat ? { recurrence: { frequency: form.repeat, interval: Number(form.interval) || 1, occurrences: Number(form.occurrences) || 2 } } : {}),
       };
@@ -107,7 +110,7 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
         <h3>What it is</h3>
         <TextField label="Name" value={form.name} onChange={set('name')} placeholder="e.g. Safe and Well-led review" required />
         <div className="form-grid">
-          <SelectField label="Care home" value={form.careHomeId} onChange={(value) => setForm((current) => ({ ...current, careHomeId: value, relatedActionId: '', connectedAssessmentId: '' }))} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" required />
+          <SelectField label="Care home" value={form.careHomeId} onChange={(value) => setForm((current) => ({ ...current, careHomeId: value, relatedActionId: '', connectedAssessmentId: '', connectedOutcomeId: '' }))} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" required />
           <SelectField label="Scope" value={form.category} onChange={set('category')} options={categories} />
           <SelectField label="Type" value={form.type} onChange={set('type')} options={ASSESSMENT_TYPE_OPTIONS} hint={ASSESSMENT_TYPE_HINTS[form.type]} />
           {form.category === 'EXTERNAL' ? <TextField label="Carried out by" value={form.externalBody} onChange={set('externalBody')} placeholder="e.g. CQC, local authority" required /> : null}
@@ -122,7 +125,8 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
             {form.repeat ? <TextField label="How many in all?" type="number" value={form.occurrences} onChange={set('occurrences')} hint="Including this one; up to 24." /> : null}
           </div>
         ) : null}
-        <SelectField label="Connected inspection" value={form.connectedAssessmentId} onChange={set('connectedAssessmentId')} options={previous.map((row) => ({ value: row.id, label: `${row.reference} ${row.name}` }))} placeholder="None" hint="An earlier inspection this one builds on." />
+        <SelectField label="Connected inspection" value={form.connectedAssessmentId} onChange={set('connectedAssessmentId')} options={previous.map((row) => ({ value: row.id, label: `${row.reference} ${row.name}` }))} placeholder="None" hint="An earlier mock inspection this one builds on." />
+        <SelectField label="Connected external inspection" value={form.connectedOutcomeId} onChange={set('connectedOutcomeId')} options={outcomes.map((row) => ({ value: row.id, label: `${row.reference} · ${row.inspectorBody}, ${row.inspectedAt.slice(0, 10)}` }))} placeholder="None" hint="An official inspection report this one prepares for or responds to." />
       </section>
       <section className="form-section">
         <h3>Assess against</h3>

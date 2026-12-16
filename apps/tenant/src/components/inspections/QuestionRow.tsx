@@ -2,9 +2,10 @@
 
 import { useRef, useState } from 'react';
 import type { AttachedEvidence, FrameworkQuestion, QuestionAnswer, QuestionResponse } from '@growthplug-care/shared-types';
-import { TextAreaField } from '@growthplug-care/shared-ui';
+import { TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { ACCEPTED_FILE_TYPES } from '../../constants/compliance';
 import { ANSWER_CHOICES, EVIDENCE_STATUS_TONES } from '../../constants/cqc-ui';
+import { EvidencePickerDialog } from '../attachments/EvidencePickerDialog';
 
 interface QuestionRowProps {
   index: number;
@@ -17,14 +18,28 @@ interface QuestionRowProps {
   onUpload: (file: File) => void;
   onRemoveEvidence: (evidenceId: string) => void;
   onOpenEvidence: (evidence: AttachedEvidence) => void;
+  /** Connects files that already live in Evidence Management. */
+  onLinkEvidence: (evidenceIds: string[]) => void;
+  onAddLink: (title: string, url: string) => void;
+  onRemoveLink: (linkIndex: number) => void;
 }
 
 /** One question of an inspection item: Yes, No or N/A, a comment, and the evidence that backs a Yes. */
-export function QuestionRow({ index, question, response, evidence, editable, requireEvidenceForYes, onAnswer, onUpload, onRemoveEvidence, onOpenEvidence }: QuestionRowProps) {
+export function QuestionRow({ index, question, response, evidence, editable, requireEvidenceForYes, onAnswer, onUpload, onRemoveEvidence, onOpenEvidence, onLinkEvidence, onAddLink, onRemoveLink }: QuestionRowProps) {
   const [comment, setComment] = useState(response.comment ?? '');
   const fileInput = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
+  const [addingLink, setAddingLink] = useState(false);
+  const [link, setLink] = useState({ title: '', url: '' });
+  const links = response.links ?? [];
   const attached = response.evidenceIds.map((id) => evidence.find((entry) => entry.id === id)).filter((entry): entry is AttachedEvidence => !!entry);
-  const needsEvidence = response.answer === 'YES' && !attached.length;
+  const needsEvidence = response.answer === 'YES' && !attached.length && !links.length;
+  const submitLink = () => {
+    if (!link.title.trim() || !/^https?:\/\//.test(link.url)) return toast('Give the link a name and start the address with https://', 'error');
+    onAddLink(link.title.trim(), link.url.trim());
+    setLink({ title: '', url: '' });
+    setAddingLink(false);
+  };
 
   return (
     <li className="question-row">
@@ -47,15 +62,31 @@ export function QuestionRow({ index, question, response, evidence, editable, req
               {editable ? <button type="button" className="link-button" aria-label={`Remove ${entry.title}`} onClick={() => onRemoveEvidence(entry.id)}>✕</button> : null}
             </span>
           ))}
+          {links.map((entry, linkIndex) => (
+            <span key={`${entry.url}-${linkIndex}`} className="chip row" style={{ gap: '.3rem' }}>
+              <a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.title}</a>
+              {editable ? <button type="button" className="link-button" aria-label={`Remove ${entry.title}`} onClick={() => onRemoveLink(linkIndex)}>✕</button> : null}
+            </span>
+          ))}
           {editable ? (
             <>
               <input ref={fileInput} type="file" hidden accept={ACCEPTED_FILE_TYPES} aria-label="Attach evidence" onChange={(event) => { const file = event.target.files?.[0]; if (file) onUpload(file); event.target.value = ''; }} />
-              <button type="button" className="btn small" onClick={() => fileInput.current?.click()}>＋ Attach evidence</button>
+              <button type="button" className="btn small" onClick={() => fileInput.current?.click()}>＋ Upload evidence</button>
+              <button type="button" className="btn small" onClick={() => setPicking(true)}>Connect existing</button>
+              <button type="button" className="btn small" onClick={() => setAddingLink(true)}>＋ Add link</button>
             </>
           ) : null}
           {needsEvidence ? <span className={requireEvidenceForYes ? 'tone-r small-text' : 'muted small-text'}>{requireEvidenceForYes ? 'Evidence is needed for a Yes.' : 'Evidence earns extra points.'}</span> : null}
         </div>
       ) : null}
+      {response.answer === 'YES' && addingLink ? (
+        <div className="row" style={{ alignItems: 'flex-end', gap: '.5rem', flexWrap: 'wrap', marginTop: '.4rem' }}>
+          <TextField label="Name" value={link.title} onChange={(title) => setLink({ ...link, title })} />
+          <TextField label="Address" value={link.url} onChange={(url) => setLink({ ...link, url })} placeholder="https://" />
+          <button type="button" className="btn small primary" onClick={submitLink}>Add</button>
+        </div>
+      ) : null}
+      <EvidencePickerDialog open={picking} excludeIds={response.evidenceIds} onClose={() => setPicking(false)} onPick={(files) => onLinkEvidence(files.map((file) => file.id))} />
       {editable ? (
         <>
           <TextAreaField label="Comment" value={comment} onChange={setComment} rows={1} />

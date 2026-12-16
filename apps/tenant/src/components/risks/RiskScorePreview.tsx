@@ -14,12 +14,15 @@ interface RiskScorePreviewProps {
   likelihood: number;
   impact: number;
   controlEffectiveness: ControlEffectiveness;
+  /** The rating after controls, on the same grid as the one before. When given it decides the after-controls score. */
+  residualLikelihood?: number;
+  residualImpact?: number;
 }
 
 /** Shows the scores a rating will give, using the same arithmetic as the server. */
-export function RiskScorePreview({ model, likelihood, impact, controlEffectiveness }: RiskScorePreviewProps) {
+export function RiskScorePreview({ model, likelihood, impact, controlEffectiveness, residualLikelihood, residualImpact }: RiskScorePreviewProps) {
   const inherent = inherentRiskScore(likelihood, impact);
-  const residual = residualRiskScore(inherent, controlEffectiveness, model);
+  const residual = residualLikelihood && residualImpact ? residualLikelihood * residualImpact : residualRiskScore(inherent, controlEffectiveness, model);
   return (
     <div className="card" aria-live="polite" style={{ background: 'var(--bg)' }}>
       <div className="grid auto" style={{ gap: '.8rem' }}>

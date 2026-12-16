@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { RegulationDetail } from '@growthplug-care/shared-types';
-import { ModalDialog, MultiSelectField, PageHeader, StatusBadge, TextAreaField, TextField, formatDate, toast } from '@growthplug-care/shared-ui';
+import { ConfirmDialog, ModalDialog, MultiSelectField, PageHeader, StatusBadge, TextAreaField, TextField, formatDate, toast } from '@growthplug-care/shared-ui';
 import { CqcDomainBadges } from '../../../../../../components/compliance/CqcDomainBadges';
 import { CQC_DOMAIN_LABELS, CQC_DOMAIN_OPTIONS } from '../../../../../../constants/cqc';
 import { services } from '../../../../../../lib/api';
@@ -19,6 +19,7 @@ function Detail() {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ reference: '', title: '', description: '', expectedEvidence: '', domains: [] as string[] });
   const [busy, setBusy] = useState(false);
+  const [reverting, setReverting] = useState<number | null>(null);
 
   const load = useCallback(() => services.cqc.regulationDetail(id).then(setDetail).catch((error) => setProblem(messageOf(error))), [id]);
   useEffect(() => { if (id) void load(); else setProblem('No regulation was chosen.'); }, [id, load]);
@@ -28,6 +29,21 @@ function Detail() {
 
   const open = () => { setForm({ reference: detail.reference, title: detail.title, description: detail.description ?? '', expectedEvidence: detail.expectedEvidence ?? '', domains: detail.domains }); setEditing(true); };
   const regulationId = detail.id;
+  async function revert() {
+    if (reverting === null) return;
+    setBusy(true);
+    try {
+      await services.cqc.revertRegulation(regulationId, reverting);
+      toast(`Wording from version ${reverting} restored as a new version.`);
+      await load();
+    } catch (error) {
+      toast(messageOf(error), 'error');
+    } finally {
+      setBusy(false);
+      setReverting(null);
+    }
+  }
+
   async function save() {
     setBusy(true);
     try {
@@ -74,11 +90,13 @@ function Detail() {
           </div>
           <div className="card">
             <h3>Version history</h3>
-            <p className="small-text"><StatusBadge tone="g">Current</StatusBadge> version {detail.version}</p>
-            {detail.versions.length ? <ul className="timeline">{detail.versions.map((entry) => <li key={entry.version}><span>Version {entry.version}: {entry.title}</span><span className="muted small-text" style={{ marginLeft: 'auto' }}>replaced {formatDate(entry.changedAt)}{entry.changedByName ? ` by ${entry.changedByName}` : ''}</span></li>)}</ul> : <p className="muted" style={{ margin: 0 }}>Not changed since it was added.</p>}
+            <p className="small-text"><StatusBadge tone="g">Current</StatusBadge> version {detail.version}{detail.isSample ? <> <StatusBadge tone="n">Sample</StatusBadge></> : null}</p>
+            {detail.isSample ? <p className="muted small-text">Sample means the wording is demo text that nobody has checked against the official regulation. It stops showing as sample as soon as the wording is edited and saved.</p> : null}
+            {detail.versions.length ? <ul className="timeline">{detail.versions.map((entry) => <li key={entry.version}><span>Version {entry.version}: {entry.title}</span><span className="muted small-text" style={{ marginLeft: 'auto' }}>replaced {formatDate(entry.changedAt)}{entry.changedByName ? ` by ${entry.changedByName}` : ''}</span>{canConfigure ? <button type="button" className="btn small" onClick={() => setReverting(entry.version)}>Revert to this</button> : null}</li>)}</ul> : <p className="muted" style={{ margin: 0 }}>Not changed since it was added.</p>}
           </div>
         </div>
       </div>
+      <ConfirmDialog open={reverting !== null} title={`Revert to version ${reverting}?`} message="The wording of that version is restored as a new version. Nothing is lost: the current wording stays in the history." confirmLabel="Revert" busy={busy} onConfirm={revert} onCancel={() => setReverting(null)} />
       <ModalDialog open={editing} title="Edit regulation" onClose={() => !busy && setEditing(false)} footer={<><button type="button" className="btn" onClick={() => setEditing(false)} disabled={busy}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save as a new version'}</button></>}>
         <div className="form-grid">
           <TextField label="Legal reference" value={form.reference} onChange={(value) => setForm({ ...form, reference: value })} required />

@@ -41,3 +41,15 @@ export function toggleLargeText(): TextSizePreference {
   write(TEXT_KEY, large ? 'normal' : 'large');
   return large ? 'normal' : 'large';
 }
+
+export type TableViewPreference = 'list' | 'cards';
+const TABLE_VIEW_KEY = 'growthplug_care_table_view';
+
+/** How tables are shown: as a list, or as one card per row. Remembered on this device. */
+export function readTableView(): TableViewPreference {
+  return read(TABLE_VIEW_KEY) === 'cards' ? 'cards' : 'list';
+}
+
+export function writeTableView(view: TableViewPreference): void {
+  write(TABLE_VIEW_KEY, view);
+}

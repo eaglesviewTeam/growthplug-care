@@ -13,6 +13,7 @@ import {
   type RiskScoringModelView,
 } from '@growthplug-care/shared-types';
 import { ConfirmDialog, PageHeader, RISK_LEVEL_TONES, StatusFrom, TextField, toast } from '@growthplug-care/shared-ui';
+import { ActionSlaSettings } from '../../../../components/risks/ActionSlaSettings';
 import { CONTROL_EFFECTIVENESS_LABELS } from '../../../../constants/risks';
 import type { RiskScoringFormState } from '../../../../interfaces/risk.interface';
 import { services } from '../../../../lib/api';
@@ -128,6 +129,7 @@ export default function RiskSettingsPage() {
           ))}
         </div>
       </div>
+      <ActionSlaSettings canEdit={allowed} />
       {problem ? <div className="alert a" role="alert"><span>{problem}</span></div> : null}
       <div className="row">
         <button type="button" className="btn primary" disabled={busy || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save scoring model'}</button>

@@ -18,7 +18,7 @@ export function riskListFilter(query: ListRisksDto, userId: string, model: RiskS
   }
   if (query.cellLikelihood && query.cellImpact) {
     // The inherent grid is exact; a residual score is placed on the grid by lowering the likelihood.
-    if (query.basis === 'residual') and.push({ impact: query.cellImpact, residualScore: { in: residualScoresForCell(query.cellLikelihood, query.cellImpact, model) } });
+    if (query.basis === 'residual') and.push({ OR: [{ residualLikelihood: query.cellLikelihood, residualImpact: query.cellImpact }, { residualLikelihood: null, impact: query.cellImpact, residualScore: { in: residualScoresForCell(query.cellLikelihood, query.cellImpact, model) } }] });
     else and.push({ likelihood: query.cellLikelihood, impact: query.cellImpact });
   }
   if (query.mine === 'true') and.push({ OR: [{ ownerId: userId }, { actionOwnerId: userId }] });

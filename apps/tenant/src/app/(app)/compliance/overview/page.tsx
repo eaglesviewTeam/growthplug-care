@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import type { ComplianceOverviewSummary, ComplianceScore, CqcPerformanceResult, DashboardOverview, LessonLearnedView } from '@growthplug-care/shared-types';
+import type { ComplianceOverviewSummary, ComplianceScore, CqcOverview, DashboardOverview, LessonLearnedView } from '@growthplug-care/shared-types';
 import { DataTable, ScoreRing, StatusFrom, formatDate } from '@growthplug-care/shared-ui';
-import { CqcPerformanceCard } from '../../../../components/compliance/CqcPerformanceCard';
+import { LatestMockRatingCard } from '../../../../components/compliance/LatestMockRatingCard';
 import { GeneralComplianceMetrics } from '../../../../components/compliance/GeneralComplianceMetrics';
 import { OverviewTile } from '../../../../components/compliance/OverviewTile';
 import { CQC_RATING_TONES } from '../../../../constants/cqc';
@@ -27,7 +27,7 @@ export default function ComplianceOverviewPage() {
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [summary, setSummary] = useState<ComplianceOverviewSummary | null>(null);
   const [lessons, setLessons] = useState<LessonLearnedView[]>([]);
-  const [cqc, setCqc] = useState<CqcPerformanceResult | null>(null);
+  const [cqc, setCqc] = useState<CqcOverview | null>(null);
   const [cqcLoaded, setCqcLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -41,7 +41,7 @@ export default function ComplianceOverviewPage() {
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
     services.lessons.list({ ...filters, startDate: monthStart, limit: LESSONS_SHOWN }).then((result) => setLessons(result.data)).catch(() => setLessons([]));
     setCqcLoaded(false);
-    services.cqc.performance(filters).then(setCqc).catch(() => setCqc(null)).finally(() => setCqcLoaded(true));
+    services.cqc.overview(filters).then(setCqc).catch(() => setCqc(null)).finally(() => setCqcLoaded(true));
   }, [careHomeId]);
 
   const metrics = useMemo<ComplianceMetric[]>(() => {
@@ -137,7 +137,7 @@ export default function ComplianceOverviewPage() {
       <h2 className="section-title">General compliance</h2>
       {score ? <GeneralComplianceMetrics score={score.score} applicable={score.applicable} metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
       <div className="stack" style={{ marginTop: '1.4rem' }}>
-        <CqcPerformanceCard performance={cqc} loading={!cqcLoaded} />
+        <LatestMockRatingCard approved={cqc?.latestApproved ?? null} loading={!cqcLoaded} showDetailsLink />
       </div>
     </>
   );

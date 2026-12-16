@@ -138,6 +138,13 @@ export interface AuditAnswerView {
   score: number | null;
   comment: string | null;
   evidenceIds: string[];
+  /** Web links given as evidence. */
+  evidenceUrls: AuditEvidenceUrl[];
+}
+
+export interface AuditEvidenceUrl {
+  title: string;
+  url: string;
 }
 
 export interface AuditFindingView {
@@ -168,8 +175,12 @@ export interface AuditDetail extends AuditSummary {
   sections: AuditSectionView[];
   answers: AuditAnswerView[];
   findings: AuditFindingView[];
+  /** The earlier audit this one retakes or follows, so a topic's history stays together. */
+  followsAudit: { id: string; reference: string; title: string } | null;
+  /** Audits scheduled after this one as a retake or a next round. */
+  followUps: Array<{ id: string; reference: string; status: AuditStatus; scheduledDate: string }>;
   /** What the viewer may do right now, decided by the server. */
-  permissions: { canConduct: boolean; canDecide: boolean; canManage: boolean };
+  permissions: { canConduct: boolean; canDecide: boolean; canManage: boolean; canRetake: boolean; canScheduleNext: boolean };
 }
 
 export interface AuditStatsSummary {

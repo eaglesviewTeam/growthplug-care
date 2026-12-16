@@ -12,6 +12,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   Max,
   MaxLength,
@@ -51,6 +52,8 @@ export class StartAssessmentDto {
   /** Required for a follow-up: the improvement action that prompted it. */
   @IsUUID() @IsOptional() relatedActionId?: string;
   @IsUUID() @IsOptional() connectedAssessmentId?: string;
+  /** An official inspection this one follows, when the last visit was by the regulator rather than a mock. */
+  @IsUUID() @IsOptional() connectedOutcomeId?: string;
   @IsObject() @IsOptional() @ValidateNested() @Type(() => RecurrenceDto) recurrence?: RecurrenceDto;
   @IsString() @IsOptional() @MaxLength(200) externalBody?: string;
 }
@@ -95,6 +98,11 @@ export class AssessableItemsQueryDto {
   @IsString() @MaxLength(400) frameworkIds: string;
 }
 
+export class AnswerLinkDto {
+  @IsString() @MinLength(2) @MaxLength(160) title: string;
+  @IsUrl({ protocols: ['https', 'http'], require_protocol: true }) @MaxLength(2000) url: string;
+}
+
 export class InspectionOutcomeDto {
   @IsUUID() careHomeId: string;
   @IsString() @MinLength(2) @MaxLength(120) inspectorBody: string;
@@ -106,8 +114,21 @@ export class InspectionOutcomeDto {
   @IsString() @IsOptional() @MaxLength(500) reportUrl?: string;
 }
 
+/** An edit to a recorded outcome. The care home never changes; record a new outcome for another home. */
+export class UpdateInspectionOutcomeDto {
+  @IsString() @MinLength(2) @MaxLength(120) @IsOptional() inspectorBody?: string;
+  @IsDateString() @IsOptional() inspectedAt?: string;
+  @IsDateString() @IsOptional() publishedAt?: string;
+  @IsIn(CQC_RATING_VALUES) @IsOptional() overallRating?: string;
+  @IsObject() @IsOptional() domainRatings?: Record<string, string>;
+  @IsString() @IsOptional() @MaxLength(5000) summary?: string;
+  @IsString() @IsOptional() @MaxLength(500) reportUrl?: string;
+}
+
 export class InspectionOutcomeQueryDto extends PaginationOptionsDto {
   @IsUUID() @IsOptional() readonly careHomeId?: string;
+  /** Archived outcomes are left out unless this is "true". */
+  @IsIn(['true', 'false']) @IsOptional() readonly archived?: string;
 }
 
 class ScoringDto {

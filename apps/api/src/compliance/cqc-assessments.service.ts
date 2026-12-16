@@ -71,9 +71,10 @@ export class CqcAssessmentsService {
     const [summary] = await this.views.summaries([row]);
     const names = await this.views.names([row.submittedById, row.decidedById, row.reviewedById, row.reviewerId, row.approverId, ...row.memberIds]);
     const result = row.status === 'APPROVED' ? (row.approvedResult as unknown as CqcAssessmentResult) : ['PENDING_REVIEW', 'PENDING_APPROVAL'].includes(row.status) ? (row.result as unknown as CqcAssessmentResult) : await this.views.compute(row, items, active.rules, active);
-    const [relatedAction, connected] = await Promise.all([
+    const [relatedAction, connected, connectedOutcome] = await Promise.all([
       row.relatedActionId ? this.prisma.correctiveAction.findFirst({ where: { id: row.relatedActionId, organisationId: row.organisationId }, select: { id: true, reference: true, title: true } }) : null,
       row.connectedAssessmentId ? this.prisma.cqcAssessment.findFirst({ where: { id: row.connectedAssessmentId, organisationId: row.organisationId }, select: { id: true, reference: true, name: true } }) : null,
+      row.connectedOutcomeId ? this.prisma.inspectionOutcome.findFirst({ where: { id: row.connectedOutcomeId, organisationId: row.organisationId }, select: { id: true, reference: true, inspectorBody: true, inspectedAt: true } }) : null,
     ]);
     const person = (personId: string | null) => (personId ? { id: personId, name: names.get(personId) ?? 'Unknown' } : null);
     return {
@@ -91,6 +92,7 @@ export class CqcAssessmentsService {
       approver: person(row.approverId),
       externalBody: row.externalBody,
       relatedAction, connectedAssessment: connected,
+      connectedOutcome: connectedOutcome ? { id: connectedOutcome.id, reference: connectedOutcome.reference, name: `${connectedOutcome.inspectorBody} inspection, ${connectedOutcome.inspectedAt.toISOString().slice(0, 10)}` } : null,
       recurrence: (row.recurrence as unknown as InspectionRecurrence) ?? null,
       scoring: active.rules.scoring,
       can: {
@@ -134,6 +136,7 @@ export class CqcAssessmentsService {
     await this.assertTeam(user, dto.careHomeId, team);
     if (dto.type === 'FOLLOW_UP' && !dto.relatedActionId) throw new BadRequestException('Choose the action this follow-up inspection responds to.');
     if (dto.relatedActionId && !(await this.prisma.correctiveAction.findFirst({ where: { id: dto.relatedActionId, organisationId: user.organisationId, deletedAt: null } }))) throw new BadRequestException('That action was not found.');
+    if (dto.connectedOutcomeId && !(await this.prisma.inspectionOutcome.findFirst({ where: { id: dto.connectedOutcomeId, organisationId: user.organisationId, careHomeId: dto.careHomeId, deletedAt: null } }))) throw new BadRequestException('The official inspection was not found for this care home.');
     if (dto.connectedAssessmentId && !(await this.prisma.cqcAssessment.findFirst({ where: { id: dto.connectedAssessmentId, organisationId: user.organisationId } }))) throw new BadRequestException('The connected inspection was not found.');
     if (dto.recurrence && dto.type !== 'PERIODIC') throw new BadRequestException('Only a periodic inspection repeats.');
 
@@ -154,7 +157,7 @@ export class CqcAssessmentsService {
           organisationId: user.organisationId, reference: await this.references.next(user.organisationId, REFERENCE_PREFIX), name: dto.name.trim(), careHomeId: dto.careHomeId,
           frameworkId: dto.frameworkIds[0], frameworkIds: dto.frameworkIds, selectedItemIds: config.selectedItemIds, frameworkKind: sources.frameworkKind, frameworkVersion: sources.versionLabel,
           domains: domains as never, periodStart: start, periodEnd: new Date(start.getTime() + length), type: dto.type as never, category: dto.category as never,
-          ...team, relatedActionId: dto.relatedActionId ?? null, connectedAssessmentId: dto.connectedAssessmentId ?? null, externalBody: dto.externalBody?.trim() || null,
+          ...team, relatedActionId: dto.relatedActionId ?? null, connectedAssessmentId: dto.connectedAssessmentId ?? null, connectedOutcomeId: dto.connectedOutcomeId ?? null, externalBody: dto.externalBody?.trim() || null,
           seriesId, recurrence: (dto.recurrence ?? undefined) as never, status: isFirst ? 'IN_PROGRESS' : 'DRAFT', createdBy: CreatorHelper.resolve(user),
           items: isFirst ? { create: sources.items } : undefined,
         },

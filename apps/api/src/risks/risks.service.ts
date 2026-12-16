@@ -31,6 +31,8 @@ import type { CreateRiskDto, ListRisksDto, UpdateRiskDto } from './dto/risk.dto'
 import { riskListFilter } from './helpers/risk-filters.helper';
 import { RISK_SUMMARY_INCLUDE, isReviewOverdue, toRiskSummary } from './helpers/risk.mapper';
 import { RiskScoringModelService } from './risk-scoring-model.service';
+import { RiskCategoriesService } from './risk-categories.service';
+import { diffChanges } from '../audit/helpers/change-diff.helper';
 
 /** The risk register: listing, reading, creating and editing risks. */
 @Injectable()
@@ -43,6 +45,7 @@ export class RisksService {
     private readonly notifications: NotificationsService,
     private readonly activity: ActivityService,
     private readonly scoringModel: RiskScoringModelService,
+    private readonly categories: RiskCategoriesService,
   ) {}
 
   // ── reading ───────────────────────────────────────────────────────────────
@@ -62,7 +65,8 @@ export class RisksService {
     const model = await this.scoringModel.current(user.organisationId);
     const row = await this.prisma.risk.findFirst({ where: { ...this.visibleTo(user), id }, include: { ...RISK_SUMMARY_INCLUDE, actionOwner: { select: { displayName: true } } } });
     if (!row) throw new NotFoundException('Risk not found.');
-    const actions = await this.prisma.correctiveAction.findMany({ where: { organisationId: user.organisationId, sourceType: 'RISK', sourceId: id }, select: { id: true, reference: true, status: true }, orderBy: { createdAt: 'asc' } });
+    // Actions raised from the risk, and any existing action someone has linked to it.
+    const actions = await this.prisma.correctiveAction.findMany({ where: { organisationId: user.organisationId, OR: [{ sourceType: 'RISK', sourceId: id }, { riskId: id }] }, select: { id: true, reference: true, title: true, status: true }, orderBy: { createdAt: 'asc' } });
     const closed = row.status === 'CLOSED';
     return {
       ...toRiskSummary(row, model, today),
@@ -74,7 +78,7 @@ export class RisksService {
       actionOwnerName: row.actionOwner?.displayName ?? null,
       closedAt: row.closedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
-      linkedActions: actions.map((action): LinkedActionView => ({ id: action.id, reference: action.reference, status: action.status })),
+      linkedActions: actions.map((action): LinkedActionView => ({ id: action.id, reference: action.reference, title: action.title, status: action.status })),
       permissions: {
         canEdit: !closed && hasPermission(user.access, 'risk:edit', row.careHomeId),
         canClose: hasPermission(user.access, 'risk:close', row.careHomeId),
@@ -109,12 +113,15 @@ export class RisksService {
     if (!home) throw new BadRequestException('That care home does not exist.');
     const model = await this.scoringModel.current(user.organisationId);
     this.assertRating(model, dto.likelihood, dto.impact);
+    const after = this.afterControls(model, dto.residualLikelihood, dto.residualImpact);
+    await this.categories.assertAvailable(user, dto.careHomeId, dto.category);
     await this.assertOwnerCan(user.organisationId, dto.ownerId, dto.careHomeId);
     if (dto.actionOwnerId) await this.assertPerson(user.organisationId, dto.actionOwnerId);
 
     const effectiveness = (dto.controlEffectiveness ?? 'NONE') as ControlEffectiveness;
     const inherent = inherentRiskScore(dto.likelihood, dto.impact);
-    const residual = residualRiskScore(inherent, effectiveness, model);
+    // Scored on the same grid as before controls when an after-controls rating is given, otherwise by how well the controls work.
+    const residual = after ? after.likelihood * after.impact : residualRiskScore(inherent, effectiveness, model);
     const today = startOfUtcDay();
     const reviewDate = dto.reviewDate ? new Date(dto.reviewDate) : nextRiskReviewDate(today, riskBandFor(residual, model.bandThresholds), REVIEW_DAYS_BY_BAND);
     const reference = await this.references.next(user.organisationId, RISK_REFERENCE_PREFIX);
@@ -133,6 +140,8 @@ export class RisksService {
         inherentScore: inherent,
         existingControls: dto.existingControls?.trim() || null,
         controlEffectiveness: effectiveness,
+        residualLikelihood: after?.likelihood ?? null,
+        residualImpact: after?.impact ?? null,
         residualScore: residual,
         mitigationPlan: dto.mitigationPlan?.trim() || null,
         actionOwnerId: dto.actionOwnerId,
@@ -154,13 +163,18 @@ export class RisksService {
     const likelihood = dto.likelihood ?? risk.likelihood;
     const impact = dto.impact ?? risk.impact;
     const effectiveness = (dto.controlEffectiveness ?? risk.controlEffectiveness) as ControlEffectiveness;
-    const rescored = dto.likelihood !== undefined || dto.impact !== undefined || dto.controlEffectiveness !== undefined;
+    const afterGiven = dto.residualLikelihood !== undefined || dto.residualImpact !== undefined;
+    const rescored = dto.likelihood !== undefined || dto.impact !== undefined || dto.controlEffectiveness !== undefined || afterGiven;
     if (rescored) this.assertRating(model, likelihood, impact);
+    const after = afterGiven
+      ? this.afterControls(model, dto.residualLikelihood ?? risk.residualLikelihood ?? undefined, dto.residualImpact ?? risk.residualImpact ?? undefined)
+      : risk.residualLikelihood && risk.residualImpact ? { likelihood: risk.residualLikelihood, impact: risk.residualImpact } : null;
+    if (dto.category && dto.category !== risk.category) await this.categories.assertAvailable(user, risk.careHomeId, dto.category);
     if (dto.ownerId && dto.ownerId !== risk.ownerId) await this.assertOwnerCan(user.organisationId, dto.ownerId, risk.careHomeId);
     if (dto.actionOwnerId) await this.assertPerson(user.organisationId, dto.actionOwnerId);
 
     const inherent = rescored ? inherentRiskScore(likelihood, impact) : risk.inherentScore;
-    const residual = rescored ? residualRiskScore(inherent, effectiveness, model) : risk.residualScore;
+    const residual = rescored ? (after ? after.likelihood * after.impact : residualRiskScore(inherent, effectiveness, model)) : risk.residualScore;
     await this.prisma.risk.update({
       where: { id },
       data: {
@@ -173,6 +187,8 @@ export class RisksService {
         inherentScore: inherent,
         existingControls: dto.existingControls === undefined ? undefined : dto.existingControls.trim() || null,
         controlEffectiveness: effectiveness,
+        residualLikelihood: after?.likelihood ?? null,
+        residualImpact: after?.impact ?? null,
         residualScore: residual,
         mitigationPlan: dto.mitigationPlan === undefined ? undefined : dto.mitigationPlan.trim() || null,
         actionOwnerId: dto.actionOwnerId,
@@ -182,7 +198,11 @@ export class RisksService {
     });
     const history = this.describeChanges(risk, { likelihood, impact, inherent, residual, effectiveness, controls: dto.existingControls, plan: dto.mitigationPlan });
     if (history) await this.activity.add(user, user.organisationId, RISK_ENTITY, id, history, 'STATUS_CHANGE');
-    await this.auditLog.record(user, { action: 'risk.updated', entityType: RISK_ENTITY, entityId: id, careHomeId: risk.careHomeId, metadata: rescored ? { from: { inherent: risk.inherentScore, residual: risk.residualScore }, to: { inherent, residual } } : undefined });
+    const changes = diffChanges(risk as unknown as Record<string, unknown>, { ...dto, reviewDate: dto.reviewDate ? new Date(dto.reviewDate) : undefined }, {
+      title: 'Title', category: 'Category', description: 'What could go wrong', ownerId: 'Risk owner', likelihood: 'Likelihood before controls', impact: 'Impact before controls',
+      residualLikelihood: 'Likelihood after controls', residualImpact: 'Impact after controls', existingControls: 'Controls in place', mitigationPlan: 'Plan to reduce the risk', actionOwnerId: 'Who carries out the plan', reviewDate: 'Next review',
+    });
+    await this.auditLog.record(user, { action: 'risk.updated', entityType: RISK_ENTITY, entityId: id, careHomeId: risk.careHomeId, metadata: { changes, note: changes.length ? `Edited: ${changes.map((change) => change.field).join(', ')}` : undefined, ...(rescored ? { from: { inherent: risk.inherentScore, residual: risk.residualScore }, to: { inherent, residual } } : {}) } });
     await this.tell(user, [dto.ownerId && dto.ownerId !== risk.ownerId ? dto.ownerId : null, dto.actionOwnerId && dto.actionOwnerId !== risk.actionOwnerId ? dto.actionOwnerId : null], id, 'risk.assigned', 'A risk was assigned to you');
     return this.get(user, id);
   }
@@ -196,6 +216,66 @@ export class RisksService {
     await this.requireRow(user, id);
     await this.activity.add(user, user.organisationId, RISK_ENTITY, id, body);
     return this.activity.list(user.organisationId, RISK_ENTITY, id);
+  }
+
+  /** A copy of a risk, in the same home or another one, that starts open and is reviewed afresh. */
+  async duplicate(user: RequestUser, id: string, targetHomeId?: string): Promise<RiskDetail> {
+    const source = await this.requireRow(user, id);
+    const careHomeId = targetHomeId ?? source.careHomeId;
+    this.access.assertHome(user, 'risk:create', careHomeId);
+    if (careHomeId !== source.careHomeId) {
+      if (!(await this.prisma.careHome.count({ where: scopeToOrganisation(user.organisationId, { id: careHomeId }) }))) throw new BadRequestException('That care home does not exist.');
+      await this.categories.assertAvailable(user, careHomeId, source.category);
+    }
+    // Another home's risk is owned by whoever copies it; within the same home the owner stays.
+    const ownerId = careHomeId === source.careHomeId ? source.ownerId : user.id;
+    await this.assertOwnerCan(user.organisationId, ownerId, careHomeId);
+    const model = await this.scoringModel.current(user.organisationId);
+    const today = startOfUtcDay();
+    const reference = await this.references.next(user.organisationId, RISK_REFERENCE_PREFIX);
+    const row = await this.prisma.risk.create({
+      data: {
+        organisationId: user.organisationId, careHomeId, reference, title: `${source.title} (copy)`.slice(0, 160), category: source.category, description: source.description, ownerId, identifiedAt: today,
+        likelihood: source.likelihood, impact: source.impact, inherentScore: source.inherentScore, existingControls: source.existingControls, controlEffectiveness: source.controlEffectiveness,
+        residualLikelihood: source.residualLikelihood, residualImpact: source.residualImpact, residualScore: source.residualScore, mitigationPlan: source.mitigationPlan,
+        actionOwnerId: careHomeId === source.careHomeId ? source.actionOwnerId : null, duplicatedFromId: source.id,
+        reviewDate: nextRiskReviewDate(today, riskBandFor(source.residualScore, model.bandThresholds), REVIEW_DAYS_BY_BAND), createdBy: CreatorHelper.resolve(user),
+      },
+    });
+    await this.activity.add(user, user.organisationId, RISK_ENTITY, row.id, `Copied from ${source.reference}`, 'STATUS_CHANGE');
+    await this.auditLog.record(user, { action: 'risk.duplicated', entityType: RISK_ENTITY, entityId: row.id, careHomeId, metadata: { note: `Copied from ${source.reference}` } });
+    await this.auditLog.record(user, { action: 'risk.copied', entityType: RISK_ENTITY, entityId: source.id, careHomeId: source.careHomeId, metadata: { note: `A copy was made: ${row.reference}` } });
+    return this.get(user, row.id);
+  }
+
+  /** Ties an action that already exists to this risk, so the risk shows what is being done about it. */
+  async linkAction(user: RequestUser, id: string, actionId: string): Promise<RiskDetail> {
+    const risk = await this.requireRow(user, id);
+    this.access.assertHome(user, 'risk:edit', risk.careHomeId);
+    this.access.assertHome(user, 'correctiveAction:edit', risk.careHomeId);
+    const action = await this.prisma.correctiveAction.findFirst({ where: { ...scopeToOrganisation(user.organisationId), id: actionId, careHomeId: risk.careHomeId } });
+    if (!action) throw new NotFoundException('That action was not found in this care home.');
+    await this.prisma.correctiveAction.update({ where: { id: actionId }, data: { riskId: id, updatedBy: CreatorHelper.resolve(user) } });
+    await this.auditLog.record(user, { action: 'risk.action.linked', entityType: RISK_ENTITY, entityId: id, careHomeId: risk.careHomeId, metadata: { note: `Action ${action.reference} linked` } });
+    await this.auditLog.record(user, { action: 'action.risk.linked', entityType: 'CorrectiveAction', entityId: actionId, careHomeId: risk.careHomeId, metadata: { note: `Risk assessment ${risk.reference} linked` } });
+    return this.get(user, id);
+  }
+
+  async unlinkAction(user: RequestUser, id: string, actionId: string): Promise<RiskDetail> {
+    const risk = await this.requireRow(user, id);
+    this.access.assertHome(user, 'risk:edit', risk.careHomeId);
+    this.access.assertHome(user, 'correctiveAction:edit', risk.careHomeId);
+    await this.prisma.correctiveAction.updateMany({ where: { ...scopeToOrganisation(user.organisationId), id: actionId, riskId: id }, data: { riskId: null } });
+    await this.auditLog.record(user, { action: 'risk.action.unlinked', entityType: RISK_ENTITY, entityId: id, careHomeId: risk.careHomeId, metadata: { note: 'An action was unlinked' } });
+    return this.get(user, id);
+  }
+
+  /** Both halves of the after-controls rating, or null when neither is given. */
+  private afterControls(model: RiskScoringModelInput, likelihood?: number, impact?: number): { likelihood: number; impact: number } | null {
+    if (likelihood === undefined && impact === undefined) return null;
+    if (likelihood === undefined || impact === undefined) throw new BadRequestException('Give both the likelihood and the impact after controls.');
+    this.assertRating(model, likelihood, impact);
+    return { likelihood, impact };
   }
 
   // ── shared with the other risk services ───────────────────────────────────

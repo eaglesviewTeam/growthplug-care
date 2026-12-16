@@ -1501,6 +1501,8 @@ model Audit {
   auditType        String              @default("INTERNAL") @map("audit_type")
   externalBody     String?             @map("external_body")
   externalContact  String?             @map("external_contact")
+  /// For a retake: the earlier audit it repeats, so the history of one topic stays together.
+  retakeOfId       String?             @map("retake_of_id")
   approvedById     String?             @map("approved_by_id")
   approvedAt       DateTime?           @map("approved_at")
   decisionComments String?             @map("decision_comments")
@@ -1525,15 +1527,17 @@ model Audit {
 }
 
 model AuditAnswer {
-  id          String   @id @default(uuid())
-  auditId     String   @map("audit_id")
-  questionId  String   @map("question_id")
-  value       String?
+  id           String   @id @default(uuid())
+  auditId      String   @map("audit_id")
+  questionId   String   @map("question_id")
+  value        String?
   /// 0 to 1, or null when the answer is not scored (or not applicable).
-  score       Float?
-  comment     String?
-  evidenceIds String[] @default([]) @map("evidence_ids")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  score        Float?
+  comment      String?
+  evidenceIds  String[] @default([]) @map("evidence_ids")
+  /// Web links given as evidence: [{ title, url }].
+  evidenceUrls Json     @default("[]") @map("evidence_urls")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   audit    Audit         @relation(fields: [auditId], references: [id], onDelete: Cascade)
   question AuditQuestion @relation(fields: [questionId], references: [id])
@@ -1596,6 +1600,10 @@ model CorrectiveAction {
   verificationComments     String?                @map("verification_comments")
   closureComments          String?                @map("closure_comments")
   closedAt                 DateTime?              @map("closed_at")
+  /// The risk assessment that measures what this action means for residents.
+  riskId                   String?                @map("risk_id")
+  /// Staff involved in the incident or gap who must be trained. They help no one close the action; they are recorded for inspectors.
+  trainingStaffIds         String[]               @default([]) @map("training_staff_ids")
   createdAt                DateTime               @default(now()) @map("created_at")
   updatedAt                DateTime               @updatedAt @map("updated_at")
   deletedAt                DateTime?              @map("deleted_at")
@@ -1603,17 +1611,69 @@ model CorrectiveAction {
   updatedBy                Json?                  @map("updated_by")
   deletedBy                Json?                  @map("deleted_by")
 
-  organisation Organisation @relation(fields: [organisationId], references: [id])
-  careHome     CareHome     @relation(fields: [careHomeId], references: [id])
-  owner        User?        @relation("ActionOwner", fields: [ownerId], references: [id])
-  manager      User?        @relation("ActionManager", fields: [managerId], references: [id])
+  organisation Organisation          @relation(fields: [organisationId], references: [id])
+  careHome     CareHome              @relation(fields: [careHomeId], references: [id])
+  owner        User?                 @relation("ActionOwner", fields: [ownerId], references: [id])
+  manager      User?                 @relation("ActionManager", fields: [managerId], references: [id])
+  checklist    ActionChecklistItem[]
 
   @@unique([organisationId, reference])
   @@index([organisationId, careHomeId, status])
   @@index([ownerId, status])
   @@index([sourceType, sourceId])
   @@index([dueDate])
+  @@index([riskId])
   @@map("corrective_actions")
+}
+
+/// One step of an action's plan, or one thing its verifier must see. Ticking steps drives the action's progress.
+model ActionChecklistItem {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  actionId       String    @map("action_id")
+  /// PLAN for a step of the action plan, VERIFICATION for evidence to be checked.
+  kind           String
+  label          String
+  sortOrder      Int       @default(0) @map("sort_order")
+  completed      Boolean   @default(false)
+  completedAt    DateTime? @map("completed_at")
+  completedBy    Json?     @map("completed_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  action CorrectiveAction @relation(fields: [actionId], references: [id], onDelete: Cascade)
+
+  @@index([actionId, kind, sortOrder])
+  @@map("action_checklist_items")
+}
+
+/// Days an organisation gives to close an action, by how serious the risk behind it is.
+model ActionSlaRule {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  riskLevel      RiskLevel @map("risk_level")
+  days           Int
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  updatedBy      Json?     @map("updated_by")
+
+  @@unique([organisationId, riskLevel])
+  @@map("action_sla_rules")
+}
+
+/// A web link kept on a record as evidence, beside its uploaded or connected files.
+model LinkedUrl {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  entityType     String    @map("entity_type")
+  entityId       String    @map("entity_id")
+  title          String
+  url            String
+  createdAt      DateTime  @default(now()) @map("created_at")
+  createdBy      Json?     @map("created_by")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedBy      Json?     @map("deleted_by")
+
+  @@index([organisationId, entityType, entityId])
+  @@map("linked_urls")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1810,7 +1870,11 @@ model Risk {
   inherentScore        Int                  @map("inherent_score")
   existingControls     String?              @map("existing_controls")
   controlEffectiveness ControlEffectiveness @default(NONE) @map("control_effectiveness")
+  /// The after-controls rating on the same likelihood by impact grid as the before-controls one. Null on older risks.
+  residualLikelihood   Int?                 @map("residual_likelihood")
+  residualImpact       Int?                 @map("residual_impact")
   residualScore        Int                  @map("residual_score")
+  duplicatedFromId     String?              @map("duplicated_from_id")
   mitigationPlan       String?              @map("mitigation_plan")
   actionOwnerId        String?              @map("action_owner_id")
   reviewDate           DateTime             @map("review_date")
@@ -1831,6 +1895,22 @@ model Risk {
   @@index([organisationId, careHomeId, status])
   @@index([reviewDate])
   @@map("risks")
+}
+
+/// A category a risk can be filed under. A category for one care home is hidden from the others.
+model RiskCategory {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String?   @map("care_home_id")
+  name           String
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  createdBy      Json?     @map("created_by")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedBy      Json?     @map("deleted_by")
+
+  @@index([organisationId, careHomeId])
+  @@map("risk_categories")
 }
 
 model Complaint {
@@ -3789,6 +3869,8 @@ model CqcAssessment {
   relatedActionId       String?            @map("related_action_id")
   /// An earlier inspection this one continues or responds to.
   connectedAssessmentId String?            @map("connected_assessment_id")
+  /// An official inspection this one responds to, for when the last visit was by the regulator, not a mock.
+  connectedOutcomeId    String?            @map("connected_outcome_id")
   /// Periodic inspections made together share a series and keep the repeat rule they were made with.
   seriesId              String?            @map("series_id")
   recurrence            Json?
@@ -4697,6 +4779,9 @@ model InspectionOutcome {
   domainRatings  Json           @default("{}") @map("domain_ratings")
   summary        String?
   reportUrl      String?        @map("report_url")
+  /// An archived outcome is kept for the record but leaves the working lists. Outcomes are never deleted.
+  archivedAt     DateTime?      @map("archived_at")
+  archivedBy     Json?          @map("archived_by")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   deletedAt      DateTime?      @map("deleted_at")

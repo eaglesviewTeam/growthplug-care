@@ -8,6 +8,8 @@ export interface RiskFormState {
   ownerId: string;
   likelihood: number;
   impact: number;
+  residualLikelihood: number;
+  residualImpact: number;
   existingControls: string;
   controlEffectiveness: ControlEffectiveness;
   mitigationPlan: string;

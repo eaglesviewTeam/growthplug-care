@@ -1,4 +1,7 @@
 import type {
+  ActionPersonRole,
+  ActionPersonView,
+  ActionSlaView,
   ActivityView,
   AuditLogView,
   AuditDetail,
@@ -45,6 +48,7 @@ import type {
 import { createIncidentServices } from './services.incident';
 import { createSafeguardingServices } from './services.safeguarding';
 import { createRiskServices } from './services.risk';
+import { createFollowUpServices } from './services.follow-up';
 import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
@@ -222,6 +226,10 @@ export function createServices(api: ApiClient) {
       cancel: (id: string, reason: string) => api.post<CorrectiveActionDetail>(E.actions.cancel(id), { reason }),
       activity: (id: string) => api.get<ActivityView[]>(E.actions.activity(id)),
       comment: (id: string, body: string) => api.post<ActivityView[]>(E.actions.activity(id), { body }),
+      tickChecklist: (id: string, itemId: string, completed: boolean) => api.post<CorrectiveActionDetail>(E.actions.checklist(id, itemId), { completed }),
+      people: (careHomeId: string, role: ActionPersonRole) => api.get<ActionPersonView[]>(E.actions.people, { careHomeId, role }),
+      sla: () => api.get<ActionSlaView>(E.actions.sla),
+      saveSla: (rules: Array<{ riskLevel: string; days: number }>) => api.put<ActionSlaView>(E.actions.sla, { rules }),
     },
     audits: {
       list: (query?: ListQuery) => api.get<Paginated<AuditSummary>>(E.audits.list, query),
@@ -244,10 +252,13 @@ export function createServices(api: ApiClient) {
       archiveTemplate: (id: string) => api.delete(E.audits.template(id)),
       roleHolders: (roleId: string, careHomeIds: string[]) => api.get<AuditRoleHolders[]>(E.audits.roleHolders, { roleId, careHomeIds: careHomeIds.join(',') }),
       report: (id: string) => api.download(E.audits.report(id)),
+      retake: (id: string, data: Payload) => api.post<AuditDetail>(E.audits.retake(id), data),
+      scheduleNext: (id: string, data: Payload) => api.post<AuditDetail>(E.audits.scheduleNext(id), data),
     },
     incidents: createIncidentServices(api),
     safeguarding: createSafeguardingServices(api),
     risks: createRiskServices(api),
+    followUp: createFollowUpServices(api),
     cqc: createCqcServices(api),
     compliments: createComplimentServices(api),
     lessons: createLessonServices(api),
