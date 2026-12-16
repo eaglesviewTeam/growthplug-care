@@ -68,6 +68,7 @@ function ManageResidentsView() {
             {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
             {view === 'cards' ? <ResidentCards loading={list.loading} rows={list.rows} onOpen={(row) => router.push(`/residents/detail/?id=${row.id}`)} /> : (
             <DataTable
+            hideViewToggle
               loading={list.loading}
               rows={list.rows}
               rowKey={(row) => row.id}

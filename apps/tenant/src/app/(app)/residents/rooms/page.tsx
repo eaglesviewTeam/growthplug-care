@@ -64,6 +64,7 @@ function RoomsView() {
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search by room name or floor…" filters={[{ key: 'roomStatus', label: 'room states', options: ROOM_STATUS_OPTIONS }]} ><div className="seg" style={{ marginBottom: 0 }} role="group" aria-label="How to show rooms"><button type="button" className={view === 'list' ? 'on' : undefined} onClick={() => setView('list')}>List</button><button type="button" className={view === 'cards' ? 'on' : undefined} onClick={() => setView('cards')}>Cards</button></div></ListToolbar>
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         {view === 'cards' ? <RoomCards rows={list.rows} loading={list.loading} canManage={canManage} onEdit={setEditing} onHistory={setHistory} /> : <DataTable
+            hideViewToggle
           loading={list.loading}
           rows={list.rows}
           rowKey={(row) => row.id}
