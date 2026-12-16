@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import type { RiskHeatMap as RiskHeatMapData, RiskScoringModelView, RiskStats } from '@growthplug-care/shared-types';
+import type { RiskCategoryView, RiskHeatMap as RiskHeatMapData, RiskScoringModelView, RiskStats } from '@growthplug-care/shared-types';
 import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, RISK_LEVEL_TONES, SelectField, StatusFrom, describeDue, formatDate, usePaginatedList, Select } from '@growthplug-care/shared-ui';
+import { RiskCategoriesDialog } from '../../../components/risks/RiskCategoriesDialog';
 import { RiskFormPanel } from '../../../components/risks/RiskFormPanel';
 import { RiskHeatMap } from '../../../components/risks/RiskHeatMap';
-import { RISK_BAND_OPTIONS, RISK_BASIS_OPTIONS, RISK_CATEGORY_OPTIONS, RISK_STATUS_OPTIONS, RISK_STATUS_TONES } from '../../../constants/risks';
+import { RISK_BAND_OPTIONS, RISK_BASIS_OPTIONS, RISK_STATUS_OPTIONS, RISK_STATUS_TONES } from '../../../constants/risks';
 import { services } from '../../../lib/api';
 import { useOrganisationPermission, usePermission } from '../../../lib/usePermission';
 import { useCareHomeStore } from '../../../store/care-home.store';
@@ -19,6 +20,8 @@ function RisksView() {
   const canCreate = usePermission('risk:create');
   const canConfigure = useOrganisationPermission('risk:configure');
   const [recording, setRecording] = useState(false);
+  const [managingCategories, setManagingCategories] = useState(false);
+  const [categories, setCategories] = useState<RiskCategoryView[]>([]);
   const [showMap, setShowMap] = useState(false);
   const [basis, setBasis] = useState('residual');
   const [cell, setCell] = useState<{ likelihood: number; impact: number } | null>(null);
@@ -28,6 +31,11 @@ function RisksView() {
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', status: params.get('status') ?? '', band: params.get('band') ?? '', category: '', reviewOverdue: params.get('reviewOverdue') ?? '', mine: params.get('mine') ?? '', careHomeId: careHomeContext });
   const query = { ...filters, ...(cell ? { cellLikelihood: String(cell.likelihood), cellImpact: String(cell.impact), basis } : {}) };
   const list = usePaginatedList((request) => services.risks.list(request), query);
+  const categoryOptions = [...new Set(categories.map((entry) => entry.name))].map((name) => ({ value: name, label: name }));
+  const homeFilter = filters['careHomeId'];
+  useEffect(() => {
+    services.risks.categories(homeFilter || undefined).then(setCategories).catch(() => setCategories([]));
+  }, [homeFilter, managingCategories]);
 
   useEffect(() => {
     services.risks.scoringModel().then(setModel).catch(() => undefined);
@@ -67,11 +75,12 @@ function RisksView() {
         </div>
       ) : null}
       <div className="card flush">
-        <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search risks…" filters={[{ key: 'status', label: 'statuses', options: RISK_STATUS_OPTIONS }, { key: 'band', label: 'levels', options: RISK_BAND_OPTIONS }, { key: 'category', label: 'categories', options: RISK_CATEGORY_OPTIONS }]}>
+        <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search risks…" filters={[{ key: 'status', label: 'statuses', options: RISK_STATUS_OPTIONS }, { key: 'band', label: 'levels', options: RISK_BAND_OPTIONS }, { key: 'category', label: 'categories', options: categoryOptions }]}>
           <Select aria-label="Whose risks" value={filters['mine']} onChange={(event) => setFilters({ ...filters, mine: event.target.value })} style={{ width: 'auto' }}>
             <option value="">All risks I can see</option>
             <option value="true">Only mine</option>
           </Select>
+          <button type="button" className="btn small" onClick={() => setManagingCategories(true)}>Categories</button>
           <button type="button" className="btn small" aria-pressed={showMap} onClick={() => { setShowMap(!showMap); setCell(null); }}>{showMap ? 'Hide heat map' : 'Show heat map'}</button>
           {filters['reviewOverdue'] === 'true' ? <button type="button" className="btn small" onClick={() => setFilters({ ...filters, reviewOverdue: '' })}>Overdue reviews only ✕</button> : null}
         </ListToolbar>
@@ -94,6 +103,7 @@ function RisksView() {
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
       </div>
+      {managingCategories ? <RiskCategoriesDialog careHomeId={filters['careHomeId'] || undefined} onClose={() => setManagingCategories(false)} /> : null}
       {recording && model ? <RiskFormPanel model={model} onClose={() => setRecording(false)} onSaved={(risk) => router.push(`/risks/detail/?id=${risk.id}`)} /> : null}
     </>
   );

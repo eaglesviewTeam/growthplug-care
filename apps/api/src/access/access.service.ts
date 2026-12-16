@@ -114,4 +114,21 @@ export class AccessService {
     });
     return [...new Set(assignments.map((assignment) => assignment.userId))];
   }
+
+  /** Everyone who works in a home: placed there, in its region, or organisation-wide. No permission is needed. */
+  async usersWorkingIn(organisationId: string, careHomeId: string): Promise<string[]> {
+    const home = await this.prisma.careHome.findFirst({ where: { id: careHomeId, organisationId }, select: { regionId: true } });
+    if (!home) return [];
+    const now = new Date();
+    const assignments = await this.prisma.userRoleAssignment.findMany({
+      where: {
+        organisationId,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        user: { accountStatus: 'ACTIVE', deletedAt: null },
+        AND: [{ OR: [{ scopeType: 'ORGANISATION' }, { scopeType: 'CARE_HOME', careHomeId }, ...(home.regionId ? [{ scopeType: 'REGION' as const, regionId: home.regionId }] : [])] }],
+      },
+      select: { userId: true },
+    });
+    return [...new Set(assignments.map((assignment) => assignment.userId))];
+  }
 }

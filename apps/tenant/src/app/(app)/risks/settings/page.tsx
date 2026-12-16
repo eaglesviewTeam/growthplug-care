@@ -13,12 +13,19 @@ import {
   type RiskScoringModelView,
 } from '@growthplug-care/shared-types';
 import { ConfirmDialog, PageHeader, RISK_LEVEL_TONES, StatusFrom, TextField, toast } from '@growthplug-care/shared-ui';
+import { ActionSlaSettings } from '../../../../components/risks/ActionSlaSettings';
 import { CONTROL_EFFECTIVENESS_LABELS } from '../../../../constants/risks';
 import type { RiskScoringFormState } from '../../../../interfaces/risk.interface';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 
+const TABS = [
+  { value: 'matrix', label: 'Matrix' },
+  { value: 'levels', label: 'Risk levels' },
+  { value: 'controls', label: 'Controls' },
+  { value: 'deadlines', label: 'Action deadlines' },
+] as const;
 const MIN_LEVELS = 3;
 const MAX_LEVELS = 7;
 
@@ -45,6 +52,7 @@ export default function RiskSettingsPage() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('matrix');
 
   useEffect(() => {
     services.risks.scoringModel().then((model) => { setSaved(model); setForm(toForm(model)); }).catch((caught) => setError(messageOf(caught)));
@@ -105,11 +113,14 @@ export default function RiskSettingsPage() {
       <PageHeader title="Risk scoring" subtitle="The matrix, the level limits and how much good controls take off a score." actions={<Link href="/risks/" className="btn">Back</Link>} />
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {saved?.isDefault ? <div className="alert b"><span>The standard 5 × 5 matrix is in use. Save changes to use your own.</span></div> : null}
-      <div className="grid auto">
+      <div className="seg" role="tablist" aria-label="Settings section">
+        {TABS.map((entry) => <button key={entry.value} type="button" role="tab" aria-selected={tab === entry.value} className={tab === entry.value ? 'on' : undefined} onClick={() => setTab(entry.value)}>{entry.label}</button>)}
+      </div>
+      {tab === 'matrix' ? <div className="grid auto">
         {levelEditor('Likelihood level', 'likelihoodLabels')}
         {levelEditor('Impact level', 'impactLabels')}
-      </div>
-      <div className="card">
+      </div> : null}
+      {tab === 'levels' ? <div className="card">
         <h3>Risk levels</h3>
         <p className="muted small-text">The highest possible score is {top}. Each limit is the highest score still in that level; anything above the high limit is critical.</p>
         <div className="form-grid">
@@ -118,8 +129,8 @@ export default function RiskSettingsPage() {
           <TextField label="High up to" type="number" value={form.high} onChange={(value) => setForm({ ...form, high: value })} />
         </div>
         {!problem ? <div className="row small-text">{[1, model.bandThresholds.low, model.bandThresholds.medium, model.bandThresholds.high, top].map((score, index) => <span key={index}>{score} <StatusFrom map={RISK_LEVEL_TONES} value={riskBandFor(score, model.bandThresholds)} /></span>)}</div> : null}
-      </div>
-      <div className="card">
+      </div> : null}
+      {tab === 'controls' ? <div className="card">
         <h3>What controls take off a score</h3>
         <p className="muted small-text">A share between 0 and 1. For example 0.5 halves the score.</p>
         <div className="form-grid">
@@ -127,13 +138,16 @@ export default function RiskSettingsPage() {
             <TextField key={level} label={CONTROL_EFFECTIVENESS_LABELS[level]} type="number" value={form.reductions[level]} onChange={(value) => setForm({ ...form, reductions: { ...form.reductions, [level]: value } })} disabled={level === 'NONE'} />
           ))}
         </div>
-      </div>
+      </div> : null}
+      {tab === 'deadlines' ? <ActionSlaSettings canEdit={allowed} /> : null}
+      {tab !== 'deadlines' ? <>
       {problem ? <div className="alert a" role="alert"><span>{problem}</span></div> : null}
       <div className="row">
         <button type="button" className="btn primary" disabled={busy || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save scoring model'}</button>
         <button type="button" className="btn" disabled={busy || !saved} onClick={() => setConfirming(true)}>Re-score existing risks</button>
       </div>
       <p className="muted small-text">Saving does not change any existing risk. Re-scoring applies the saved model to every risk and records it in the history.</p>
+      </> : null}
       <ConfirmDialog open={confirming} title="Re-score every risk?" message="Each risk is scored again with the saved model. Ratings that no longer fit a smaller matrix are brought inside it. This is recorded in each risk's history." confirmLabel="Re-score" busy={busy} onConfirm={recalculate} onCancel={() => setConfirming(false)} />
     </>
   );

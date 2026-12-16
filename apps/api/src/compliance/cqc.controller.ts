@@ -14,12 +14,14 @@ import { CqcInspectionWorkflowService } from './cqc-inspection-workflow.service'
 import { CqcMethodologyService } from './cqc-methodology.service';
 import { CqcOverviewService } from './cqc-overview.service';
 import {
+  AnswerLinkDto,
   AssessableItemsQueryDto,
   AssessmentQueryDto,
   CreateMethodologyDto,
   DecideAssessmentDto,
   InspectionOutcomeDto,
   InspectionOutcomeQueryDto,
+  UpdateInspectionOutcomeDto,
   LinkAnswerEvidenceDto,
   RaiseItemActionDto,
   RespondDto,
@@ -38,6 +40,7 @@ import {
   UpdateFrameworkDto,
   UpdateKloeDto,
   UpdateQualityStatementDto,
+  RevertVersionDto,
   UpdateRegulationDto,
 } from './dto/cqc.dto';
 import { InspectionOutcomesService } from './inspection-outcomes.service';
@@ -204,6 +207,13 @@ export class CqcController {
     return this.catalogue.updateRegulation(user, id, dto);
   }
 
+  @Post('regulations/:id/revert')
+  @HttpCode(200)
+  @RequirePermission('compliance', 'configure', 'organisation')
+  revertRegulation(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: RevertVersionDto) {
+    return this.catalogue.revertRegulation(user, id, dto.version);
+  }
+
   // ── overview and report ────────────────────────────────────────────────────
   @Get('overview')
   @RequirePermission('compliance', 'view')
@@ -232,11 +242,31 @@ export class CqcController {
     return this.outcomes.create(user, dto);
   }
 
-  @Delete('outcomes/:id')
-  @HttpCode(204)
+  @Get('outcomes/:id')
+  @RequirePermission('compliance', 'view')
+  outcomeOne(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.outcomes.get(user, id);
+  }
+
+  @Patch('outcomes/:id')
   @RequirePermission('compliance', 'edit')
-  async removeOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string) {
-    await this.outcomes.remove(user, id);
+  editOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateInspectionOutcomeDto) {
+    return this.outcomes.update(user, id, dto);
+  }
+
+  // Outcomes are archived, never deleted: an inspection that happened stays on the record.
+  @Post('outcomes/:id/archive')
+  @HttpCode(200)
+  @RequirePermission('compliance', 'edit')
+  archiveOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.outcomes.archive(user, id);
+  }
+
+  @Post('outcomes/:id/restore')
+  @HttpCode(200)
+  @RequirePermission('compliance', 'edit')
+  restoreOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.outcomes.restore(user, id);
   }
 
   // ── inspections ────────────────────────────────────────────────────────────
@@ -295,6 +325,18 @@ export class CqcController {
     return this.workflow.linkAnswerEvidence(user, id, itemId, index, dto.evidenceId);
   }
 
+  @Post('assessments/:id/items/:itemId/questions/:index/links')
+  @RequirePermission('compliance', 'view')
+  addAnswerLink(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @Body() dto: AnswerLinkDto) {
+    return this.workflow.addAnswerLink(user, id, itemId, index, dto);
+  }
+
+  @Delete('assessments/:id/items/:itemId/questions/:index/links/:linkIndex')
+  @RequirePermission('compliance', 'view')
+  removeAnswerLink(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @Param('linkIndex', ParseIntPipe) linkIndex: number) {
+    return this.workflow.removeAnswerLink(user, id, itemId, index, linkIndex);
+  }
+
   @Delete('assessments/:id/items/:itemId/questions/:index/evidence/:evidenceId')
   @RequirePermission('compliance', 'view')
   removeAnswerEvidence(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Param('index', ParseIntPipe) index: number, @Param('evidenceId') evidenceId: string) {
@@ -348,6 +390,13 @@ export class CqcController {
   @RequirePermission('compliance', 'configure', 'organisation')
   updateMethodology(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateMethodologyDto) {
     return this.methodology.update(user, id, dto);
+  }
+
+  @Post('methodology/:id/revert')
+  @HttpCode(200)
+  @RequirePermission('compliance', 'configure', 'organisation')
+  revertMethodology(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.methodology.revert(user, id);
   }
 
   @Post('methodology/:id/activate')

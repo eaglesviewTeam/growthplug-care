@@ -63,9 +63,6 @@ export function renderAuditReport(model: AuditReportModel): Promise<Buffer> {
 
   const resultColour = detail.result === 'PASS' ? COLOURS.pass : COLOURS.fail;
   const top = doc.y;
-  doc.roundedRect(PAGE_MARGIN, top, width, 78, 8).fillColor(COLOURS.soft).fill();
-  doc.font('Helvetica-Bold').fontSize(30).fillColor(resultColour).text(detail.score === null ? '—' : `${detail.score}%`, PAGE_MARGIN + 16, top + 14, { width: 110 });
-  doc.font('Helvetica-Bold').fontSize(11).fillColor(resultColour).text(detail.result ?? 'Not scored', PAGE_MARGIN + 16, top + 52, { width: 110 });
   const facts: Array<[string, string]> = [
     ['Template', detail.templateName],
     ['Auditor', detail.auditorName],
@@ -75,12 +72,20 @@ export function renderAuditReport(model: AuditReportModel): Promise<Buffer> {
     ['Status', detail.status.replace('_', ' ').toLowerCase()],
   ];
   const columnWidth = (width - 150) / 3;
-  facts.forEach(([label, value], index) => pair(label, value, PAGE_MARGIN + 140 + (index % 3) * columnWidth, top + 12 + Math.floor(index / 3) * 34, columnWidth - 8));
-  doc.y = top + 92;
+  // A long template name wraps, so each row is as tall as its tallest value; nothing is drawn over anything else.
+  doc.font('Helvetica-Bold').fontSize(10);
+  const rowHeights = [0, 1].map((row) => 12 + Math.max(...facts.slice(row * 3, row * 3 + 3).map(([, value]) => doc.heightOfString(value, { width: columnWidth - 8 }))));
+  const boxHeight = Math.max(78, 12 + rowHeights[0] + rowHeights[1] + 4);
+  doc.roundedRect(PAGE_MARGIN, top, width, boxHeight, 8).fillColor(COLOURS.soft).fill();
+  doc.font('Helvetica-Bold').fontSize(30).fillColor(resultColour).text(detail.score === null ? '—' : `${detail.score}%`, PAGE_MARGIN + 16, top + 14, { width: 110, lineBreak: false });
+  doc.font('Helvetica-Bold').fontSize(11).fillColor(resultColour).text(detail.result ?? 'Not scored', PAGE_MARGIN + 16, top + 52, { width: 110, lineBreak: false });
+  facts.forEach(([label, value], index) => pair(label, value, PAGE_MARGIN + 140 + (index % 3) * columnWidth, top + 12 + (index >= 3 ? rowHeights[0] + 4 : 0), columnWidth - 8));
+  doc.x = PAGE_MARGIN;
+  doc.y = top + boxHeight + 14;
   if (detail.criticalFailures) {
     doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOURS.fail).text(`This audit failed because ${detail.criticalFailures} critical question${detail.criticalFailures === 1 ? ' was' : 's were'} failed, whatever the percentage.`, PAGE_MARGIN, doc.y, { width });
   }
-  if (detail.scope) doc.font('Helvetica').fontSize(10).fillColor(COLOURS.ink).moveDown(0.4).text(`Scope: ${detail.scope}`, { width });
+  if (detail.scope) doc.font('Helvetica').fontSize(10).fillColor(COLOURS.ink).text(`Scope: ${detail.scope}`, PAGE_MARGIN, doc.y + 4, { width });
 
   // ── scores by section ─────────────────────────────────────────────────────
   heading('Score by section');
@@ -102,8 +107,11 @@ export function renderAuditReport(model: AuditReportModel): Promise<Buffer> {
     ensure(54);
     const y = doc.y;
     doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOURS.ink).text(`${finding.reference}  ${finding.title}`, PAGE_MARGIN, y, { width: width - 80 });
+    // The title can wrap to several lines; continue below whichever of the two columns went lower.
+    const titleBottom = doc.y;
     doc.font('Helvetica-Bold').fontSize(9).fillColor(SEVERITY_COLOURS[finding.severity] ?? COLOURS.ink).text(finding.severity, PAGE_MARGIN + width - 70, y, { width: 70, align: 'right' });
     doc.x = PAGE_MARGIN;
+    doc.y = Math.max(titleBottom, doc.y) + 2;
     if (finding.description) doc.font('Helvetica').fontSize(9.5).fillColor(COLOURS.ink).text(finding.description, PAGE_MARGIN, doc.y, { width });
     const actions = finding.actions.map((action) => `${action.reference} (${action.status.replace('_', ' ').toLowerCase()})`).join(', ');
     doc.font('Helvetica').fontSize(9).fillColor(COLOURS.muted).text(actions ? `Corrective action: ${actions}` : 'No corrective action raised yet', PAGE_MARGIN, doc.y, { width });
@@ -128,11 +136,13 @@ export function renderAuditReport(model: AuditReportModel): Promise<Buffer> {
       ensure(56);
       const y = doc.y;
       doc.font('Helvetica-Bold').fontSize(9.5).fillColor(COLOURS.ink).text(`${number}. ${question.text}${question.isCritical ? '  [critical]' : ''}`, PAGE_MARGIN, y, { width: width - 70 });
+      const questionBottom = doc.y;
       const points = answer?.score;
       if (points !== null && points !== undefined) {
         doc.font('Helvetica-Bold').fontSize(9).fillColor(points >= 1 ? COLOURS.pass : points > 0 ? COLOURS.warn : COLOURS.fail).text(`${Math.round(points * 100)}%`, PAGE_MARGIN + width - 60, y, { width: 60, align: 'right' });
       }
       doc.x = PAGE_MARGIN;
+      doc.y = Math.max(questionBottom, doc.y) + 1;
       if (question.answerType === 'SIGNATURE' && answer?.value?.startsWith(SIGNATURE_PREFIX)) {
         ensure(70);
         try {
@@ -147,6 +157,8 @@ export function renderAuditReport(model: AuditReportModel): Promise<Buffer> {
       if (answer?.comment) doc.font('Helvetica-Oblique').fontSize(9).fillColor(COLOURS.muted).text(`Comment: ${answer.comment}`, PAGE_MARGIN, doc.y, { width });
       const files = (answer?.evidenceIds ?? []).map((id) => model.fileNames.get(id) ?? 'Attached file');
       if (files.length) doc.font('Helvetica').fontSize(9).fillColor(COLOURS.muted).text(`Evidence: ${files.join(', ')}`, PAGE_MARGIN, doc.y, { width });
+      const links = (answer?.evidenceUrls ?? []).map((link) => `${link.title} (${link.url})`);
+      if (links.length) doc.font('Helvetica').fontSize(9).fillColor(COLOURS.muted).text(`Links: ${links.join(', ')}`, PAGE_MARGIN, doc.y, { width });
       doc.moveDown(0.5);
     }
   }

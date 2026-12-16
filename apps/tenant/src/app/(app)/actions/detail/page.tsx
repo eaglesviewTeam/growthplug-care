@@ -15,8 +15,11 @@ import {
   formatDateTime,
   toast,
 } from '@growthplug-care/shared-ui';
+import { ActionChecklist } from '../../../../components/actions/ActionChecklist';
 import { ActionDialog } from '../../../../components/actions/ActionDialog';
-import { ActionEvidence } from '../../../../components/actions/ActionEvidence';
+import { ActionEditPanel } from '../../../../components/actions/ActionEditPanel';
+import { AttachmentsPanel } from '../../../../components/attachments/AttachmentsPanel';
+import { AuditTrail } from '../../../../components/attachments/AuditTrail';
 import type { ActionDialogMode } from '../../../../interfaces/action.interface';
 import { services } from '../../../../lib/api';
 import { usePermission } from '../../../../lib/usePermission';
@@ -29,14 +32,19 @@ function DetailView() {
   const [dialog, setDialog] = useState<ActionDialogMode | null>(null);
   const [history, setHistory] = useState<ActivityView[]>([]);
   const [comment, setComment] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [trailKey, setTrailKey] = useState(0);
   const canAddEvidence = usePermission('evidence:create', action?.careHomeId);
 
   const load = useCallback(() => {
     if (!id) return;
     services.actions.get(id).then(setAction).catch((error) => setProblem(messageOf(error)));
     services.actions.activity(id).then(setHistory).catch(() => undefined);
+    setTrailKey((value) => value + 1);
   }, [id]);
   useEffect(load, [load]);
+
+  const ticked = (updated: CorrectiveActionDetail) => { setAction(updated); setTrailKey((value) => value + 1); };
 
   async function postComment() {
     if (!comment.trim()) return;
@@ -68,6 +76,7 @@ function DetailView() {
         actions={
           <>
             <Link href="/actions/" className="btn">Back</Link>
+            {permissions.canEdit && !['CLOSED', 'CANCELLED'].includes(action.status) ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit</button> : null}
             {permissions.canAssign ? <button type="button" className="btn" onClick={() => setDialog('assign')}>{action.ownerId ? 'Reassign' : 'Assign an owner'}</button> : null}
             {permissions.canWork ? <button type="button" className="btn" onClick={() => setDialog('progress')}>Record progress</button> : null}
             {permissions.canWork ? <button type="button" className="btn primary" onClick={() => setDialog('submit')}>Submit for verification</button> : null}
@@ -105,9 +114,12 @@ function DetailView() {
             <h3>Root cause</h3>
             <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{action.rootCause ?? <span className="muted">No root cause recorded.</span>}</p>
             <h3>Action plan</h3>
-            <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{action.actionPlan ?? <span className="muted">No plan has been written yet.</span>}</p>
-            <h3>How it will be verified</h3>
-            <p style={{ marginTop: 0, marginBottom: 0, whiteSpace: 'pre-wrap' }}>{action.verificationRequirements ?? <span className="muted">Not specified.</span>}</p>
+            <ActionChecklist actionId={action.id} kind="PLAN" items={action.checklist} canTick={permissions.canWork || permissions.canEdit} emptyText="No plan has been written yet." onChanged={ticked} />
+            <h3 style={{ marginTop: '1rem' }}>How it will be verified</h3>
+            <ActionChecklist actionId={action.id} kind="VERIFICATION" items={action.checklist} canTick={permissions.canWork || permissions.canVerify} emptyText="Not specified." onChanged={ticked} />
+            <h3 style={{ marginTop: '1rem' }}>Staff training required</h3>
+            {action.trainingStaff.length ? <p style={{ marginTop: 0, marginBottom: 0 }}>{action.trainingStaff.map((person) => person.displayName).join(', ')}</p> : <p className="muted" style={{ margin: 0 }}>None.</p>}
+            {action.risk ? <p style={{ marginBottom: 0 }}><span className="muted">Risk assessment:</span> <Link href={`/risks/detail/?id=${action.risk.id}`}>{action.risk.reference} · {action.risk.title}</Link></p> : null}
           </div>
 
           {action.verifiedAt || action.closedAt ? (
@@ -121,7 +133,8 @@ function DetailView() {
         </div>
 
         <div className="stack">
-          <ActionEvidence actionId={action.id} canAdd={canAddEvidence && !settled} />
+          <AttachmentsPanel entityType="CorrectiveAction" entityId={action.id} careHomeId={action.careHomeId} canEdit={canAddEvidence && !settled} />
+          <AuditTrail entityType="CorrectiveAction" entityId={action.id} refreshKey={trailKey} />
           <div className="card">
             <h3>History and notes</h3>
             <TextAreaField label="Add a note" value={comment} onChange={setComment} rows={2} />
@@ -132,6 +145,7 @@ function DetailView() {
           </div>
         </div>
       </div>
+      {editing ? <ActionEditPanel action={action} onClose={() => setEditing(false)} onSaved={load} /> : null}
       {dialog ? <ActionDialog action={action} mode={dialog} onClose={() => setDialog(null)} onDone={load} /> : null}
     </>
   );

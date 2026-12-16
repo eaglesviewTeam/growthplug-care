@@ -172,6 +172,19 @@ export class CqcCatalogueService {
     return this.regulations(user.organisationId);
   }
 
+  /** Puts an earlier wording back. The wording in force is kept in the history and the restored text becomes the newest version. */
+  async revertRegulation(user: RequestUser, id: string, version: number): Promise<RegulationView[]> {
+    await this.require(this.prisma.regulation.findFirst({ where: scopeToOrganisation(user.organisationId, { id }) }), 'Regulation');
+    const earlier = await this.prisma.regulationVersion.findFirst({ where: { regulationId: id, version } });
+    if (!earlier) throw new NotFoundException('That version of the regulation was not found.');
+    const snapshot = earlier.snapshot as { reference?: string; title?: string; description?: string | null; domains?: string[]; expectedEvidence?: string | null };
+    const views = await this.updateRegulation(user, id, {
+      reference: snapshot.reference, title: snapshot.title, description: snapshot.description ?? '', domains: snapshot.domains ?? [], expectedEvidence: snapshot.expectedEvidence ?? '',
+    });
+    await this.audit.record(user, { action: 'compliance.regulation.reverted', entityType: 'Regulation', entityId: id, metadata: { restoredVersion: version } });
+    return views;
+  }
+
   // ── helpers ───────────────────────────────────────────────────────────────
   private regulationView(row: { id: string; reference: string; title: string; description: string | null; isActive: boolean; domains: CqcDomain[]; expectedEvidence: string | null; version: number; isSample: boolean }, requirementCount: number): RegulationView {
     return { id: row.id, reference: row.reference, title: row.title, description: row.description, isActive: row.isActive, requirementCount, domains: row.domains, expectedEvidence: row.expectedEvidence, version: row.version, isSample: row.isSample };

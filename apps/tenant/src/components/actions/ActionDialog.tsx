@@ -1,8 +1,7 @@
 'use client';
 
-import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
 import { useEffect, useState } from 'react';
-import type { CorrectiveActionDetail, UserView } from '@growthplug-care/shared-types';
+import type { ActionPersonView, CorrectiveActionDetail } from '@growthplug-care/shared-types';
 import { CheckboxField, SelectField, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { ACTION_DIALOG_COPY } from '../../constants/actions';
 import type { ActionDialogMode } from '../../interfaces/action.interface';
@@ -20,7 +19,6 @@ interface ActionDialogProps {
 /** One small dialog for every step of an action's life; each step is a few words and a button. */
 export function ActionDialog({ action, mode, onClose, onDone }: ActionDialogProps) {
   const copy = ACTION_DIALOG_COPY[mode];
-  const canViewUsers = usePermission('user:view');
   const canClose = usePermission('correctiveAction:close', action.careHomeId);
   const [text, setText] = useState('');
   const [progress, setProgress] = useState(String(Math.min(action.progress, 99)));
@@ -28,13 +26,16 @@ export function ActionDialog({ action, mode, onClose, onDone }: ActionDialogProp
   const [ownerId, setOwnerId] = useState(action.ownerId ?? '');
   const [managerId, setManagerId] = useState(action.managerId ?? '');
   const [dueDate, setDueDate] = useState(action.dueDate.slice(0, 10));
-  const [people, setPeople] = useState<UserView[]>([]);
+  const [people, setPeople] = useState<ActionPersonView[]>([]);
+  const [managers, setManagers] = useState<ActionPersonView[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if ((mode === 'assign' || mode === 'reopen') && canViewUsers) services.users.list(OPTIONS_QUERY).then((result) => setPeople(result.data.filter((person) => person.accountStatus !== 'DEACTIVATED'))).catch(() => undefined);
-  }, [mode, canViewUsers]);
+    if (mode === 'assign' || mode === 'reopen') services.actions.people(action.careHomeId, 'owner').then(setPeople).catch(() => undefined);
+    if (mode === 'assign') services.actions.people(action.careHomeId, 'manager').then(setManagers).catch(() => undefined);
+    // Only people who work in this care home can carry out its actions.
+  }, [mode, action.careHomeId]);
 
   async function confirm() {
     if (mode === 'assign' && !ownerId) return setError('Choose who will do the work.');
@@ -67,8 +68,8 @@ export function ActionDialog({ action, mode, onClose, onDone }: ActionDialogProp
         {error ? <div className="alert r" role="alert">{error}</div> : null}
         {mode === 'assign' ? (
           <>
-            {people.length ? <SelectField label="Who will do the work?" value={ownerId} onChange={setOwnerId} placeholder="Choose…" options={people.map((person) => ({ value: person.id, label: person.displayName }))} required /> : <p className="muted small-text">You need permission to see people before you can choose an owner.</p>}
-            {people.length ? <SelectField label="Responsible manager" value={managerId} onChange={setManagerId} placeholder="Keep the current manager" options={people.map((person) => ({ value: person.id, label: person.displayName }))} /> : null}
+            {people.length ? <SelectField label="Who will do the work?" value={ownerId} onChange={setOwnerId} placeholder="Choose…" options={people.map((person) => ({ value: person.id, label: person.displayName }))} required /> : <p className="muted small-text">Nobody is set up to work in this care home yet.</p>}
+            {managers.length ? <SelectField label="Responsible manager" value={managerId} onChange={setManagerId} placeholder="Keep the current manager" options={managers.map((person) => ({ value: person.id, label: person.displayName }))} /> : null}
           </>
         ) : null}
         {mode === 'assign' || mode === 'reopen' ? <TextField label={mode === 'assign' ? 'Due by' : 'New due date (optional)'} type="date" value={dueDate} onChange={setDueDate} /> : null}

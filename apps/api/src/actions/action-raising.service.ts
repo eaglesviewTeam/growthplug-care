@@ -35,7 +35,7 @@ export class ActionRaisingService {
         priority: source.priority as never,
         riskLevel: source.priority as never,
         managerId: source.managerId,
-        dueDate: this.sources.dueDateFor(source.priority),
+        dueDate: await this.sources.dueDateFor(user.organisationId, source.priority),
       });
       created++;
     }
@@ -65,7 +65,7 @@ export class ActionRaisingService {
       priority: source.priority as never,
       riskLevel: source.priority as never,
       managerId: source.managerId,
-      dueDate: this.sources.dueDateFor(source.priority),
+      dueDate: await this.sources.dueDateFor(user.organisationId, source.priority),
     });
     await this.prisma.complianceReview.update({ where: { id: review.id }, data: { correctiveActionRef: row.reference } });
     return row.reference;
@@ -92,7 +92,7 @@ export class ActionRaisingService {
       priority: priority as never,
       riskLevel: priority as never,
       managerId: home?.homeManagerId ?? null,
-      dueDate: this.sources.dueDateFor(priority),
+      dueDate: await this.sources.dueDateFor(user.organisationId, priority),
     });
     return { id: row.id, reference: row.reference, status: row.status };
   }
@@ -115,7 +115,7 @@ export class ActionRaisingService {
       riskLevel: priority as never,
       ownerId: input.ownerId ?? undefined,
       managerId: home?.homeManagerId ?? null,
-      dueDate: this.sources.dueDateFor(priority),
+      dueDate: await this.sources.dueDateFor(user.organisationId, priority),
     });
     return row.reference;
   }

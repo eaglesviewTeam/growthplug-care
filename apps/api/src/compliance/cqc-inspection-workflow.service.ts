@@ -110,6 +110,29 @@ export class CqcInspectionWorkflowService {
     return this.addEvidenceToAnswer(user, row, item, questionIndex, evidenceId);
   }
 
+  /** Gives a web page as the evidence for one answer. */
+  async addAnswerLink(user: RequestUser, id: string, itemId: string, questionIndex: number, link: { title: string; url: string }): Promise<CqcAssessmentItemView> {
+    const row = await this.requireAnswerable(user, id);
+    const item = await this.requireItem(id, itemId);
+    const questions = normaliseQuestions(item.questions);
+    const responses = normaliseResponses(item.answers, questions.length);
+    if (!responses[questionIndex]) throw new BadRequestException('That question is not part of this item.');
+    const links = responses[questionIndex].links ?? [];
+    if (links.length >= 10) throw new BadRequestException('An answer can have up to 10 links.');
+    responses[questionIndex] = { ...responses[questionIndex], links: [...links, { title: link.title.trim(), url: link.url.trim() }] };
+    return this.saveResponses(user, row, item, responses);
+  }
+
+  async removeAnswerLink(user: RequestUser, id: string, itemId: string, questionIndex: number, linkIndex: number): Promise<CqcAssessmentItemView> {
+    const row = await this.requireAnswerable(user, id);
+    const item = await this.requireItem(id, itemId);
+    const questions = normaliseQuestions(item.questions);
+    const responses = normaliseResponses(item.answers, questions.length);
+    if (!responses[questionIndex]) throw new BadRequestException('That question is not part of this item.');
+    responses[questionIndex] = { ...responses[questionIndex], links: (responses[questionIndex].links ?? []).filter((_, position) => position !== linkIndex) };
+    return this.saveResponses(user, row, item, responses);
+  }
+
   /** Takes evidence off an answer. The evidence itself stays in Evidence Management. */
   async removeAnswerEvidence(user: RequestUser, id: string, itemId: string, questionIndex: number, evidenceId: string): Promise<CqcAssessmentItemView> {
     const row = await this.requireAnswerable(user, id);

@@ -35,6 +35,7 @@ export function normaliseResponses(stored: unknown, count: number): QuestionResp
       answer: answer === 'YES' || answer === 'NO' || answer === 'NOT_APPLICABLE' ? answer : null,
       comment: typeof value['comment'] === 'string' && value['comment'] ? value['comment'] : null,
       evidenceIds: Array.isArray(value['evidenceIds']) ? value['evidenceIds'].map(String) : [],
+      links: Array.isArray(value['links']) ? (value['links'] as Array<Record<string, unknown>>).filter((entry) => typeof entry?.['url'] === 'string').map((entry) => ({ title: String(entry['title'] ?? entry['url']), url: String(entry['url']) })) : [],
     };
   });
 }
@@ -78,7 +79,7 @@ export function scoreItem(questions: FrameworkQuestion[], responses: QuestionRes
     available += Math.max(points.yes, points.no) + points.evidence;
     if (response.answer === 'YES') {
       earned += points.yes;
-      if (response.evidenceIds.length) earned += points.evidence;
+      if (response.evidenceIds.length || response.links?.length) earned += points.evidence;
       else yesWithoutEvidence++;
     } else earned += points.no;
   });

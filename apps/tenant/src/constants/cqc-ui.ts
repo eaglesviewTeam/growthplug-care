@@ -73,8 +73,9 @@ export const REGULATORY_POSITION: Record<string, { tone: Tone; label: string }> 
 /** Where an improvement action can say it came from when it is raised by hand. */
 export const RAISE_SOURCE_OPTIONS = [
   { value: 'MANUAL', label: 'Raised by hand' },
-  { value: 'CQC_ASSESSMENT', label: 'Inspection' },
-  { value: 'INSPECTION', label: 'Inspection' },
+  { value: 'CQC_ASSESSMENT', label: 'Mock inspection' },
+  { value: 'INSPECTION', label: 'Inspection (official report)' },
+  { value: 'AUDIT_FINDING', label: 'Audit' },
   { value: 'REGULATORY_BREACH', label: 'Regulatory breach' },
 ];
 

@@ -69,6 +69,9 @@ export interface RiskSummary {
   status: RiskStatus;
   likelihood: number;
   impact: number;
+  /** The after-controls rating on the same grid as the before-controls one. Null on risks scored the older way. */
+  residualLikelihood: number | null;
+  residualImpact: number | null;
   inherentScore: number;
   residualScore: number;
   /** Bands are worked out with the model in force today, so a changed model shows at once. */
@@ -94,6 +97,13 @@ export interface RiskDetail extends RiskSummary {
     canClose: boolean;
     canRaiseAction: boolean;
   };
+}
+
+/** A category a risk can be filed under; one with a care home is offered only there. */
+export interface RiskCategoryView {
+  id: string;
+  name: string;
+  careHomeId: string | null;
 }
 
 export interface RiskHeatMapCell {

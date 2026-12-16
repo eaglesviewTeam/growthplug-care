@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { RegulationView } from '@growthplug-care/shared-types';
@@ -47,9 +48,9 @@ export default function RegulationsPage() {
       <PageHeader
         title="Regulatory Requirements"
         subtitle="The central library of regulations. Each has its own page with its wording history, the framework items it relates to and where it applies."
-        actions={canConfigure ? <button type="button" className="btn primary" onClick={() => { setErrors({}); setPopupOpen(true); }}>＋ Add regulation</button> : null}
+        actions={<><Link href="/compliance/cqc/" className="btn">← Back</Link>{canConfigure ? <button type="button" className="btn primary" onClick={() => { setErrors({}); setPopupOpen(true); }}>＋ Add regulation</button> : null}</>}
       />
-      {rows.some((row) => row.isSample) ? <div className="alert b"><span><strong>Sample content.</strong> Some regulation descriptions are demo wording, not the official text. A regulation stops showing as sample once its wording is edited.</span></div> : null}
+      {rows.some((row) => row.isSample) ? <div className="alert b"><span><strong>What “Sample” means.</strong> A regulation marked Sample carries demo wording that nobody has checked against the official text. Open it, check or correct the wording and save, and the Sample mark goes away. Earlier wording can always be restored from its version history.</span></div> : null}
       <div className="card flush">
         <DataTable
           loading={loading}
@@ -64,7 +65,7 @@ export default function RegulationsPage() {
             { key: 'domains', header: 'CQC domains', render: (row) => <CqcDomainBadges domains={row.domains} /> },
             { key: 'count', header: 'Requirements', render: (row) => row.requirementCount },
             { key: 'version', header: 'Version', render: (row) => `v${row.version}` },
-            { key: 'status', header: 'Status', render: (row) => <><StatusBadge tone={row.isActive ? 'g' : 'n'}>{row.isActive ? 'In use' : 'Retired'}</StatusBadge>{row.isSample ? <> <StatusBadge tone="n">Sample</StatusBadge></> : null}</> },
+            { key: 'status', header: 'Status', render: (row) => <><StatusBadge tone={row.isActive ? 'g' : 'n'}>{row.isActive ? 'In use' : 'Retired'}</StatusBadge>{row.isSample ? <> <span title="Sample: demo wording that has not been checked against the official regulation. It stops showing once the wording is edited."><StatusBadge tone="n">Sample</StatusBadge></span></> : null}</> },
           ]}
         />
       </div>

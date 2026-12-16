@@ -28,7 +28,7 @@ export function ActionsList({ sourceGroup }: { sourceGroup?: Exclude<LessonSourc
   const initialView = VIEW_PARAMS.find((name) => params.get(name) === 'true') ?? (params.get('status') === 'SUBMITTED' ? 'verification' : '');
   const [view, setView] = useState<string>(initialView);
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', status: view === 'verification' ? '' : (params.get('status') ?? ''), priority: '', careHomeId: careHomeContext });
-  const query = useMemo(() => ({ ...filters, ...ACTION_VIEW_QUERIES[view], ...(sourceGroup ? { sourceGroup } : {}) }), [filters, view, sourceGroup]);
+  const query = useMemo(() => ({ ...filters, ...ACTION_VIEW_QUERIES[view], ...(sourceGroup ? { sourceGroup } : {}), ...(params.get('sourceId') ? { sourceId: params.get('sourceId') as string } : {}) }), [filters, view, sourceGroup, params]);
   const list = usePaginatedList<CorrectiveActionSummary>((request) => services.actions.list(request), query);
   const copy = ACTION_LIST_COPY[sourceGroup ?? 'ALL'];
 

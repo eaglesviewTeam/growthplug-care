@@ -26,6 +26,13 @@ export interface QuestionResponse {
   comment: string | null;
   /** Evidence records attached to this answer. They also appear in Evidence Management. */
   evidenceIds: string[];
+  /** Web pages given as evidence instead of, or beside, a file. */
+  links?: ResponseLink[];
+}
+
+export interface ResponseLink {
+  title: string;
+  url: string;
 }
 
 /** Points rules for questions, and the percentage bands that turn a score into a rating. */

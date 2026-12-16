@@ -289,6 +289,12 @@ export class EvidenceService {
       if (!contract || !allowed) throw new NotFoundException('The linked record was not found.');
       return contract.careHomeId;
     }
+    if (dto.linkedEntityType === 'InspectionOutcome') {
+      if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
+      const outcome = await this.prisma.inspectionOutcome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
+      if (!outcome) throw new NotFoundException('The linked record was not found.');
+      return outcome.careHomeId;
+    }
     if (dto.linkedEntityType === 'CqcAssessment') {
       if (!dto.linkedEntityId) throw new BadRequestException('Choose the record this evidence supports.');
       const inspection = await this.prisma.cqcAssessment.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.linkedEntityId }) });
@@ -330,13 +336,13 @@ export class EvidenceService {
     if (file.size > MAX_UPLOAD_BYTES) throw new BadRequestException(`Files can be up to ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`);
   }
 
-  private async userNames(ids: Array<string | null>): Promise<Map<string, string>> {
+  async userNames(ids: Array<string | null>): Promise<Map<string, string>> {
     const unique = [...new Set(ids.filter((id): id is string => !!id))];
     const users = await this.prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, displayName: true } });
     return new Map(users.map((entry) => [entry.id, entry.displayName]));
   }
 
-  private toView(row: any, names: Map<string, string>): EvidenceView {
+  toView(row: any, names: Map<string, string>): EvidenceView {
     return {
       id: row.id,
       careHomeId: row.careHomeId,

@@ -12,6 +12,9 @@ export interface ItemHandlers {
   answer: (item: CqcAssessmentItemView, index: number, answer: QuestionAnswer | null, comment?: string) => void;
   upload: (item: CqcAssessmentItemView, index: number, file: File) => void;
   removeEvidence: (item: CqcAssessmentItemView, index: number, evidenceId: string) => void;
+  linkEvidence: (item: CqcAssessmentItemView, index: number, evidenceIds: string[]) => void;
+  addLink: (item: CqcAssessmentItemView, index: number, title: string, url: string) => void;
+  removeLink: (item: CqcAssessmentItemView, index: number, linkIndex: number) => void;
   override: (item: CqcAssessmentItemView, rating: CqcRating, reason: string) => void;
   clearOverride: (item: CqcAssessmentItemView) => void;
   comments: (item: CqcAssessmentItemView, comments: string) => void;
@@ -59,7 +62,7 @@ export function InspectionItemCard({ item, scoring, editable, canRaiseActions, a
         <ol className="question-list">
           {item.questions.map((question, index) => (
             <QuestionRow
-              key={`${index}-${item.responses[index]?.answer ?? ''}-${item.responses[index]?.evidenceIds.length ?? 0}`}
+              key={`${index}-${item.responses[index]?.answer ?? ''}-${item.responses[index]?.evidenceIds.length ?? 0}-${item.responses[index]?.links?.length ?? 0}`}
               index={index}
               question={question}
               response={item.responses[index] ?? { answer: null, comment: null, evidenceIds: [] }}
@@ -70,6 +73,9 @@ export function InspectionItemCard({ item, scoring, editable, canRaiseActions, a
               onUpload={(file) => handlers.upload(item, index, file)}
               onRemoveEvidence={(evidenceId) => handlers.removeEvidence(item, index, evidenceId)}
               onOpenEvidence={handlers.openEvidence}
+              onLinkEvidence={(evidenceIds) => handlers.linkEvidence(item, index, evidenceIds)}
+              onAddLink={(title, url) => handlers.addLink(item, index, title, url)}
+              onRemoveLink={(linkIndex) => handlers.removeLink(item, index, linkIndex)}
             />
           ))}
         </ol>

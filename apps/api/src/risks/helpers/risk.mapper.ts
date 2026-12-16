@@ -30,6 +30,8 @@ export function toRiskSummary(row: any, model: RiskScoringModelInput, today: Dat
     status: row.status as RiskStatus,
     likelihood: row.likelihood,
     impact: row.impact,
+    residualLikelihood: row.residualLikelihood ?? null,
+    residualImpact: row.residualImpact ?? null,
     inherentScore: row.inherentScore,
     residualScore: row.residualScore,
     inherentBand: riskBandFor(row.inherentScore, model.bandThresholds),

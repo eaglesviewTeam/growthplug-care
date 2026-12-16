@@ -24,6 +24,7 @@ export default function FrameworkPage() {
   const [regulations, setRegulations] = useState<RegulationView[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<FrameworkItemStatusFilter>('ALL');
+  const [domainFilter, setDomainFilter] = useState<CqcDomain | ''>('');
   const [itemDialog, setItemDialog] = useState<{ existing: FrameworkItem | null } | null>(null);
   const [detailsDialog, setDetailsDialog] = useState<{ framework: AssessmentFrameworkView | null } | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -131,7 +132,7 @@ export default function FrameworkPage() {
     }
   }
 
-  const visibleItems = statusFilter === 'ALL' ? items : items.filter((item) => item.status === statusFilter);
+  const visibleItems = items.filter((item) => (statusFilter === 'ALL' || item.status === statusFilter) && (!domainFilter || item.domain === domainFilter));
   const domainRows = summary.map((row) => ({ key: row.domain, label: CQC_DOMAIN_LABELS[row.domain], count: isStatement ? row.statements : row.kloes }));
   const itemLabel = framework?.itemLabel ?? 'Item';
 
@@ -151,7 +152,7 @@ export default function FrameworkPage() {
 
         {frameworks.length ? (
           <div className="card" style={{ maxWidth: 640 }}>
-            <SelectField label="Framework" value={frameworkId} onChange={(value) => { setFrameworkId(value); setStatusFilter('ALL'); }} options={frameworks.map((entry) => ({ value: entry.id, label: `${entry.name}${entry.isActive ? '' : ' (archived)'} · ${entry.itemKind === 'KLOE' ? entry.kloeCount : entry.statementCount} items` }))} />
+            <SelectField label="Framework" value={frameworkId} onChange={(value) => { setFrameworkId(value); setStatusFilter('ALL'); setDomainFilter(''); }} options={frameworks.map((entry) => ({ value: entry.id, label: `${entry.name}${entry.isActive ? '' : ' (archived)'} · ${entry.itemKind === 'KLOE' ? entry.kloeCount : entry.statementCount} items` }))} />
           </div>
         ) : null}
 
@@ -195,27 +196,28 @@ export default function FrameworkPage() {
                 loading={loading}
                 rows={[...domainRows, { key: 'total', label: 'Total', count: domainRows.reduce((sum, row) => sum + row.count, 0) }]}
                 rowKey={(row) => row.key}
+                onRowClick={(row) => setDomainFilter(row.key === 'total' || row.key === domainFilter ? '' : (row.key as CqcDomain))}
                 emptyTitle="Nothing published yet"
                 columns={[
-                  { key: 'domain', header: 'Key question', render: (row) => (row.key === 'total' ? <strong>{row.label}</strong> : row.label) },
+                  { key: 'domain', header: 'Key question', render: (row) => (row.key === 'total' ? <strong>{row.label}</strong> : row.key === domainFilter ? <strong>{row.label} ✓</strong> : row.label) },
                   { key: 'count', header: 'Items', render: (row) => (row.key === 'total' ? <strong>{row.count}</strong> : row.count) },
                 ]}
               />
-              <p className="cell-sub" style={{ padding: '0 1.1rem 1rem', margin: 0 }}>An item that counts towards more than one key question is counted under each.</p>
+              <p className="cell-sub" style={{ padding: '0 1.1rem 1rem', margin: 0 }}>Choose a key question to list only its items below; choose it again, or Total, to show all.</p>
             </section>
 
             <section className="card flush" aria-labelledby="items-title">
               <div className="row between" style={{ padding: '1rem 1.1rem .4rem', flexWrap: 'wrap', gap: '.6rem' }}>
-                <h2 id="items-title" style={{ margin: 0, fontSize: '1.05rem' }}>{itemLabel} items</h2>
+                <h2 id="items-title" style={{ margin: 0, fontSize: '1.05rem' }}>{itemLabel} items{domainFilter ? ` · ${CQC_DOMAIN_LABELS[domainFilter]}` : ''}{domainFilter ? <> <button type="button" className="btn small ghost" onClick={() => setDomainFilter('')}>Show all ✕</button></> : null}</h2>
                 {canConfigure ? <button type="button" className="btn small primary" onClick={() => setItemDialog({ existing: null })}>＋ Add {itemLabel.toLowerCase()}</button> : null}
               </div>
               <div style={{ padding: '0 1.1rem' }}>
                 <div className="seg" role="group" aria-label="Show items">
                   {FRAMEWORK_ITEM_STATUS_FILTERS.map((entry) => <button key={entry.value} type="button" className={statusFilter === entry.value ? 'on' : ''} aria-pressed={statusFilter === entry.value} onClick={() => setStatusFilter(entry.value)}>{entry.label}</button>)}
                 </div>
-                {canConfigure && statusFilter === 'ALL' && items.length > 1 ? <p className="cell-sub" style={{ marginTop: 0 }}>{FRAMEWORK_PAGE_COPY.reorderHint}</p> : null}
+                {canConfigure && statusFilter === 'ALL' && !domainFilter && items.length > 1 ? <p className="cell-sub" style={{ marginTop: 0 }}>{FRAMEWORK_PAGE_COPY.reorderHint}</p> : null}
               </div>
-              <FrameworkItemList items={visibleItems} itemLabel={itemLabel} canConfigure={canConfigure} canReorder={statusFilter === 'ALL'} onReorder={reorder} onEdit={(item) => setItemDialog({ existing: item })} onStatus={changeStatus} />
+              <FrameworkItemList items={visibleItems} itemLabel={itemLabel} canConfigure={canConfigure} canReorder={statusFilter === 'ALL' && !domainFilter} onReorder={reorder} onEdit={(item) => setItemDialog({ existing: item })} onStatus={changeStatus} />
             </section>
           </>
         ) : !loading ? <div className="card empty"><strong>No framework yet</strong><p>{canConfigure ? 'Add your own framework, or add one provided by GrowthPlug Care above.' : 'An administrator can add one.'}</p></div> : null}

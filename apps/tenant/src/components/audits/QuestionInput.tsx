@@ -2,12 +2,13 @@
 
 import { useRef, useState } from 'react';
 import { FIXED_ANSWER_OPTIONS, RATING_SCALE_LABELS, RATING_SCALE_MAX, type AuditQuestionView, type EvidenceView } from '@growthplug-care/shared-types';
-import { formatFileSize, toast } from '@growthplug-care/shared-ui';
+import { TextField, formatFileSize, toast } from '@growthplug-care/shared-ui';
 import { ACCEPTED_FILE_TYPES } from '../../constants/compliance';
 import type { AnswerDraft } from '../../interfaces/audit.interface';
 import { services } from '../../lib/api';
 import { downloadEvidence } from '../../lib/download';
 import { messageOf } from '../../lib/validation';
+import { EvidencePickerDialog } from '../attachments/EvidencePickerDialog';
 import { SignaturePad } from './SignaturePad';
 
 interface QuestionInputProps {
@@ -35,6 +36,9 @@ function parseList(value: string): string[] {
 export function QuestionInput({ auditId, question, number, answer, files, missing, disabled, onChange, onUploaded }: QuestionInputProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [addingLink, setAddingLink] = useState(false);
+  const [link, setLink] = useState({ title: '', url: '' });
   const fixed = FIXED_ANSWER_OPTIONS[question.answerType];
   const showFiles = question.evidenceRequired || question.answerType === 'FILE';
   const set = (changes: Partial<AnswerDraft>) => onChange({ ...answer, ...changes });
@@ -58,6 +62,13 @@ export function QuestionInput({ auditId, question, number, answer, files, missin
       if (fileInput.current) fileInput.current.value = '';
     }
   }
+
+  const addLink = () => {
+    if (!link.title.trim() || !/^https?:\/\//.test(link.url)) return toast('Give the link a name and start the address with https://', 'error');
+    set({ evidenceUrls: [...answer.evidenceUrls, { title: link.title.trim(), url: link.url.trim() }] });
+    setLink({ title: '', url: '' });
+    setAddingLink(false);
+  };
 
   const choice = (value: string, label: string, input: 'radio' | 'checkbox', checked: boolean, toggle: () => void) => (
     <label key={value} className="card" style={{ display: 'flex', gap: '.6rem', alignItems: 'center', padding: '.6rem .9rem', cursor: disabled ? 'default' : 'pointer', borderColor: checked ? 'var(--primary)' : undefined, background: checked ? 'var(--primary-soft)' : undefined }}>
@@ -115,11 +126,27 @@ export function QuestionInput({ auditId, question, number, answer, files, missin
                 </li>
               );
             })}
+            {answer.evidenceUrls.map((entry, index) => (
+              <li key={`link-${index}`} style={{ padding: '.4rem 0' }}>
+                <span className="grow"><a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.title}</a></span>
+                {!disabled ? <button type="button" className="btn small" onClick={() => set({ evidenceUrls: answer.evidenceUrls.filter((_, at) => at !== index) })}>Remove</button> : null}
+              </li>
+            ))}
           </ul>
           {!disabled ? (
             <>
               <input ref={fileInput} type="file" accept={ACCEPTED_FILE_TYPES} hidden onChange={(event) => event.target.files?.[0] && void upload(event.target.files[0])} aria-label={`Add a file for question ${number}`} />
-              <button type="button" className="btn small" disabled={uploading} onClick={() => fileInput.current?.click()}>{uploading ? 'Uploading…' : '＋ Add a photo or file'}</button>
+              <button type="button" className="btn small" disabled={uploading} onClick={() => fileInput.current?.click()}>{uploading ? 'Uploading…' : '＋ Add a photo or file'}</button>{' '}
+              <button type="button" className="btn small" onClick={() => setPicking(true)}>Connect to Evidence Management</button>{' '}
+              <button type="button" className="btn small" onClick={() => setAddingLink(true)}>＋ Add link</button>
+              {addingLink ? (
+                <div className="row" style={{ alignItems: 'flex-end', gap: '.5rem', flexWrap: 'wrap', marginTop: '.5rem' }}>
+                  <TextField label="Name" value={link.title} onChange={(title) => setLink({ ...link, title })} />
+                  <TextField label="Address" value={link.url} onChange={(url) => setLink({ ...link, url })} placeholder="https://" />
+                  <button type="button" className="btn small primary" onClick={addLink}>Add</button>
+                </div>
+              ) : null}
+              <EvidencePickerDialog open={picking} excludeIds={answer.evidenceIds} onClose={() => setPicking(false)} onPick={(chosen) => { chosen.forEach(onUploaded); set({ evidenceIds: [...answer.evidenceIds, ...chosen.map((file) => file.id)] }); }} />
             </>
           ) : null}
         </div>

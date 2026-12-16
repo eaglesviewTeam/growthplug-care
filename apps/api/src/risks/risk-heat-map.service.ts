@@ -31,11 +31,14 @@ export class RiskHeatMapService {
         ...(query.category ? { category: query.category } : {}),
         ...(query.status ? { status: query.status as never } : { status: { not: 'CLOSED' as never } }),
       },
-      select: { likelihood: true, impact: true, residualScore: true },
+      select: { likelihood: true, impact: true, residualScore: true, residualLikelihood: true, residualImpact: true },
     });
     const counts = new Map<string, number>();
     for (const row of rows) {
-      const position = basis === 'residual' ? residualGridPosition(row.impact, row.residualScore, model) : { likelihood: row.likelihood, impact: row.impact };
+      // A risk with an after-controls rating sits exactly where it was rated; older ones are placed by their score.
+      const position = basis === 'residual'
+        ? row.residualLikelihood && row.residualImpact ? { likelihood: row.residualLikelihood, impact: row.residualImpact } : residualGridPosition(row.impact, row.residualScore, model)
+        : { likelihood: row.likelihood, impact: row.impact };
       // A risk saved under a larger matrix is shown in the nearest cell of the current one.
       const key = `${Math.min(position.likelihood, model.likelihoodLabels.length)}:${Math.min(position.impact, model.impactLabels.length)}`;
       counts.set(key, (counts.get(key) ?? 0) + 1);

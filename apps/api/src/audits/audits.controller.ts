@@ -8,7 +8,7 @@ import { AuditRoleHoldersService } from './audit-role-holders.service';
 import { AuditTemplatesService } from './audit-templates.service';
 import { AuditsService } from './audits.service';
 import { ListTemplatesDto, SaveTemplateDto } from './dto/audit-template.dto';
-import { AuditRoleHoldersQueryDto, CancelAuditDto, DecideAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
+import { AuditRoleHoldersQueryDto, CancelAuditDto, DecideAuditDto, FollowUpAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
 
 @Controller('audits')
 export class AuditsController {
@@ -99,6 +99,18 @@ export class AuditsController {
   @RequirePermission('audit', 'edit')
   cancel(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: CancelAuditDto) {
     return this.audits.cancel(user, id, dto);
+  }
+
+  @Post(':id/retake')
+  @RequirePermission('audit', 'create')
+  retake(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: FollowUpAuditDto) {
+    return this.audits.retake(user, id, dto);
+  }
+
+  @Post(':id/schedule-next')
+  @RequirePermission('audit', 'create')
+  scheduleNext(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: FollowUpAuditDto) {
+    return this.audits.scheduleNextRound(user, id, dto);
   }
 
   @Put(':id/answers')

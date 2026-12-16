@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import type { CorrectiveActionSource, RequestUser, RiskLevel } from '@growthplug-care/shared-types';
-import { startOfUtcDay } from '@growthplug-care/shared-utils';
+import { DEFAULT_RISK_SCORING_MODEL, riskBandFor, type CorrectiveActionSource, type RequestUser, type RiskBandThresholds, type RiskLevel } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { ACTION_RECORD_SOURCES } from './constants/action-record-sources.constants';
-import { ACTION_TITLE_LENGTH, DUE_DAYS_BY_PRIORITY } from './constants/action.constants';
+import { ActionSlaService } from './action-sla.service';
+import { ACTION_TITLE_LENGTH, INSPECTION_RATING_PRIORITY } from './constants/action.constants';
 import type { CreateActionDto } from './dto/action.dto';
 import type { ResolvedActionSource } from './interfaces/action-source.interface';
 
@@ -15,19 +15,21 @@ export class ActionSourcesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
+    private readonly sla: ActionSlaService,
   ) {}
 
   /** Turns a create request into a home, defaults and source details, checking the user may see the source. */
   async resolve(user: RequestUser, dto: CreateActionDto): Promise<ResolvedActionSource> {
     const type = dto.sourceType ?? (dto.sourceId ? 'AUDIT_FINDING' : 'MANUAL');
-    if (type === 'AUDIT_FINDING') return this.fromFinding(user, dto);
+    if (type === 'AUDIT_FINDING' && dto.sourceId) return this.fromFinding(user, dto);
     if (type === 'COMPLIANCE_REVIEW') return this.fromReview(user, dto);
     if (ACTION_RECORD_SOURCES[type as CorrectiveActionSource]) return this.fromRecord(user, dto, type as CorrectiveActionSource);
+    if (type === 'INSPECTION' && dto.sourceId) return this.fromOutcome(user, dto);
     if (!dto.careHomeId) throw new BadRequestException('Choose the care home this action is for.');
     const home = await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.careHomeId }), select: { id: true, homeManagerId: true } });
     if (!home) throw new BadRequestException('That care home does not exist.');
-    // Gaps found by a CQC assessment, an inspection or a regulatory breach keep their own source so they can be told apart.
-    const named = (['CQC_ASSESSMENT', 'INSPECTION', 'REGULATORY_BREACH'] as const).find((entry) => entry === type);
+    // Gaps found by a CQC assessment, an inspection, an audit or a regulatory breach keep their own source so they can be told apart.
+    const named = (['CQC_ASSESSMENT', 'INSPECTION', 'REGULATORY_BREACH', 'AUDIT_FINDING'] as const).find((entry) => entry === type);
     let reference = dto.sourceReference?.trim() || null;
     let sourceId: string | null = null;
     if (named === 'CQC_ASSESSMENT' && dto.sourceId) {
@@ -37,6 +39,25 @@ export class ActionSourcesService {
       reference = assessment.reference;
     }
     return { careHomeId: home.id, sourceType: named ?? 'MANUAL', sourceId, sourceReference: reference, sourceTitle: null, description: undefined, priority: undefined, managerId: home.homeManagerId };
+  }
+
+  /** An action raised from inside an official inspection report takes its home, reference and wording from it. */
+  private async fromOutcome(user: RequestUser, dto: CreateActionDto): Promise<ResolvedActionSource> {
+    const outcome = await this.prisma.inspectionOutcome.findFirst({ where: scopeToOrganisation(user.organisationId, { id: dto.sourceId }) });
+    if (!outcome) throw new NotFoundException('That inspection report was not found.');
+    this.access.assertHome(user, 'compliance:view', outcome.careHomeId);
+    const home = await this.prisma.careHome.findFirst({ where: { id: outcome.careHomeId }, select: { homeManagerId: true } });
+    const date = outcome.inspectedAt.toISOString().slice(0, 10);
+    return {
+      careHomeId: outcome.careHomeId,
+      sourceType: 'INSPECTION',
+      sourceId: outcome.id,
+      sourceReference: outcome.reference,
+      sourceTitle: `${outcome.inspectorBody} inspection, ${date}`,
+      description: outcome.overallRating === 'OUTSTANDING' || outcome.overallRating === 'GOOD' ? undefined : `From the ${outcome.inspectorBody} inspection on ${date}, rated ${outcome.overallRating.replace(/_/g, ' ').toLowerCase()}.`,
+      priority: INSPECTION_RATING_PRIORITY[outcome.overallRating],
+      managerId: home?.homeManagerId ?? null,
+    };
   }
 
   private async fromFinding(user: RequestUser, dto: CreateActionDto): Promise<ResolvedActionSource> {
@@ -75,9 +96,19 @@ export class ActionSourcesService {
       sourceReference: record.reference,
       sourceTitle: config.hideTitle ? null : (record.title ?? null),
       description: undefined,
-      priority: record.severity,
+      // An action for a risk is as urgent as the risk is, so its due date follows the organisation's service level for that band.
+      priority: type === 'RISK' ? await this.riskBand(user.organisationId, record.id) : record.severity,
       managerId: home?.homeManagerId ?? null,
     };
+  }
+
+  private async riskBand(organisationId: string, riskId: string): Promise<RiskLevel | undefined> {
+    const [risk, model] = await Promise.all([
+      this.prisma.risk.findFirst({ where: { id: riskId, organisationId }, select: { residualScore: true } }),
+      this.prisma.riskScoringModel.findUnique({ where: { organisationId }, select: { bandThresholds: true } }),
+    ]);
+    if (!risk) return undefined;
+    return riskBandFor(risk.residualScore, (model?.bandThresholds as unknown as RiskBandThresholds | undefined) ?? DEFAULT_RISK_SCORING_MODEL.bandThresholds);
   }
 
   describeFinding(
@@ -140,6 +171,7 @@ export class ActionSourcesService {
       const finding = await this.prisma.auditFinding.findFirst({ where: { id: action.sourceId }, select: { auditId: true } });
       return finding ? `/audits/detail/?id=${finding.auditId}` : null;
     }
+    if (action.sourceType === 'INSPECTION') return `/compliance/cqc/assessments/?outcome=${action.sourceId}`;
     if (action.sourceType === 'COMPLIANCE_REVIEW') {
       const review = await this.prisma.complianceReview.findFirst({ where: { id: action.sourceId }, select: { assignmentId: true } });
       return review ? `/compliance/detail/?id=${review.assignmentId}` : null;
@@ -148,9 +180,8 @@ export class ActionSourcesService {
     return record ? `${record.path}?id=${action.sourceId}` : null;
   }
 
-  dueDateFor(priority: RiskLevel): Date {
-    const due = startOfUtcDay();
-    due.setUTCDate(due.getUTCDate() + DUE_DAYS_BY_PRIORITY[priority]);
-    return due;
+  /** The organisation's service level for how long an action of this level may stay open. */
+  dueDateFor(organisationId: string, priority: RiskLevel): Promise<Date> {
+    return this.sla.dueDateFor(organisationId, priority);
   }
 }

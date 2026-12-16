@@ -9,4 +9,9 @@ export const RISK_ENDPOINTS = {
   review: (id: string) => `/risks/${id}/review`,
   status: (id: string) => `/risks/${id}/status`,
   activity: (id: string) => `/risks/${id}/activity`,
+  categories: '/risks/categories',
+  category: (id: string) => `/risks/categories/${id}`,
+  duplicate: (id: string) => `/risks/${id}/duplicate`,
+  linkAction: (id: string) => `/risks/${id}/actions/link`,
+  unlinkAction: (id: string) => `/risks/${id}/actions/unlink`,
 } as const;

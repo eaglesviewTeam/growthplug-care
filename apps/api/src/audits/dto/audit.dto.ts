@@ -8,6 +8,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
   MaxLength,
   ValidateIf,
@@ -46,16 +47,31 @@ export class UpdateAuditDto {
   @IsString() @IsOptional() @MaxLength(2000) instructions?: string;
 }
 
+export class AnswerLinkDto {
+  @IsString() @MinLength(2) @MaxLength(160) title: string;
+  @IsUrl({ protocols: ['https', 'http'], require_protocol: true }) @MaxLength(2000) url: string;
+}
+
 export class AnswerDto {
   @IsUUID() questionId: string;
   /** Long enough for a drawn signature (a small PNG); other answers are far shorter. */
   @IsString() @IsOptional() @MaxLength(60000) value?: string;
   @IsString() @IsOptional() @MaxLength(2000) comment?: string;
   @IsArray() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) @IsOptional() evidenceIds?: string[];
+  /** Web pages given as evidence, beside uploaded files and files from Evidence Management. */
+  @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => AnswerLinkDto) @IsOptional() evidenceUrls?: AnswerLinkDto[];
 }
 
 export class SaveAnswersDto {
   @IsArray() @ArrayMaxSize(400) @ValidateNested({ each: true }) @Type(() => AnswerDto) answers: AnswerDto[];
+}
+
+/** Schedules a follow-up audit: a retake of a failed one, or the next round after a pass. */
+export class FollowUpAuditDto {
+  @IsDateString() scheduledDate: string;
+  @IsDateString() dueDate: string;
+  /** AD_HOC for a one-off; any other frequency repeats once each audit is approved. Left out, a retake is one-off. */
+  @IsIn(COMPLIANCE_FREQUENCIES as unknown as string[]) @IsOptional() frequency?: string;
 }
 
 export class DecideAuditDto {

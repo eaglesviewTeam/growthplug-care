@@ -38,6 +38,8 @@ export interface AnswerDraft {
   value: string;
   comment: string;
   evidenceIds: string[];
+  /** Web links given as evidence. */
+  evidenceUrls: Array<{ title: string; url: string }>;
 }
 
 /** An earlier question a later one can depend on, as offered in the builder. */
