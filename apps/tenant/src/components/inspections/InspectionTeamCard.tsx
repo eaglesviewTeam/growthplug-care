@@ -15,6 +15,7 @@ export function InspectionTeamCard({ detail }: { detail: CqcAssessmentDetail }) 
   ];
   if (detail.externalBody) facts.push(['Carried out by', detail.externalBody]);
   if (detail.recurrence) facts.push(['Repeats', `Every ${detail.recurrence.interval > 1 ? `${detail.recurrence.interval} ` : ''}${RECURRENCE_LABELS[detail.recurrence.frequency]}${detail.recurrence.interval > 1 ? 's' : ''}, ${detail.recurrence.occurrences} times`]);
+  if (detail.connectedOutcome) facts.push(['Connected external inspection', <Link key="outcome" href={`/compliance/cqc/assessments/?group=EXTERNAL&outcome=${detail.connectedOutcome.id}`}>{detail.connectedOutcome.reference} {detail.connectedOutcome.name}</Link>]);
   if (detail.relatedAction) facts.push(['Follows up', <Link key="action" href={`/actions/detail/?id=${detail.relatedAction.id}`}>{detail.relatedAction.reference} {detail.relatedAction.title}</Link>]);
   if (detail.connectedAssessment) facts.push(['Connected to', <Link key="connected" href={`/compliance/cqc/assessments/detail/?id=${detail.connectedAssessment.id}`}>{detail.connectedAssessment.reference} {detail.connectedAssessment.name}</Link>]);
   if (detail.decidedAt) facts.push(['Approved', formatDate(detail.decidedAt)]);

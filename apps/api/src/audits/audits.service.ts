@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import { nextReviewDate, startOfUtcDay } from '@growthplug-care/shared-utils';
-import { hasPermission, visibleQuestionIds, type AuditDetail, type AuditFindingView, type AuditSummary, type LinkedActionView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { hasPermission, visibleQuestionIds, type AuditDetail, type AuditEvidenceUrl, type AuditFindingView, type AuditSummary, type LinkedActionView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { AuditRoleHoldersService } from './audit-role-holders.service';
 import { ActionRaisingService } from '../actions/action-raising.service';
@@ -14,7 +14,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ReferenceService } from '../reference/reference.service';
 import { TasksService } from '../tasks/tasks.service';
 import { AUDIT_ENTITY, CONDUCTABLE_STATUSES, FINDING_TITLE_LENGTH, OPEN_AUDIT_STATUSES, RETURNED_AUDIT_DUE_DAYS } from './constants/audit.constants';
-import { CancelAuditDto, DecideAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
+import { CancelAuditDto, DecideAuditDto, FollowUpAuditDto, ListAuditsDto, SaveAnswersDto, ScheduleAuditDto, UpdateAuditDto } from './dto/audit.dto';
 import { renderAuditReport, sectionScores } from './report/audit-report.helper';
 import { assertValidAnswer, hasAnswer } from './helpers/audit-answer-validation.helper';
 import { computeAuditScore, isScored, scoreAnswer } from './helpers/audit-scoring.helper';
@@ -74,6 +74,11 @@ export class AuditsService {
     const linkedActions = await this.prisma.correctiveAction.findMany({ where: { organisationId: user.organisationId, sourceType: 'AUDIT_FINDING', sourceId: { in: row.findings.map((finding) => finding.id) } }, select: { id: true, reference: true, status: true, sourceId: true }, orderBy: { createdAt: 'asc' } });
     const actionsByFinding = new Map<string, LinkedActionView[]>();
     for (const action of linkedActions) actionsByFinding.set(action.sourceId, [...(actionsByFinding.get(action.sourceId) ?? []), { id: action.id, reference: action.reference, status: action.status }]);
+    const [previous, followUps] = await Promise.all([
+      row.retakeOfId ? this.prisma.audit.findFirst({ where: { ...this.visibleTo(user), id: row.retakeOfId }, select: { id: true, reference: true, title: true } }) : null,
+      this.prisma.audit.findMany({ where: { ...this.visibleTo(user), retakeOfId: row.id }, select: { id: true, reference: true, status: true, scheduledDate: true }, orderBy: { scheduledDate: 'asc' } }),
+    ]);
+    const followsAudit = previous ? { id: previous.id, reference: previous.reference, title: previous.title } : null;
     const approver = row.approvedById ? await this.prisma.user.findFirst({ where: { id: row.approvedById }, select: { displayName: true } }) : null;
     const status = row.status;
     return {
@@ -87,12 +92,16 @@ export class AuditsService {
       approvedAt: row.approvedAt?.toISOString() ?? null,
       decisionComments: row.decisionComments,
       sections: toSections(row.template.sections),
-      answers: row.answers.map((answer) => ({ questionId: answer.questionId, value: answer.value, score: answer.score, comment: answer.comment, evidenceIds: answer.evidenceIds })),
+      answers: row.answers.map((answer) => ({ questionId: answer.questionId, value: answer.value, score: answer.score, comment: answer.comment, evidenceIds: answer.evidenceIds, evidenceUrls: (answer.evidenceUrls ?? []) as unknown as AuditEvidenceUrl[] })),
       findings: row.findings.map((finding) => this.findingView(finding, actionsByFinding.get(finding.id) ?? [])),
+      followsAudit,
+      followUps: followUps.map((entry) => ({ id: entry.id, reference: entry.reference, status: entry.status, scheduledDate: entry.scheduledDate.toISOString() })),
       permissions: {
         canConduct: (CONDUCTABLE_STATUSES as readonly string[]).includes(status) && this.canConduct(user, row),
         canDecide: status === 'SUBMITTED' && row.auditorId !== user.id && hasPermission(user.access, 'audit:approve', row.careHomeId),
         canManage: (OPEN_AUDIT_STATUSES as readonly string[]).includes(status) && hasPermission(user.access, 'audit:edit', row.careHomeId),
+        canRetake: ['SUBMITTED', 'APPROVED'].includes(status) && row.result === 'FAIL' && hasPermission(user.access, 'audit:create', row.careHomeId),
+        canScheduleNext: status === 'APPROVED' && row.result === 'PASS' && hasPermission(user.access, 'audit:create', row.careHomeId),
       },
     };
   }
@@ -191,7 +200,7 @@ export class AuditsService {
       const question = questions.get(answer.questionId);
       if (!question) throw new BadRequestException('One of the answers is for a question that is not on this audit.');
       assertValidAnswer(question, answer.value);
-      await this.assertEvidenceBelongs(user.organisationId, id, answer.evidenceIds);
+      await this.assertEvidenceUsable(user, id, audit.careHomeId, answer.evidenceIds);
     }
     await this.prisma.$transaction([
       ...dto.answers.map((answer) => {
@@ -201,6 +210,7 @@ export class AuditsService {
           score: scoreAnswer(question, answer.value),
           comment: answer.comment?.trim() || null,
           evidenceIds: answer.evidenceIds ?? [],
+          evidenceUrls: (answer.evidenceUrls ?? []).map((link) => ({ title: link.title.trim(), url: link.url.trim() })) as never,
         };
         return this.prisma.auditAnswer.upsert({ where: { auditId_questionId: { auditId: id, questionId: answer.questionId } }, create: { auditId: id, questionId: answer.questionId, ...data }, update: data });
       }),
@@ -234,7 +244,7 @@ export class AuditsService {
       if (!answer) continue;
       const missed = answer.score !== null && answer.score < 1;
       if (missed && question.commentRequiredOnFail && !answer.comment) problems.push(`Add a comment: ${question.text}`);
-      if (question.evidenceRequired && hasAnswer(question, answer) && answer.value !== 'NA' && !answer.evidenceIds.length) problems.push(`Attach evidence: ${question.text}`);
+      if (question.evidenceRequired && hasAnswer(question, answer) && answer.value !== 'NA' && !answer.evidenceIds.length && !((answer.evidenceUrls ?? []) as unknown[]).length) problems.push(`Attach evidence: ${question.text}`);
     }
     if (problems.length) throw new BadRequestException({ message: `${problems.length} thing${problems.length === 1 ? '' : 's'} still need attention: ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '…' : ''}`, problems });
 
@@ -307,7 +317,7 @@ export class AuditsService {
     if (!['SUBMITTED', 'APPROVED'].includes(detail.status)) throw new ConflictException('A report is available once the audit has been submitted.');
     const [organisation, files] = await Promise.all([
       this.prisma.organisation.findFirstOrThrow({ where: { id: user.organisationId }, select: { legalName: true, tradingName: true } }),
-      this.prisma.evidence.findMany({ where: { organisationId: user.organisationId, linkedEntityType: AUDIT_ENTITY, linkedEntityId: id }, select: { id: true, fileName: true } }),
+      this.prisma.evidence.findMany({ where: { organisationId: user.organisationId, id: { in: detail.answers.flatMap((answer) => answer.evidenceIds) } }, select: { id: true, fileName: true } }),
     ]);
     const content = await renderAuditReport({ organisationName: organisation.tradingName ?? organisation.legalName, detail, sectionScores: sectionScores(detail), fileNames: new Map(files.map((file) => [file.id, file.fileName])), generatedAt: new Date() });
     await this.auditLog.record(user, { action: 'audit.report.exported', entityType: 'Audit', entityId: id, careHomeId: detail.careHomeId });
@@ -424,10 +434,55 @@ export class AuditsService {
     if (!(await this.prisma.user.count({ where: { id: userId, organisationId, accountStatus: { not: 'DEACTIVATED' } } }))) throw new BadRequestException('That person does not belong to this organisation.');
   }
 
-  private async assertEvidenceBelongs(organisationId: string, auditId: string, evidenceIds?: string[]) {
+  /**
+   * Evidence on an answer is a file uploaded to this audit, or a file already in Evidence Management. The second kind
+   * is connected to the audit as it is used, so it shows with the audit's own files and in its report.
+   */
+  private async assertEvidenceUsable(user: RequestUser, auditId: string, careHomeId: string, evidenceIds?: string[]) {
     if (!evidenceIds?.length) return;
-    const count = await this.prisma.evidence.count({ where: { id: { in: evidenceIds }, organisationId, linkedEntityType: AUDIT_ENTITY, linkedEntityId: auditId } });
-    if (count !== new Set(evidenceIds).size) throw new BadRequestException('One of the attached files does not belong to this audit.');
+    const unique = [...new Set(evidenceIds)];
+    const rows = await this.prisma.evidence.findMany({ where: { id: { in: unique }, organisationId: user.organisationId }, select: { id: true, careHomeId: true, linkedEntityType: true, linkedEntityId: true } });
+    if (rows.length !== unique.length) throw new BadRequestException('One of the attached files was not found.');
+    const borrowed = rows.filter((row) => !(row.linkedEntityType === AUDIT_ENTITY && row.linkedEntityId === auditId));
+    for (const row of borrowed) {
+      // A file from another home's register cannot be pulled into this audit.
+      if (row.careHomeId && row.careHomeId !== careHomeId) throw new BadRequestException('One of the attached files belongs to a different care home.');
+      this.access.assertHome(user, 'evidence:view', row.careHomeId ?? careHomeId);
+    }
+    if (borrowed.length) await this.prisma.evidenceLink.createMany({ data: borrowed.map((row) => ({ organisationId: user.organisationId, evidenceId: row.id, entityType: AUDIT_ENTITY, entityId: auditId, createdBy: CreatorHelper.resolve(user) })), skipDuplicates: true });
+  }
+
+  // ── follow-ups ────────────────────────────────────────────────────────────
+  /** A failed audit can be taken again once its result is in, so the corrective work can be shown to have worked. */
+  async retake(user: RequestUser, id: string, dto: FollowUpAuditDto): Promise<AuditDetail> {
+    const audit = await this.requireRow(user, id);
+    if (!['SUBMITTED', 'APPROVED'].includes(audit.status) || audit.result !== 'FAIL') throw new ConflictException('Only an audit that has been completed and failed can be retaken.');
+    return this.followUp(user, audit, dto, 'retaken', dto.frequency ?? 'AD_HOC');
+  }
+
+  /** After a pass, the next round is scheduled from the report: once, or on a repeat. */
+  async scheduleNextRound(user: RequestUser, id: string, dto: FollowUpAuditDto): Promise<AuditDetail> {
+    const audit = await this.requireRow(user, id);
+    if (audit.status !== 'APPROVED' || audit.result !== 'PASS') throw new ConflictException('The next round can be scheduled once the audit has passed and been approved.');
+    return this.followUp(user, audit, dto, 'next round scheduled', dto.frequency ?? 'AD_HOC');
+  }
+
+  private async followUp(user: RequestUser, audit: any, dto: FollowUpAuditDto, verb: string, frequency: string): Promise<AuditDetail> {
+    this.access.assertHome(user, 'audit:create', audit.careHomeId);
+    const scheduledDate = new Date(dto.scheduledDate);
+    const dueDate = new Date(dto.dueDate);
+    if (dueDate < scheduledDate) throw new BadRequestException('The due date cannot be before the start date.');
+    const template = await this.prisma.auditTemplate.findFirst({ where: { id: audit.templateId } });
+    if (!template || template.status === 'ARCHIVED') throw new ConflictException('The template for this audit has been archived, so it cannot be scheduled again.');
+    await this.assertAuditorCan(user.organisationId, audit.auditorId, audit.careHomeId);
+    const created = await this.createAudit(user, {
+      templateId: audit.templateId, templateName: template.name, title: audit.title, careHomeIds: [audit.careHomeId], careHomeId: audit.careHomeId, auditorId: audit.auditorId, leadId: audit.leadId ?? undefined,
+      scheduledDate, dueDate, auditType: audit.auditType, externalBody: audit.externalBody ?? undefined, externalContact: audit.externalContact ?? undefined, frequency, priority: audit.priority, scope: audit.scope ?? undefined, instructions: audit.instructions ?? undefined,
+    } as never);
+    await this.prisma.audit.update({ where: { id: created.id }, data: { retakeOfId: audit.id } });
+    await this.activity.add(user, user.organisationId, AUDIT_ENTITY, audit.id, `Audit ${verb}: ${created.reference}`, 'STATUS_CHANGE');
+    await this.auditLog.record(user, { action: 'audit.follow-up.scheduled', entityType: 'Audit', entityId: audit.id, careHomeId: audit.careHomeId, metadata: { note: `Audit ${verb}: ${created.reference}`, followUpId: created.id } });
+    return this.get(user, created.id);
   }
 
   private findingView(finding: any, actions: LinkedActionView[]): AuditFindingView {

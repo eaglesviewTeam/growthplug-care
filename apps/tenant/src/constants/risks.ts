@@ -1,6 +1,4 @@
-import { CONTROL_EFFECTIVENESS_LEVELS, RISK_CATEGORIES, RISK_STATUSES, type ControlEffectiveness, type RiskBand } from '@growthplug-care/shared-types';
-
-export const RISK_CATEGORY_OPTIONS = RISK_CATEGORIES.map((value) => ({ value, label: value }));
+import { CONTROL_EFFECTIVENESS_LEVELS, RISK_STATUSES, type ControlEffectiveness, type RiskBand } from '@growthplug-care/shared-types';
 
 export const RISK_STATUS_TONES: Record<string, { tone: 'g' | 'a' | 'r' | 'b' | 'n'; label: string }> = {
   OPEN: { tone: 'r', label: 'Open' },

@@ -196,6 +196,8 @@ export interface CqcAssessmentDetail extends CqcAssessmentSummary {
   externalBody: string | null;
   relatedAction: { id: string; reference: string; title: string } | null;
   connectedAssessment: { id: string; reference: string; name: string } | null;
+  /** The official inspection this one follows, when it did not follow a mock one. */
+  connectedOutcome: { id: string; reference: string; name: string } | null;
   recurrence: InspectionRecurrence | null;
   scoring: CqcScoringRules;
   /** What this person can do right now, as the API sees it. */
@@ -244,7 +246,9 @@ export interface CqcOverview {
   latestApproved: {
     id: string;
     name: string;
+    /** The care home, or "All care homes" when the figures average each home's newest approval. */
     careHomeName: string;
+    homesCounted: number;
     decidedAt: string;
     overall: CqcAssessmentResult['overall'];
     domains: Array<{ domain: CqcDomain; status: CqcDomainAssessmentResult['status']; rating: CqcRating | null; explanation: string[] }>;
@@ -279,4 +283,8 @@ export interface InspectionOutcomeView {
   summary: string | null;
   reportUrl: string | null;
   createdAt: string;
+  /** Set when the outcome is archived: kept for the record, out of the working lists. */
+  archivedAt: string | null;
+  /** Actions raised from this report that are still open. */
+  openActionCount: number;
 }

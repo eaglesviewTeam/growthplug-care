@@ -69,7 +69,7 @@ export class ComplianceOverviewService {
       this.prisma.cqcAssessment.count({ where: { ...where, ...mock, createdAt: { gte: quarterStart } } }),
       this.prisma.cqcAssessment.count({ where: { ...where, ...mock, status: { in: ['DRAFT', 'IN_PROGRESS', 'RETURNED'] as never[] } } }),
       this.prisma.cqcAssessment.count({ where: { ...where, status: { in: AWAITING_APPROVAL as never[] } } }),
-      this.prisma.inspectionOutcome.findFirst({ where: { ...where, deletedAt: null }, orderBy: { inspectedAt: 'desc' }, select: { overallRating: true, inspectedAt: true, careHomeId: true } }),
+      this.prisma.inspectionOutcome.findFirst({ where: { ...where, deletedAt: null, archivedAt: null }, orderBy: { inspectedAt: 'desc' }, select: { overallRating: true, inspectedAt: true, careHomeId: true } }),
     ]);
     const latestHome = latest ? await this.prisma.careHome.findFirst({ where: { id: latest.careHomeId }, select: { name: true } }) : null;
     return {

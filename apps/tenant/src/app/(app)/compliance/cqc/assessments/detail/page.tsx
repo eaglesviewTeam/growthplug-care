@@ -65,6 +65,9 @@ function Workspace() {
       form.append('title', file.name.replace(/\.[^.]+$/, '').slice(0, 150) || 'Evidence');
       void itemCall(() => services.cqc.uploadQuestionEvidence(detail.id, item.id, index, form), 'Evidence attached. It is also in Evidence management.');
     },
+    linkEvidence: (item, index, evidenceIds) => void (async () => { for (const evidenceId of evidenceIds) await itemCall(() => services.cqc.linkQuestionEvidence(detail.id, item.id, index, evidenceId)); })(),
+    addLink: (item, index, title, url) => void itemCall(() => services.cqc.addQuestionLink(detail.id, item.id, index, title, url)),
+    removeLink: (item, index, linkIndex) => void itemCall(() => services.cqc.removeQuestionLink(detail.id, item.id, index, linkIndex)),
     removeEvidence: (item, index, evidenceId) => void itemCall(() => services.cqc.removeQuestionEvidence(detail.id, item.id, index, evidenceId)),
     override: (item, rating, reason) => void itemCall(() => services.cqc.respond(detail.id, item.id, { overrideRating: rating, overrideReason: reason }), 'Rating saved.'),
     clearOverride: (item) => void itemCall(() => services.cqc.respond(detail.id, item.id, { clearOverride: true })),

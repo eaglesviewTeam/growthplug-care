@@ -7,6 +7,7 @@ import {
   type CqcAssessmentStatus,
   type CqcOverview,
   type CqcOverviewRegulation,
+  type CqcRating,
   type FrameworkPerformanceRow,
   type RequestUser,
 } from '@growthplug-care/shared-types';
@@ -18,6 +19,8 @@ import { ComplianceRegisterService } from './compliance-register.service';
 import { renderCqcReport } from './helpers/cqc-report.helper';
 
 const CQC_ACTION_SOURCES = ['CQC_ASSESSMENT', 'INSPECTION', 'REGULATORY_BREACH'] as const;
+/** Lowest to highest, so a rating's position is its score. */
+const RATING_SCORES: CqcRating[] = ['INADEQUATE', 'REQUIRES_IMPROVEMENT', 'GOOD', 'OUTSTANDING'];
 const FINISHED_ACTIONS = ['CLOSED', 'CANCELLED', 'VERIFIED'] as const;
 
 /** Builds the CQC Overview and the CQC report from approved assessments, the register and the improvement actions. */
@@ -63,21 +66,52 @@ export class CqcOverviewService {
       this.prisma.evidence.count({ where: { ...scopeToOrganisation(org), ...(homeScope.careHomeId ? { careHomeId: homeScope.careHomeId as never } : {}), deletedAt: null, expiryDate: { lt: today }, links: { some: { entityType: { in: ['QualityStatement', 'Kloe', 'Regulation'] } } } } }),
       this.prisma.complianceAssignment.count({ where: { ...scopeToOrganisation(org), ...homeScope, nextReviewDate: { lt: today }, status: { not: 'NOT_APPLICABLE' }, requirement: { isActive: true, deletedAt: null, NOT: { cqcDomains: { isEmpty: true } } } } }),
       this.regulatoryPosition(user, query.careHomeId),
-      this.prisma.inspectionOutcome.findFirst({ where: { ...scopeToOrganisation(org), ...homeScope, deletedAt: null }, orderBy: { inspectedAt: 'desc' } }),
+      this.prisma.inspectionOutcome.findFirst({ where: { ...scopeToOrganisation(org), ...homeScope, deletedAt: null, archivedAt: null }, orderBy: { inspectedAt: 'desc' } }),
     ]);
     const officialHome = official ? await this.prisma.careHome.findFirst({ where: { id: official.careHomeId }, select: { name: true } }) : null;
     const latestOfficial = official ? { careHomeName: officialHome?.name ?? '', inspectedAt: official.inspectedAt.toISOString(), overallRating: official.overallRating } : null;
 
+    const latestApproved = latest && result ? this.latestApproved(latest, result, home?.name ?? '', newestPerHome, Boolean(query.careHomeId)) : null;
     return {
-      latestApproved: latest && result ? {
-        id: latest.id, name: latest.name, careHomeName: home?.name ?? '', decidedAt: (latest.decidedAt ?? latest.updatedAt).toISOString(), overall: result.overall,
-        domains: result.domains.map((entry) => ({ domain: entry.domain, status: entry.status, rating: entry.rating, explanation: entry.explanation })), methodologyVersion: result.methodologyVersion,
-      } : null,
+      latestApproved,
       assessments: { total: all.reduce((sum, row) => sum + row._count, 0), byStatus, completionPercent: answered.length ? Math.round((answered.filter((item) => item.rating || item.insufficientEvidence).length / answered.length) * 100) : null },
       frameworkPerformance, regulatory, latestOfficial,
       improvementActions: { open: actions.length, overdue: actions.filter((action) => action.dueDate < today).length, serious: actions.filter((action) => action.priority === 'CRITICAL' || action.priority === 'HIGH').length },
       overdue: { evidence: overdueEvidence, reviews: overdueReviews },
       lastAssessmentAt: approved[0]?.decidedAt?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * The rating shown on the overview. One home: that home's newest approved inspection. No home chosen: the average of
+   * each home's newest approved rating, labelled "All care homes", dated by the newest approval across them.
+   */
+  private latestApproved(
+    latest: { id: string; name: string; decidedAt: Date | null; updatedAt: Date },
+    result: CqcAssessmentResult,
+    homeName: string,
+    newestPerHome: Array<{ approvedResult: unknown }>,
+    homeChosen: boolean,
+  ): NonNullable<CqcOverview['latestApproved']> {
+    const base = { id: latest.id, name: latest.name, decidedAt: (latest.decidedAt ?? latest.updatedAt).toISOString(), methodologyVersion: result.methodologyVersion };
+    const results = newestPerHome.map((entry) => entry.approvedResult as unknown as CqcAssessmentResult).filter(Boolean);
+    if (homeChosen || results.length < 2) {
+      return { ...base, careHomeName: homeName, homesCounted: 1, overall: result.overall, domains: result.domains.map((entry) => ({ domain: entry.domain, status: entry.status, rating: entry.rating, explanation: entry.explanation })) };
+    }
+    const average = (ratings: Array<CqcRating | null>): CqcRating | null => {
+      const scores = ratings.filter((rating): rating is CqcRating => Boolean(rating)).map((rating) => RATING_SCORES.indexOf(rating) + 1);
+      return scores.length ? RATING_SCORES[Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) - 1] : null;
+    };
+    const overallRating = average(results.map((entry) => entry.overall.rating));
+    return {
+      ...base,
+      careHomeName: 'All care homes',
+      homesCounted: results.length,
+      overall: { ...result.overall, rating: overallRating, explanation: [`Average of the latest approved inspection of ${results.length} care homes.`] },
+      domains: result.domains.map((entry) => {
+        const rating = average(results.map((one) => one.domains.find((domain) => domain.domain === entry.domain)?.rating ?? null));
+        return { domain: entry.domain, status: entry.status, rating, explanation: [`Average across ${results.length} care homes.`] };
+      }),
     };
   }
 

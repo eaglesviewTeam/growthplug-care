@@ -1,10 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { AddCommentDto } from '../tasks/dto/task.dto';
+import { ActionPeopleService } from './action-people.service';
+import { ActionSlaService } from './action-sla.service';
 import { ActionsService } from './actions.service';
+import { SaveActionSlaDto } from './dto/action-sla.dto';
 import {
+  ActionPeopleQueryDto,
   AssignActionDto,
   CancelActionDto,
   CloseActionDto,
@@ -14,6 +18,7 @@ import {
   RejectActionDto,
   ReopenActionDto,
   SubmitActionDto,
+  TickChecklistDto,
   UpdateActionDto,
   VerifyActionDto,
 } from './dto/action.dto';
@@ -24,7 +29,29 @@ import {
  */
 @Controller('actions')
 export class ActionsController {
-  constructor(private readonly actions: ActionsService) {}
+  constructor(
+    private readonly actions: ActionsService,
+    private readonly people: ActionPeopleService,
+    private readonly sla: ActionSlaService,
+  ) {}
+
+  // Fixed paths are declared first so they are never read as an action id.
+  @Get('people')
+  @RequirePermission('correctiveAction', 'view')
+  peopleFor(@CurrentUser() user: RequestUser, @Query() query: ActionPeopleQueryDto) {
+    return this.people.forHome(user, query.careHomeId, query.role as 'owner' | 'manager' | 'staff');
+  }
+
+  @Get('sla')
+  slaRules(@CurrentUser() user: RequestUser) {
+    return this.sla.view(user.organisationId);
+  }
+
+  @Put('sla')
+  @RequirePermission('risk', 'configure', 'organisation')
+  saveSla(@CurrentUser() user: RequestUser, @Body() dto: SaveActionSlaDto) {
+    return this.sla.save(user, dto);
+  }
 
   @Get()
   list(@CurrentUser() user: RequestUser, @Query() query: ListActionsDto) {
@@ -46,6 +73,12 @@ export class ActionsController {
   @RequirePermission('correctiveAction', 'edit')
   update(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateActionDto) {
     return this.actions.update(user, id, dto);
+  }
+
+  @Post(':id/checklist/:itemId')
+  @HttpCode(200)
+  tick(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('itemId') itemId: string, @Body() dto: TickChecklistDto) {
+    return this.actions.tickChecklist(user, id, itemId, dto.completed);
   }
 
   @Post(':id/assign')

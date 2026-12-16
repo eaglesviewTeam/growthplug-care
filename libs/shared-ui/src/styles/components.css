@@ -90,6 +90,21 @@ tbody tr.clickable:hover { background: var(--bg); }
   .responsive-table td[data-label=''] ::before { display: none; }
 }
 
+/* List or card view of any table */
+.view-toggle { display: flex; justify-content: flex-end; gap: 0; padding: .5rem 1.1rem 0; }
+.view-toggle button { border: 1px solid var(--border); background: var(--surface); padding: .3rem .8rem; min-height: 36px; font-size: .85rem; cursor: pointer; color: var(--muted); }
+.view-toggle button:first-child { border-radius: 10px 0 0 10px; }
+.view-toggle button:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
+.view-toggle button.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 600; }
+.card-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .8rem; padding: 1rem 1.1rem; }
+.card-view-item { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); padding: .9rem 1rem; display: flex; flex-direction: column; gap: .35rem; }
+.card-view-item.clickable { cursor: pointer; }
+.card-view-item.clickable:hover { background: var(--bg); }
+.card-view-title { font-weight: 600; padding-bottom: .35rem; border-bottom: 1px solid var(--border); margin-bottom: .2rem; }
+.card-view-line { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: .92rem; }
+.card-view-label { color: var(--muted); font-size: .8rem; flex-shrink: 0; }
+.card-view-value { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
 /* Toolbar, pagination */
 .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; padding: .9rem 1.1rem; border-bottom: 1px solid var(--border); }
 .toolbar input, .toolbar select { min-width: 160px; }

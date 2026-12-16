@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { describeAnswer, visibleQuestionIds, type ActivityView, type AuditDetail, type AuditFindingView, type EvidenceView } from '@growthplug-care/shared-types';
 import {
@@ -20,7 +20,10 @@ import {
   toast,
 } from '@growthplug-care/shared-ui';
 import { RaiseActionPanel } from '../../../../components/actions/RaiseActionPanel';
+import { AttachmentsPanel } from '../../../../components/attachments/AttachmentsPanel';
+import { AuditTrail } from '../../../../components/attachments/AuditTrail';
 import { AuditDecisionDialog } from '../../../../components/audits/AuditDecisionDialog';
+import { FollowUpAuditDialog } from '../../../../components/audits/FollowUpAuditDialog';
 import { QuestionInput } from '../../../../components/audits/QuestionInput';
 import { FINDING_TONES } from '../../../../constants/audits';
 import { downloadAuditReport } from '../../../../lib/download';
@@ -29,7 +32,7 @@ import type { AnswerDraft } from '../../../../interfaces/audit.interface';
 import { services } from '../../../../lib/api';
 import { messageOf } from '../../../../lib/validation';
 
-const EMPTY: AnswerDraft = { value: '', comment: '', evidenceIds: [] };
+const EMPTY: AnswerDraft = { value: '', comment: '', evidenceIds: [], evidenceUrls: [] };
 
 /** Plain-words rendering of a stored answer for read-only views. */
 function describeStored(detail: AuditDetail, questionId: string, value: string | null): string {
@@ -38,6 +41,7 @@ function describeStored(detail: AuditDetail, questionId: string, value: string |
 }
 
 function DetailView() {
+  const router = useRouter();
   const id = useSearchParams().get('id') ?? '';
   const [detail, setDetail] = useState<AuditDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -48,6 +52,7 @@ function DetailView() {
   const [submitError, setSubmitError] = useState('');
   const [dialog, setDialog] = useState<'approve' | 'return' | 'cancel' | null>(null);
   const [comments, setComments] = useState<ActivityView[]>([]);
+  const [followUp, setFollowUp] = useState<'retake' | 'next' | null>(null);
   const [comment, setComment] = useState('');
   const [raiseFor, setRaiseFor] = useState<AuditFindingView | null>(null);
   const canRaiseAction = usePermission('correctiveAction:create', detail?.careHomeId);
@@ -56,9 +61,9 @@ function DetailView() {
     if (!id) return;
     services.audits.get(id).then((row) => {
       setDetail(row);
-      setAnswers(Object.fromEntries(row.answers.map((answer) => [answer.questionId, { value: answer.value ?? '', comment: answer.comment ?? '', evidenceIds: answer.evidenceIds }])));
+      setAnswers(Object.fromEntries(row.answers.map((answer) => [answer.questionId, { value: answer.value ?? '', comment: answer.comment ?? '', evidenceIds: answer.evidenceIds, evidenceUrls: answer.evidenceUrls ?? [] }])));
     }).catch((error) => setProblem(messageOf(error)));
-    services.evidence.list({ linkedEntityType: 'Audit', linkedEntityId: id, limit: 100 }).then((result) => setFiles(new Map(result.data.map((file) => [file.id, file])))).catch(() => undefined);
+    services.followUp.attachments({ entityType: 'Audit', entityId: id }).then((result) => setFiles(new Map(result.files.map((file) => [file.id, file])))).catch(() => undefined);
     services.audits.activity(id).then(setComments).catch(() => undefined);
   }, [id]);
   useEffect(load, [load]);
@@ -72,7 +77,7 @@ function DetailView() {
   // Questions that depend on an earlier answer appear (and count) only once that answer is given.
   const shown = useMemo(() => visibleQuestionIds(questions, (questionId) => answers[questionId]?.value), [questions, answers]);
   const unanswered = questions.filter((question) => shown.has(question.id) && question.required && !answered(question.id)).length;
-  const payload = () => questions.filter((question) => shown.has(question.id) && answers[question.id]).map((question) => ({ questionId: question.id, value: answers[question.id].value, comment: answers[question.id].comment, evidenceIds: answers[question.id].evidenceIds }));
+  const payload = () => questions.filter((question) => shown.has(question.id) && answers[question.id]).map((question) => ({ questionId: question.id, value: answers[question.id].value, comment: answers[question.id].comment, evidenceIds: answers[question.id].evidenceIds, evidenceUrls: answers[question.id].evidenceUrls }));
 
   async function run(action: () => Promise<AuditDetail>, message: string) {
     setBusy(true);
@@ -116,6 +121,8 @@ function DetailView() {
             <Link href="/audits/" className="btn">Back</Link>
             {detail.status === 'SUBMITTED' || detail.status === 'APPROVED' ? <button type="button" className="btn" onClick={() => downloadAuditReport(detail.id, detail.reference).catch((error) => toast(messageOf(error), 'error'))}>Download report (PDF)</button> : null}
             {permissions.canDecide ? <><button type="button" className="btn primary" onClick={() => setDialog('approve')}>Approve</button><button type="button" className="btn danger" onClick={() => setDialog('return')}>Send back</button></> : null}
+            {permissions.canRetake ? <button type="button" className="btn primary" onClick={() => setFollowUp('retake')}>Retake audit</button> : null}
+            {permissions.canScheduleNext ? <button type="button" className="btn primary" onClick={() => setFollowUp('next')}>Schedule next audit</button> : null}
             {permissions.canManage ? <button type="button" className="btn" onClick={() => setDialog('cancel')}>Cancel audit</button> : null}
           </>
         }
@@ -130,6 +137,8 @@ function DetailView() {
               <div><div className="muted small-text">Priority</div><StatusFrom map={RISK_LEVEL_TONES} value={detail.priority} /></div>
               {detail.score !== null ? <div className="row"><ScoreRing score={detail.score} label="Audit score" /><div>{detail.result ? <StatusFrom map={AUDIT_RESULT_TONES} value={detail.result} /> : null}<div className="cell-sub">Pass mark {detail.passMark}%</div>{detail.criticalFailures ? <div className="tone-r small-text">{detail.criticalFailures} critical question{detail.criticalFailures === 1 ? '' : 's'} failed</div> : null}</div></div> : null}
             </div>
+            {detail.followsAudit ? <p className="small-text" style={{ marginBottom: 0 }}><span className="muted">Follows</span> <Link href={`/audits/detail/?id=${detail.followsAudit.id}`}>{detail.followsAudit.reference} · {detail.followsAudit.title}</Link></p> : null}
+            {detail.followUps.length ? <p className="small-text" style={{ marginBottom: 0 }}><span className="muted">Followed by</span> {detail.followUps.map((next) => <Link key={next.id} href={`/audits/detail/?id=${next.id}`} style={{ marginRight: '.6rem' }}>{next.reference} ({formatDate(next.scheduledDate)})</Link>)}</p> : null}
             {detail.instructions ? <p style={{ marginBottom: 0 }}><strong>Instructions:</strong> {detail.instructions}</p> : null}
             {detail.status === 'RETURNED' && detail.decisionComments ? <div className="alert a" style={{ marginTop: '.8rem', marginBottom: 0 }}><span><strong>Sent back:</strong> {detail.decisionComments}</span></div> : null}
             {detail.status === 'SUBMITTED' ? <div className="alert b" style={{ marginTop: '.8rem', marginBottom: 0 }}><span>Waiting for someone other than the auditor to review it.</span></div> : null}
@@ -144,7 +153,7 @@ function DetailView() {
                   questionNumber++;
                   const stored = detail.answers.find((answer) => answer.questionId === question.id);
                   if (permissions.canConduct) {
-                    return <QuestionInput key={question.id} auditId={id} question={question} number={questionNumber} answer={answers[question.id] ?? EMPTY} files={files} missing={touched && question.required && !answered(question.id)} disabled={busy} onChange={(answer) => setAnswers({ ...answers, [question.id]: answer })} onUploaded={(file) => setFiles(new Map(files).set(file.id, file))} />;
+                    return <QuestionInput key={question.id} auditId={id} question={question} number={questionNumber} answer={answers[question.id] ?? EMPTY} files={files} missing={touched && question.required && !answered(question.id)} disabled={busy} onChange={(answer) => setAnswers({ ...answers, [question.id]: answer })} onUploaded={(file) => setFiles((current) => new Map(current).set(file.id, file))} />;
                   }
                   return (
                     <div key={question.id} style={{ paddingBottom: '.8rem', borderBottom: '1px solid var(--border)' }}>
@@ -197,6 +206,8 @@ function DetailView() {
               ))}
             </ul>
           </div>
+          <AttachmentsPanel entityType="Audit" entityId={detail.id} careHomeId={detail.careHomeId} title="Evidence and files" canEdit={permissions.canConduct} />
+          <AuditTrail entityType="Audit" entityId={detail.id} refreshKey={comments.length + detail.findings.length} defaultOpen={false} />
           <div className="card">
             <h3>Conversation</h3>
             <TextAreaField label="Add a note" value={comment} onChange={setComment} rows={2} />
@@ -207,7 +218,8 @@ function DetailView() {
           </div>
         </div>
       </div>
-      {raiseFor ? <RaiseActionPanel seed={{ sourceType: 'AUDIT_FINDING', sourceId: raiseFor.id, title: `Put right: ${raiseFor.title}`.slice(0, 160), priority: raiseFor.severity, sourceLabel: `${raiseFor.reference} (${detail.reference})` }} onClose={() => setRaiseFor(null)} onRaised={load} /> : null}
+      {raiseFor ? <RaiseActionPanel seed={{ sourceType: 'AUDIT_FINDING', sourceId: raiseFor.id, careHomeId: detail.careHomeId, title: `Put right: ${raiseFor.title}`.slice(0, 160), priority: raiseFor.severity, sourceLabel: `${raiseFor.reference} (${detail.reference})` }} onClose={() => setRaiseFor(null)} onRaised={load} /> : null}
+      {followUp ? <FollowUpAuditDialog auditId={id} mode={followUp} onClose={() => setFollowUp(null)} onScheduled={(newId) => router.push(`/audits/detail/?id=${newId}`)} /> : null}
       {dialog ? <AuditDecisionDialog auditId={id} mode={dialog} onClose={() => setDialog(null)} onDone={load} /> : null}
     </>
   );

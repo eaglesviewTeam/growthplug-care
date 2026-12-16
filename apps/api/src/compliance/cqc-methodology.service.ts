@@ -66,6 +66,19 @@ export class CqcMethodologyService {
     return toView(activated);
   }
 
+  /** Goes back to the rules of an earlier version. Ratings already given keep the version they used; new ones use these. */
+  async revert(user: RequestUser, id: string): Promise<CqcMethodologyView> {
+    const row = await this.require(user.organisationId, id);
+    if (row.status === 'ACTIVE') throw new ConflictException('This version is already active.');
+    if (row.status !== 'RETIRED') throw new ConflictException('Only a version that was in use before can be reverted to. Activate a draft instead.');
+    const [, restored] = await this.prisma.$transaction([
+      this.prisma.cqcRatingMethodology.updateMany({ where: { organisationId: user.organisationId, status: 'ACTIVE' }, data: { status: 'RETIRED' } }),
+      this.prisma.cqcRatingMethodology.update({ where: { id }, data: { status: 'ACTIVE', activatedAt: new Date() } }),
+    ]);
+    await this.audit.record(user, { action: 'cqc.methodology.reverted', entityType: 'CqcRatingMethodology', entityId: id, metadata: { version: row.version } });
+    return toView(restored);
+  }
+
   private async require(organisationId: string, id: string) {
     const row = await this.prisma.cqcRatingMethodology.findFirst({ where: scopeToOrganisation(organisationId, { id }) });
     if (!row) throw new NotFoundException('Rating methodology not found.');

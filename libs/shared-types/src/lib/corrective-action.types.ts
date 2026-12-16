@@ -1,3 +1,4 @@
+import type { ActionChecklistItemView, ActionPersonView } from './action-follow-up.types';
 import type { RiskLevel } from './enums.types';
 
 export const CORRECTIVE_ACTION_STATUSES = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'VERIFIED', 'CLOSED', 'REJECTED', 'CANCELLED', 'REOPENED'] as const;
@@ -42,6 +43,13 @@ export interface CorrectiveActionDetail extends CorrectiveActionSummary {
   /** Why the gap happened. */
   rootCause: string | null;
   verificationRequirements: string | null;
+  /** The risk assessment that measures what this action means for residents, when one is linked. */
+  riskId: string | null;
+  risk: { id: string; reference: string; title: string } | null;
+  /** Staff who need training because of the gap. Recorded for inspectors; they do not close the action. */
+  trainingStaff: ActionPersonView[];
+  /** Steps of the plan and things to verify, each tickable. */
+  checklist: ActionChecklistItemView[];
   submittedAt: string | null;
   verifiedAt: string | null;
   verifiedByName: string | null;
@@ -73,5 +81,6 @@ export interface CorrectiveActionStatsSummary {
 export interface LinkedActionView {
   id: string;
   reference: string;
+  title?: string;
   status: CorrectiveActionStatus;
 }

@@ -3,6 +3,7 @@ import type {
   ListQuery,
   Paginated,
   RecalculateResult,
+  RiskCategoryView,
   RiskDetail,
   RiskHeatMap,
   RiskScoringModelInput,
@@ -31,5 +32,11 @@ export function createRiskServices(api: ApiClient) {
     recalculate: () => api.post<RecalculateResult>(E.recalculate),
     heatMap: (query?: ListQuery) => api.get<RiskHeatMap>(E.heatMap, query),
     stats: () => api.get<RiskStats>(E.stats),
+    categories: (careHomeId?: string) => api.get<RiskCategoryView[]>(E.categories, careHomeId ? { careHomeId } : undefined),
+    addCategory: (name: string, careHomeId?: string) => api.post<RiskCategoryView>(E.categories, { name, careHomeId }),
+    removeCategory: (id: string) => api.delete(E.category(id)),
+    duplicate: (id: string, careHomeId?: string) => api.post<RiskDetail>(E.duplicate(id), { careHomeId }),
+    linkAction: (id: string, actionId: string) => api.post<RiskDetail>(E.linkAction(id), { actionId }),
+    unlinkAction: (id: string, actionId: string) => api.post<RiskDetail>(E.unlinkAction(id), { actionId }),
   };
 }

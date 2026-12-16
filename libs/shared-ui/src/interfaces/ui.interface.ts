@@ -119,6 +119,8 @@ export interface DataTableProps<Row> {
   onRowClick?: (row: Row) => void;
   emptyTitle?: string;
   emptyHint?: string;
+  /** Hides the list/card switch for a table that only makes sense as a list. */
+  hideViewToggle?: boolean;
 }
 
 export interface PaginatorProps {
