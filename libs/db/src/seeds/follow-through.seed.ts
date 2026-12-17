@@ -109,6 +109,13 @@ export async function seedFollowThrough(prisma: PrismaClient, context: FollowThr
     });
   }
 
+  await seedBenchmarks(prisma, organisationId, homes);
+
+  return { audits: auditNumber - context.auditsSoFar, findings: findingNumber };
+}
+
+/** Benchmark rows for this month and last. Safe to run again, and to finish a seed that stopped before this step. */
+export async function seedBenchmarks(prisma: PrismaClient, organisationId: string, homes: Map<string, string>): Promise<void> {
   // Benchmarks for this month and last, ranked on a simple health score; the daily job recalculates this month from live data.
   const now = new Date();
   const periods = [
@@ -130,15 +137,18 @@ export async function seedFollowThrough(prisma: PrismaClient, context: FollowThr
     });
     const ordered = [...scored].sort((a, b) => b.healthScore - a.healthScore);
     for (const entry of scored) {
-      await prisma.benchmarkSnapshot.create({
-        data: {
-          organisationId, careHomeId: homes.get(entry.code) as string, periodStart: period.start, periodEnd: period.end,
-          metrics: { values: entry.values, healthScore: entry.healthScore, weakestArea: entry.weakestArea },
-          rank: ordered.findIndex((other) => other.healthScore === entry.healthScore) + 1, peerCount: scored.length,
-        },
+      // An upsert, because the running API's daily job may already have written this month's row while the seed runs.
+      const careHomeId = homes.get(entry.code) as string;
+      const snapshot = {
+        periodEnd: period.end,
+        metrics: { values: entry.values, healthScore: entry.healthScore, weakestArea: entry.weakestArea },
+        rank: ordered.findIndex((other) => other.healthScore === entry.healthScore) + 1, peerCount: scored.length,
+      };
+      await prisma.benchmarkSnapshot.upsert({
+        where: { organisationId_careHomeId_periodStart: { organisationId, careHomeId, periodStart: period.start } },
+        create: { organisationId, careHomeId, periodStart: period.start, ...snapshot },
+        update: snapshot,
       });
     }
   }
-
-  return { audits: auditNumber - context.auditsSoFar, findings: findingNumber };
 }
