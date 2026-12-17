@@ -63,8 +63,7 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
   }, [canViewUsers]);
 
   useEffect(() => {
-    if (!form.careHomeId) return;
-    services.risks.categories(form.careHomeId).then(setCategories).catch(() => setCategories([]));
+    services.risks.categories(form.careHomeId || undefined).then((rows) => setCategories(form.careHomeId ? rows : rows.filter((row) => !row.careHomeId))).catch(() => setCategories([]));
   }, [form.careHomeId, managingCategories]);
 
   async function save() {
@@ -111,7 +110,7 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {!risk ? <SelectField label="Which care home?" value={form.careHomeId} onChange={text('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} error={fieldErrors.errors['careHomeId']} required /> : null}
       <TextField label="Risk title" value={form.title} onChange={text('title')} maxLength={160} error={fieldErrors.errors['title']} required />
-      <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} error={fieldErrors.errors['category']} required />
+      <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} hint={form.careHomeId ? undefined : 'Choose the care home to see any categories added for it.'} error={fieldErrors.errors['category']} required />
       {form.careHomeId ? <p style={{ margin: '-.4rem 0 .6rem' }}><button type="button" className="btn small ghost" onClick={() => setManagingCategories(true)}>Add or remove categories</button></p> : null}
       <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} error={fieldErrors.errors['description']} required />
       <div className="form-grid">
