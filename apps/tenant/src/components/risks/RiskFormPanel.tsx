@@ -7,6 +7,7 @@ import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growt
 import type { RiskFormState } from '../../interfaces/risk.interface';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
+import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useAuthStore } from '../../store/auth.store';
@@ -131,6 +132,7 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
         </>
       ) : <p className="muted small-text">You will be the owner of this risk. You need permission to see people before you can pick someone else.</p>}
       <TextField label="Next review" type="date" value={form.reviewDate} onChange={text('reviewDate')} hint="Leave empty and the review date follows from how serious the risk is." />
+      {risk ? <AttachmentsPanel entityType="Risk" entityId={risk.id} careHomeId={risk.careHomeId} canEdit /> : null}
       {managingCategories ? <RiskCategoriesDialog careHomeId={form.careHomeId} onClose={() => setManagingCategories(false)} /> : null}
     </SideSlider>
   );

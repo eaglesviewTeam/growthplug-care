@@ -103,6 +103,7 @@ export class ActionsService {
     const status = row.status as string;
     const canHere = (key: Parameters<typeof hasPermission>[1]) => hasPermission(user.access, key, row.careHomeId);
     const workable = WORKABLE.includes(status);
+    await this.checklist.ensure(row.organisationId, row.id, row.actionPlan, row.verificationRequirements);
     return {
       ...toActionSummary(row, today),
       description: row.description,
