@@ -8,6 +8,7 @@ import { CQC_DOMAIN_OPTIONS } from '../../constants/cqc';
 import { ASSESSMENT_TYPE_HINTS, ASSESSMENT_TYPE_OPTIONS, INSPECTION_CATEGORY_OPTIONS, RECURRENCE_OPTIONS } from '../../constants/cqc-ui';
 import { services } from '../../lib/api';
 import { useUserChoices } from '../../lib/useUserChoices';
+import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useAuthStore } from '../../store/auth.store';
 import { useCareHomeStore } from '../../store/care-home.store';
@@ -45,8 +46,9 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
   const [domains, setDomains] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form) => (value: string) => { fieldErrors.clear(key); setForm((current) => ({ ...current, [key]: value })); };
   const trial = form.type === 'ONE_OFF_TRIAL';
 
   useEffect(() => {
@@ -70,16 +72,21 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
   }, [form.careHomeId, form.type]);
 
   async function start() {
-    if (form.name.trim().length < 3) return setError('Give the inspection a name.');
-    if (!form.careHomeId) return setError('Choose the care home.');
-    if (!frameworkIds.length) return setError('Choose at least one framework.');
-    if (!itemIds.length) return setError('Choose at least one item to assess against.');
-    if (!form.periodStart || !form.periodEnd) return setError('Give the start and end dates.');
-    if (form.periodEnd < form.periodStart) return setError('The end date is before the start.');
-    if (!form.leadId) return setError('Choose the lead.');
-    if (!trial && (!form.reviewerId || !form.approverId)) return setError('Choose a reviewer and an approver.');
-    if (form.type === 'FOLLOW_UP' && !form.relatedActionId) return setError('Choose the action this follows up.');
-    if (form.category === 'EXTERNAL' && !form.externalBody.trim()) return setError('Name who is carrying out the external inspection.');
+    const valid = fieldErrors.check({
+      name: form.name.trim().length < 3 && 'Give the inspection a name.',
+      careHomeId: !form.careHomeId && 'Choose the care home.',
+      externalBody: form.category === 'EXTERNAL' && !form.externalBody.trim() && 'Name who is carrying out the external inspection.',
+      periodStart: !form.periodStart && 'Give the start date.',
+      periodEnd: !form.periodEnd ? 'Give the end date.' : form.periodEnd < form.periodStart && 'The end date is before the start.',
+      relatedActionId: form.type === 'FOLLOW_UP' && !form.relatedActionId && 'Choose the action this follows up.',
+      frameworkIds: !frameworkIds.length && 'Choose at least one framework.',
+      itemIds: !!frameworkIds.length && !itemIds.length && 'Choose at least one item to assess against.',
+      leadId: !form.leadId && 'Choose the lead.',
+      reviewerId: !trial && !form.reviewerId && 'Choose a reviewer.',
+      approverId: !trial && !form.approverId && 'Choose an approver.',
+    });
+    if (!valid) return setError(FIX_FIELDS_MESSAGE);
+    setError('');
     setBusy(true);
     try {
       const payload: Record<string, unknown> = {
@@ -108,16 +115,16 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <section className="form-section">
         <h3>What it is</h3>
-        <TextField label="Name" value={form.name} onChange={set('name')} placeholder="e.g. Safe and Well-led review" required />
+        <TextField label="Name" value={form.name} onChange={set('name')} placeholder="e.g. Safe and Well-led review" error={fieldErrors.errors['name']} required />
         <div className="form-grid">
-          <SelectField label="Care home" value={form.careHomeId} onChange={(value) => setForm((current) => ({ ...current, careHomeId: value, relatedActionId: '', connectedAssessmentId: '', connectedOutcomeId: '' }))} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" required />
+          <SelectField label="Care home" value={form.careHomeId} onChange={(value) => { fieldErrors.clear('careHomeId'); setForm((current) => ({ ...current, careHomeId: value, relatedActionId: '', connectedAssessmentId: '', connectedOutcomeId: '' })); }} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" error={fieldErrors.errors['careHomeId']} required />
           <SelectField label="Scope" value={form.category} onChange={set('category')} options={categories} />
           <SelectField label="Type" value={form.type} onChange={set('type')} options={ASSESSMENT_TYPE_OPTIONS} hint={ASSESSMENT_TYPE_HINTS[form.type]} />
-          {form.category === 'EXTERNAL' ? <TextField label="Carried out by" value={form.externalBody} onChange={set('externalBody')} placeholder="e.g. CQC, local authority" required /> : null}
-          <TextField label="Starts" type="date" value={form.periodStart} onChange={set('periodStart')} required />
-          <TextField label="Ends" type="date" value={form.periodEnd} onChange={set('periodEnd')} required />
+          {form.category === 'EXTERNAL' ? <TextField label="Carried out by" value={form.externalBody} onChange={set('externalBody')} placeholder="e.g. CQC, local authority" error={fieldErrors.errors['externalBody']} required /> : null}
+          <TextField label="Starts" type="date" value={form.periodStart} onChange={set('periodStart')} error={fieldErrors.errors['periodStart']} required />
+          <TextField label="Ends" type="date" value={form.periodEnd} onChange={set('periodEnd')} error={fieldErrors.errors['periodEnd']} required />
         </div>
-        {form.type === 'FOLLOW_UP' ? <SelectField label="Action it follows up" value={form.relatedActionId} onChange={set('relatedActionId')} options={actions.map((action) => ({ value: action.id, label: `${action.reference} ${action.title}` }))} placeholder="Choose…" required /> : null}
+        {form.type === 'FOLLOW_UP' ? <SelectField label="Action it follows up" value={form.relatedActionId} onChange={set('relatedActionId')} options={actions.map((action) => ({ value: action.id, label: `${action.reference} ${action.title}` }))} placeholder="Choose…" error={fieldErrors.errors['relatedActionId']} required /> : null}
         {form.type === 'PERIODIC' ? (
           <div className="form-grid">
             <SelectField label="Repeats" value={form.repeat} onChange={set('repeat')} options={RECURRENCE_OPTIONS} placeholder="Does not repeat" />
@@ -130,16 +137,16 @@ export function InspectionSetupPanel({ external, onClose, onStarted }: Inspectio
       </section>
       <section className="form-section">
         <h3>Assess against</h3>
-        <MultiSelectField label="Frameworks" options={frameworks.map((entry) => ({ value: entry.id, label: entry.name }))} value={frameworkIds} onChange={setFrameworkIds} placeholder="Choose…" />
-        <AssessAgainstPicker items={items} selected={itemIds} onChange={setItemIds} loading={loadingItems} />
+        <MultiSelectField label="Frameworks" options={frameworks.map((entry) => ({ value: entry.id, label: entry.name }))} value={frameworkIds} onChange={(ids) => { fieldErrors.clear('frameworkIds'); setFrameworkIds(ids); }} placeholder="Choose…" error={fieldErrors.errors['frameworkIds']} />
+        <AssessAgainstPicker items={items} selected={itemIds} onChange={(ids) => { fieldErrors.clear('itemIds'); setItemIds(ids); }} loading={loadingItems} error={fieldErrors.errors['itemIds']} />
         <MultiSelectField label="Key questions" options={CQC_DOMAIN_OPTIONS} value={domains} onChange={setDomains} placeholder="All five" hint="Leave empty to cover all five." />
       </section>
       <section className="form-section">
         <h3>Team</h3>
         <div className="form-grid">
-          <SelectField label="Lead" value={form.leadId} onChange={set('leadId')} options={people} placeholder="Choose…" required />
-          {trial ? null : <SelectField label="Reviewer" value={form.reviewerId} onChange={set('reviewerId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" required />}
-          {trial ? null : <SelectField label="Approver" value={form.approverId} onChange={set('approverId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" required />}
+          <SelectField label="Lead" value={form.leadId} onChange={set('leadId')} options={people} placeholder="Choose…" error={fieldErrors.errors['leadId']} required />
+          {trial ? null : <SelectField label="Reviewer" value={form.reviewerId} onChange={set('reviewerId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" error={fieldErrors.errors['reviewerId']} required />}
+          {trial ? null : <SelectField label="Approver" value={form.approverId} onChange={set('approverId')} options={people.filter((person) => person.value !== form.leadId)} placeholder="Choose…" error={fieldErrors.errors['approverId']} required />}
         </div>
         <MultiSelectField label="Members" options={people.filter((person) => person.value !== form.leadId)} value={memberIds} onChange={setMemberIds} placeholder="None" hint="They can answer questions too." />
       </section>

@@ -10,10 +10,11 @@ interface AssessAgainstPickerProps {
   selected: string[];
   onChange: (ids: string[]) => void;
   loading: boolean;
+  error?: string;
 }
 
 /** The items of the chosen frameworks, grouped by framework, each ticked on by default so all or only some can be assessed. */
-export function AssessAgainstPicker({ items, selected, onChange, loading }: AssessAgainstPickerProps) {
+export function AssessAgainstPicker({ items, selected, onChange, loading, error }: AssessAgainstPickerProps) {
   const groups = useMemo(() => {
     const byFramework = new Map<string, { name: string; items: AssessableItem[] }>();
     for (const item of items) {
@@ -52,6 +53,7 @@ export function AssessAgainstPicker({ items, selected, onChange, loading }: Asse
           </details>
         );
       })}
+      {error ? <span className="error" role="alert">{error}</span> : null}
     </div>
   );
 }

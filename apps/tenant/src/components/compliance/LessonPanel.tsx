@@ -5,6 +5,7 @@ import type { LessonLearnedView, LessonShareScope } from '@growthplug-care/share
 import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { LESSON_SCOPE_OPTIONS, LESSON_SOURCE_OPTIONS } from '../../constants/lessons';
 import { services } from '../../lib/api';
+import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 
@@ -30,14 +31,19 @@ export function LessonPanel({ action, lesson, onClose, onSaved }: LessonPanelPro
     shareScope: (lesson?.shareScope ?? 'HOME') as LessonShareScope,
   });
   const [error, setError] = useState('');
+  const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form) => (value: string) => { fieldErrors.clear(key); setForm((current) => ({ ...current, [key]: value })); };
   const fromAction = !!(action ?? lesson?.correctiveActionId);
 
   async function save() {
-    if (form.title.trim().length < 3) return setError('Give the lesson a title.');
-    if (form.whatHappened.trim().length < 3) return setError('Say what happened.');
-    if (form.whatWeLearned.trim().length < 3) return setError('Say what was learned.');
+    const valid = fieldErrors.check({
+      title: form.title.trim().length < 3 && 'Give the lesson a title.',
+      whatHappened: form.whatHappened.trim().length < 3 && 'Say what happened.',
+      whatWeLearned: form.whatWeLearned.trim().length < 3 && 'Say what was learned.',
+    });
+    if (!valid) return setError(FIX_FIELDS_MESSAGE);
+    setError('');
     setBusy(true);
     try {
       const base = { title: form.title, whatHappened: form.whatHappened, whatWeLearned: form.whatWeLearned, whatWeWillChange: form.whatWeWillChange, shareScope: form.shareScope };
@@ -58,9 +64,9 @@ export function LessonPanel({ action, lesson, onClose, onSaved }: LessonPanelPro
     <SideSlider title={lesson ? 'Edit lesson learned' : 'Add a lesson learned'} open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></>}>
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {action ? <p className="muted small-text">From action {action.reference}: {action.title}</p> : null}
-      <TextField label="Title" value={form.title} onChange={set('title')} required />
-      <TextAreaField label="What happened?" value={form.whatHappened} onChange={set('whatHappened')} rows={3} required />
-      <TextAreaField label="What did we learn?" value={form.whatWeLearned} onChange={set('whatWeLearned')} rows={3} required />
+      <TextField label="Title" value={form.title} onChange={set('title')} error={fieldErrors.errors['title']} required />
+      <TextAreaField label="What happened?" value={form.whatHappened} onChange={set('whatHappened')} rows={3} error={fieldErrors.errors['whatHappened']} required />
+      <TextAreaField label="What did we learn?" value={form.whatWeLearned} onChange={set('whatWeLearned')} rows={3} error={fieldErrors.errors['whatWeLearned']} required />
       <TextAreaField label="What will we change?" value={form.whatWeWillChange} onChange={set('whatWeWillChange')} rows={3} />
       <div className="form-grid">
         {fromAction ? null : <SelectField label="Where did it come from?" value={form.sourceGroup} onChange={set('sourceGroup')} options={LESSON_SOURCE_OPTIONS} />}

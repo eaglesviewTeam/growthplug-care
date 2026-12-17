@@ -7,6 +7,7 @@ import { CQC_DOMAIN_LABELS, CQC_RATING_OPTIONS } from '../../constants/cqc';
 import { EMPTY_STAGED_ATTACHMENTS, type StagedAttachments } from '../../interfaces/attachments.interface';
 import { services } from '../../lib/api';
 import { commitStagedAttachments } from '../../lib/staged-attachments';
+import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
@@ -23,12 +24,20 @@ export function RecordOutcomePanel({ outcome, onClose, onSaved }: { outcome?: In
   const [domainRatings, setDomainRatings] = useState<Record<string, string>>({ ...(outcome?.domainRatings ?? {}) });
   const [staged, setStaged] = useState<StagedAttachments>(EMPTY_STAGED_ATTACHMENTS);
   const [error, setError] = useState('');
+  const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form) => (value: string) => { fieldErrors.clear(key); setForm((current) => ({ ...current, [key]: value })); };
 
   async function save() {
-    if (!form.careHomeId || !form.inspectedAt || !form.overallRating) return setError('Give the home, the inspection date and the overall rating.');
-    if (form.reportUrl && !form.reportUrl.startsWith('https://')) return setError('The report link must start with https://');
+    const valid = fieldErrors.check({
+      careHomeId: !form.careHomeId && 'Choose the care home.',
+      inspectorBody: !form.inspectorBody.trim() && 'Say who carried out the inspection.',
+      inspectedAt: !form.inspectedAt && 'Give the inspection date.',
+      overallRating: !form.overallRating && 'Choose the overall rating.',
+      reportUrl: !!form.reportUrl && !form.reportUrl.startsWith('https://') && 'The report link must start with https://',
+    });
+    if (!valid) return setError(FIX_FIELDS_MESSAGE);
+    setError('');
     setBusy(true);
     try {
       const payload: Record<string, unknown> = { ...form, domainRatings };
@@ -50,18 +59,18 @@ export function RecordOutcomePanel({ outcome, onClose, onSaved }: { outcome?: In
     <SideSlider title={outcome ? `Edit ${outcome.reference}` : 'Record an inspection outcome'} open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></>}>
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <div className="form-grid">
-        <SelectField label="Care home" disabled={!!outcome} value={form.careHomeId} onChange={set('careHomeId')} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" required />
-        <TextField label="Inspected by" value={form.inspectorBody} onChange={set('inspectorBody')} required />
-        <TextField label="Inspected on" type="date" value={form.inspectedAt} onChange={set('inspectedAt')} required />
+        <SelectField label="Care home" disabled={!!outcome} value={form.careHomeId} onChange={set('careHomeId')} options={homes.map((home) => ({ value: home.id, label: home.name }))} placeholder="Choose…" error={fieldErrors.errors['careHomeId']} required />
+        <TextField label="Inspected by" value={form.inspectorBody} onChange={set('inspectorBody')} error={fieldErrors.errors['inspectorBody']} required />
+        <TextField label="Inspected on" type="date" value={form.inspectedAt} onChange={set('inspectedAt')} error={fieldErrors.errors['inspectedAt']} required />
         <TextField label="Report published on" type="date" value={form.publishedAt} onChange={set('publishedAt')} />
-        <SelectField label="Overall rating" value={form.overallRating} onChange={set('overallRating')} options={CQC_RATING_OPTIONS} placeholder="Choose…" required />
+        <SelectField label="Overall rating" value={form.overallRating} onChange={set('overallRating')} options={CQC_RATING_OPTIONS} placeholder="Choose…" error={fieldErrors.errors['overallRating']} required />
       </div>
       <h3>Rating for each key question</h3>
       <div className="form-grid">
         {CQC_DOMAINS.map((domain) => <SelectField key={domain} label={CQC_DOMAIN_LABELS[domain]} value={domainRatings[domain] ?? ''} onChange={(value) => setDomainRatings((current) => ({ ...current, [domain]: value }))} options={CQC_RATING_OPTIONS} placeholder="Not given" />)}
       </div>
       <TextAreaField label="Summary" value={form.summary} onChange={set('summary')} rows={3} />
-      <TextField label="Link to the report" value={form.reportUrl} onChange={set('reportUrl')} placeholder="https://" />
+      <TextField label="Link to the report" value={form.reportUrl} onChange={set('reportUrl')} placeholder="https://" error={fieldErrors.errors['reportUrl']} />
       {outcome ? <AttachmentsPanel entityType="InspectionOutcome" entityId={outcome.id} careHomeId={outcome.careHomeId} title="Report and evidence" canEdit /> : <StagedAttachmentsField label="Report and supporting files" value={staged} onChange={setStaged} careHomeId={form.careHomeId || undefined} />}
     </SideSlider>
   );
