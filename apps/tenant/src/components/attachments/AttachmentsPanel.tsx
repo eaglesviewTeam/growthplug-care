@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AttachmentsView } from '@growthplug-care/shared-types';
 import { ConfirmDialog, ModalDialog, TextField, formatDate, formatFileSize, toast } from '@growthplug-care/shared-ui';
@@ -82,10 +83,11 @@ export function AttachmentsPanel({ entityType, entityId, careHomeId, title = 'Ev
           {view.files.map((file) => (
             <li key={file.id}>
               <div className="grow">
-                <strong>{file.title}</strong>
+                <Link href={`/compliance/cqc/evidence/?evidenceId=${file.id}`} title="View in Evidence Management"><strong>{file.title}</strong></Link>
                 <div className="cell-sub">{file.fileName} · {formatFileSize(file.sizeBytes)} · {file.attachedHow === 'LINKED' ? 'connected from Evidence Management' : 'uploaded here'} · {formatDate(file.createdAt)}</div>
               </div>
               <div className="row">
+                <Link href={`/compliance/cqc/evidence/?evidenceId=${file.id}`} className="btn small">View in Evidence Management</Link>
                 <button type="button" className="btn small" onClick={() => downloadEvidence(file.id, file.fileName).catch((error) => toast(messageOf(error), 'error'))}>Download</button>
                 {canEdit ? <button type="button" className="btn small" onClick={() => setRemoving({ kind: 'file', id: file.id, how: file.attachedHow })}>{file.attachedHow === 'LINKED' ? 'Disconnect' : 'Remove'}</button> : null}
               </div>

@@ -208,13 +208,14 @@ export class EvidenceRegisterService {
   private async labelsFor(organisationId: string, links: Array<{ entityType: string; entityId: string }>): Promise<Map<string, string>> {
     const ids = (type: string) => links.filter((link) => link.entityType === type).map((link) => link.entityId);
     const where = (type: string) => scopeToOrganisation(organisationId, { id: { in: ids(type) } });
-    const [requirements, statements, kloes, regulations, audits, actions] = await Promise.all([
+    const [requirements, statements, kloes, regulations, audits, actions, outcomes] = await Promise.all([
       this.prisma.complianceRequirement.findMany({ where: where('ComplianceRequirement'), select: { id: true, reference: true, title: true } }),
       this.prisma.qualityStatement.findMany({ where: where('QualityStatement'), select: { id: true, reference: true, title: true } }),
       this.prisma.kloe.findMany({ where: where('Kloe'), select: { id: true, reference: true, question: true } }),
       this.prisma.regulation.findMany({ where: where('Regulation'), select: { id: true, reference: true, title: true } }),
       this.prisma.audit.findMany({ where: where('Audit'), select: { id: true, reference: true, title: true } }),
       this.prisma.correctiveAction.findMany({ where: where('CorrectiveAction'), select: { id: true, reference: true, title: true } }),
+      this.prisma.inspectionOutcome.findMany({ where: where('InspectionOutcome'), select: { id: true, reference: true, inspectorBody: true } }),
     ]);
     const map = new Map<string, string>();
     for (const entry of requirements) map.set(`ComplianceRequirement:${entry.id}`, `${entry.reference} ${entry.title}`);
@@ -223,6 +224,7 @@ export class EvidenceRegisterService {
     for (const entry of regulations) map.set(`Regulation:${entry.id}`, `${entry.reference} ${entry.title}`);
     for (const entry of audits) map.set(`Audit:${entry.id}`, `${entry.reference} ${entry.title}`);
     for (const entry of actions) map.set(`CorrectiveAction:${entry.id}`, `${entry.reference} ${entry.title}`);
+    for (const entry of outcomes) map.set(`InspectionOutcome:${entry.id}`, `${entry.reference} (${entry.inspectorBody})`);
     return map;
   }
 }
