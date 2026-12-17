@@ -63,7 +63,7 @@ export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: I
       {current.summary ? <><h3>Summary</h3><p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{current.summary}</p></> : null}
       {current.reportUrl ? <p><a href={current.reportUrl} target="_blank" rel="noopener noreferrer" className="btn small">Open the published report</a></p> : null}
       <p className="small-text"><Link href={`/actions/inspection/?sourceId=${current.id}`}>{current.openActionCount} open action{current.openActionCount === 1 ? '' : 's'} raised from this report</Link></p>
-      <AttachmentsPanel entityType="InspectionOutcome" entityId={current.id} careHomeId={current.careHomeId} title="Report and evidence" canEdit={canEdit && !archived} />
+      <AttachmentsPanel entityType="InspectionOutcome" entityId={current.id} careHomeId={current.careHomeId} title="Report and evidence" canEdit={false} key={editing ? 'editing' : 'viewing'} />
       <AuditTrail entityType="InspectionOutcome" entityId={current.id} refreshKey={trailKey} />
       {editing ? <RecordOutcomePanel outcome={current} onClose={() => setEditing(false)} onSaved={refresh} /> : null}
       {raising ? <RaiseActionPanel seed={{ sourceType: 'INSPECTION', sourceId: current.id, careHomeId: current.careHomeId, title: `Put right: ${current.reference} finding`, sourceLabel: `${current.reference} (${current.inspectorBody}, ${formatDate(current.inspectedAt)})` }} onClose={() => setRaising(false)} onRaised={() => refresh(current)} /> : null}
