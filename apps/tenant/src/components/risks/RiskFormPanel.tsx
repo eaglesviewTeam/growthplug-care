@@ -5,14 +5,18 @@ import { useEffect, useState } from 'react';
 import type { RiskCategoryView, RiskDetail, RiskScoringModelView, UserView } from '@growthplug-care/shared-types';
 import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import type { RiskFormState } from '../../interfaces/risk.interface';
+import { EMPTY_STAGED_ATTACHMENTS, type StagedAttachments } from '../../interfaces/attachments.interface';
 import { services } from '../../lib/api';
+import { commitStagedAttachments } from '../../lib/staged-attachments';
 import { usePermission } from '../../lib/usePermission';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
+import { StagedAttachmentsField } from '../attachments/StagedAttachmentsField';
 import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useAuthStore } from '../../store/auth.store';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { RiskCategoriesDialog } from './RiskCategoriesDialog';
+import { RiskRatingMatrix } from './RiskRatingMatrix';
 import { RiskScorePreview } from './RiskScorePreview';
 
 interface RiskFormPanelProps {
@@ -25,7 +29,6 @@ interface RiskFormPanelProps {
   seed?: { careHomeId?: string; title?: string; description?: string };
 }
 
-const levelOptions = (labels: string[]) => labels.map((label, index) => ({ value: String(index + 1), label: `${index + 1} – ${label}` }));
 
 /** Records or edits a risk. The ratings are described in words and the scores update as they are chosen. */
 export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormPanelProps) {
@@ -52,6 +55,7 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
   });
   const [error, setError] = useState('');
   const fieldErrors = useFieldErrors();
+  const [staged, setStaged] = useState<StagedAttachments>(EMPTY_STAGED_ATTACHMENTS);
   const [busy, setBusy] = useState(false);
   const [categories, setCategories] = useState<RiskCategoryView[]>([]);
   const [managingCategories, setManagingCategories] = useState(false);
@@ -94,7 +98,8 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
       if (form.actionOwnerId) payload['actionOwnerId'] = form.actionOwnerId;
       if (form.reviewDate) payload['reviewDate'] = form.reviewDate;
       const saved = risk ? await services.risks.update(risk.id, payload) : await services.risks.create({ ...payload, careHomeId: form.careHomeId });
-      toast(risk ? 'Risk updated.' : 'Risk recorded.');
+      const failed = risk ? 0 : await commitStagedAttachments({ entityType: 'Risk', entityId: saved.id }, saved.careHomeId, staged);
+      toast(failed ? `Risk recorded, but ${failed} attachment${failed === 1 ? '' : 's'} could not be saved. Add them from the risk.` : risk ? 'Risk updated.' : 'Risk recorded.', failed ? 'error' : undefined);
       onSaved(saved);
       onClose();
     } catch (caught) {
@@ -113,15 +118,9 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
       <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} hint={form.careHomeId ? undefined : 'Choose the care home to see any categories added for it.'} error={fieldErrors.errors['category']} required />
       {form.careHomeId ? <p style={{ margin: '-.4rem 0 .6rem' }}><button type="button" className="btn small ghost" onClick={() => setManagingCategories(true)}>Add or remove categories</button></p> : null}
       <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} error={fieldErrors.errors['description']} required />
-      <div className="form-grid">
-        <SelectField label="How likely is it?" value={String(form.likelihood)} onChange={(value) => set('likelihood')(Number(value))} options={levelOptions(model.likelihoodLabels)} />
-        <SelectField label="How bad would it be?" value={String(form.impact)} onChange={(value) => set('impact')(Number(value))} options={levelOptions(model.impactLabels)} />
-      </div>
+      <RiskRatingMatrix label="Before controls: how likely, and how bad?" model={model} likelihood={form.likelihood} impact={form.impact} onChange={(rating) => setForm((current) => ({ ...current, ...rating }))} />
       <TextAreaField label="Controls already in place" value={form.existingControls} onChange={text('existingControls')} rows={2} />
-      <div className="form-grid">
-        <SelectField label="How likely is it after controls?" value={String(form.residualLikelihood)} onChange={(value) => set('residualLikelihood')(Number(value))} options={levelOptions(model.likelihoodLabels)} />
-        <SelectField label="How bad would it be after controls?" value={String(form.residualImpact)} onChange={(value) => set('residualImpact')(Number(value))} options={levelOptions(model.impactLabels)} />
-      </div>
+      <RiskRatingMatrix label="After controls: how likely, and how bad?" model={model} likelihood={form.residualLikelihood} impact={form.residualImpact} onChange={(rating) => setForm((current) => ({ ...current, residualLikelihood: rating.likelihood, residualImpact: rating.impact }))} />
       <RiskScorePreview model={model} likelihood={form.likelihood} impact={form.impact} controlEffectiveness={form.controlEffectiveness} residualLikelihood={form.residualLikelihood} residualImpact={form.residualImpact} />
       <TextAreaField label="Plan to reduce the risk" value={form.mitigationPlan} onChange={text('mitigationPlan')} rows={3} />
       {personOptions.length ? (
@@ -131,7 +130,7 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
         </>
       ) : <p className="muted small-text">You will be the owner of this risk. You need permission to see people before you can pick someone else.</p>}
       <TextField label="Next review" type="date" value={form.reviewDate} onChange={text('reviewDate')} hint="Leave empty and the review date follows from how serious the risk is." />
-      {risk ? <AttachmentsPanel entityType="Risk" entityId={risk.id} careHomeId={risk.careHomeId} canEdit /> : null}
+      {risk ? <AttachmentsPanel entityType="Risk" entityId={risk.id} careHomeId={risk.careHomeId} canEdit /> : <StagedAttachmentsField label="Evidence for this risk assessment" value={staged} onChange={setStaged} careHomeId={form.careHomeId || undefined} />}
       {managingCategories ? <RiskCategoriesDialog careHomeId={form.careHomeId} onClose={() => setManagingCategories(false)} /> : null}
     </SideSlider>
   );
