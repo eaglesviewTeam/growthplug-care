@@ -9,6 +9,7 @@ import { services } from '../../lib/api';
 import { commitStagedAttachments } from '../../lib/staged-attachments';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
+import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { StagedAttachmentsField } from '../attachments/StagedAttachmentsField';
 
 /**
@@ -61,7 +62,7 @@ export function RecordOutcomePanel({ outcome, onClose, onSaved }: { outcome?: In
       </div>
       <TextAreaField label="Summary" value={form.summary} onChange={set('summary')} rows={3} />
       <TextField label="Link to the report" value={form.reportUrl} onChange={set('reportUrl')} placeholder="https://" />
-      {outcome ? <p className="muted small-text">Upload or connect report files from the outcome's page once it is saved.</p> : <StagedAttachmentsField label="Report and supporting files" value={staged} onChange={setStaged} careHomeId={form.careHomeId || undefined} />}
+      {outcome ? <AttachmentsPanel entityType="InspectionOutcome" entityId={outcome.id} careHomeId={outcome.careHomeId} title="Report and evidence" canEdit /> : <StagedAttachmentsField label="Report and supporting files" value={staged} onChange={setStaged} careHomeId={form.careHomeId || undefined} />}
     </SideSlider>
   );
 }
