@@ -167,7 +167,7 @@ function DetailView() {
         </div>
 
         <div className="stack">
-          <AttachmentsPanel entityType="Risk" entityId={id} careHomeId={detail.careHomeId} canEdit={canEdit} />
+          <AttachmentsPanel entityType="Risk" entityId={id} careHomeId={detail.careHomeId} canEdit={false} key={editing ? 'editing' : 'viewing'} />
           <AuditTrail entityType="Risk" entityId={id} refreshKey={trailKey} />
           <div className="card">
             <h3>History and notes</h3>

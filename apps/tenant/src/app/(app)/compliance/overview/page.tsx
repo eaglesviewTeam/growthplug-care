@@ -8,7 +8,7 @@ import { LatestMockRatingCard } from '../../../../components/compliance/LatestMo
 import { GeneralComplianceMetrics } from '../../../../components/compliance/GeneralComplianceMetrics';
 import { OverviewTile } from '../../../../components/compliance/OverviewTile';
 import { CQC_RATING_TONES } from '../../../../constants/cqc';
-import { ATTENTION_LINKS, ATTENTION_SOURCE_LABELS, ATTENTION_STATE_TONES, COMPLIANCE_METRIC_PURPOSE } from '../../../../constants/compliance-metrics';
+import { ATTENTION_LINKS, ATTENTION_SOURCE_LABELS, ATTENTION_STATE_TONES, COMPLIANCE_METRIC_PURPOSE, OVERVIEW_TABS, type OverviewTab } from '../../../../constants/compliance-metrics';
 import { LESSON_STATUS_TONES } from '../../../../constants/lessons';
 import type { ComplianceMetric } from '../../../../interfaces/cqc.interface';
 import { services } from '../../../../lib/api';
@@ -30,6 +30,7 @@ export default function ComplianceOverviewPage() {
   const [cqc, setCqc] = useState<CqcOverview | null>(null);
   const [cqcLoaded, setCqcLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<OverviewTab>('summary');
 
   useEffect(() => {
     setFailed(false);
@@ -83,7 +84,19 @@ export default function ComplianceOverviewPage() {
       </section>
       {failed ? <div className="alert r" role="alert">The compliance position could not be loaded. Try again shortly.</div> : null}
 
-      {summary ? (
+      <div className="seg" role="tablist" aria-label="Overview sections" style={{ marginBottom: '1rem' }}>
+        {OVERVIEW_TABS.map((entry) => <button key={entry.value} type="button" role="tab" aria-selected={tab === entry.value} className={tab === entry.value ? 'on' : ''} onClick={() => setTab(entry.value)}>{entry.label}{entry.value === 'attention' && attentionCount ? ` (${attentionCount})` : ''}</button>)}
+      </div>
+
+      {tab === 'summary' ? <>
+      <h2 className="section-title">General compliance</h2>
+      {score ? <GeneralComplianceMetrics score={score.score} applicable={score.applicable} metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
+      <div className="stack" style={{ marginTop: '1.4rem', marginBottom: '1.4rem' }}>
+        <LatestMockRatingCard approved={cqc?.latestApproved ?? null} loading={!cqcLoaded} showDetailsLink />
+      </div>
+      </> : null}
+
+      {tab === 'summary' && summary ? (
         <div className="overview-tiles">
           {inspections ? <OverviewTile title="Inspections" value={inspections.mockThisQuarter} caption="mock inspections this quarter" href="/compliance/cqc/assessments/" stats={[
             { label: 'Latest CQC rating', value: inspections.latestOfficial ? CQC_RATING_TONES[inspections.latestOfficial.rating].label : 'None recorded' },
@@ -107,9 +120,10 @@ export default function ComplianceOverviewPage() {
         </div>
       ) : null}
 
-      <div className="grid auto" style={{ marginBottom: '1.4rem' }}>
-        <section className="card flush" aria-labelledby="attention-title">
+      {tab === 'attention' ? <div className="grid auto" style={{ marginBottom: '1.4rem' }}>
+        <section className="card flush" aria-labelledby="attention-title" style={{ alignSelf: 'start' }}>
           <div style={{ padding: '1rem 1.1rem 0' }}><h2 id="attention-title" style={{ margin: 0, fontSize: '1.05rem' }}>Needs attention</h2></div>
+          <div style={{ maxHeight: '32rem', overflowY: 'auto' }}>
           <DataTable
             loading={!summary}
             rows={summary?.needsAttention ?? []}
@@ -122,23 +136,18 @@ export default function ComplianceOverviewPage() {
               { key: 'state', header: 'Status', render: (row) => <StatusFrom map={ATTENTION_STATE_TONES} value={row.state} /> },
             ]}
           />
+          </div>
         </section>
         <section className="card" aria-labelledby="lessons-title">
           <div className="row between"><h2 id="lessons-title" style={{ margin: 0, fontSize: '1.05rem' }}>Lessons learned this month</h2><Link href="/compliance/lessons/">View all</Link></div>
           {lessons.length ? (
             <ul className="plain-list" style={{ marginTop: '.7rem' }}>
-              {lessons.map((lesson) => <li key={lesson.id} className="row between" style={{ gap: '.5rem' }}><span>{lesson.title}</span><StatusFrom map={LESSON_STATUS_TONES} value={lesson.status} /></li>)}
+              {lessons.map((lesson) => <li key={lesson.id} className="row between" style={{ gap: '.5rem' }}><Link href={`/compliance/lessons/?lessonId=${lesson.id}`} className="cell-title">{lesson.title}</Link><StatusFrom map={LESSON_STATUS_TONES} value={lesson.status} /></li>)}
             </ul>
           ) : <p className="muted">No lessons written this month yet.</p>}
           <p className="cell-sub" style={{ margin: 0 }}>Any action can become a lesson learned with “+ Lesson learned” in the Action Center.</p>
         </section>
-      </div>
-
-      <h2 className="section-title">General compliance</h2>
-      {score ? <GeneralComplianceMetrics score={score.score} applicable={score.applicable} metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
-      <div className="stack" style={{ marginTop: '1.4rem' }}>
-        <LatestMockRatingCard approved={cqc?.latestApproved ?? null} loading={!cqcLoaded} showDetailsLink />
-      </div>
+      </div> : null}
     </>
   );
 }

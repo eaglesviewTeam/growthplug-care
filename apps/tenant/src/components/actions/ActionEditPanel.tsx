@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import type { ActionPersonView, CorrectiveActionDetail } from '@growthplug-care/shared-types';
+import { usePermission } from '../../lib/usePermission';
+import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { MultiSelectField, SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { RISK_LEVEL_OPTIONS } from '../../constants/list-filters';
 import { services } from '../../lib/api';
@@ -14,6 +16,7 @@ export function ActionEditPanel({ action, onClose, onSaved }: { action: Correcti
   const [managers, setManagers] = useState<ActionPersonView[]>([]);
   const [staff, setStaff] = useState<ActionPersonView[]>([]);
   const [error, setError] = useState('');
+  const canAddEvidence = usePermission('evidence:create', action.careHomeId);
   const [busy, setBusy] = useState(false);
   const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -54,6 +57,7 @@ export function ActionEditPanel({ action, onClose, onSaved }: { action: Correcti
       <TextAreaField label="Action plan" value={form.actionPlan} onChange={set('actionPlan')} rows={3} hint="One step per line. Each line becomes a tick box." />
       <TextAreaField label="How will it be verified?" value={form.verificationRequirements} onChange={set('verificationRequirements')} rows={2} hint="One check per line." />
       <MultiSelectField label="Staff training required" options={staff.map((person) => ({ value: person.id, label: person.displayName }))} value={trainingStaffIds} onChange={setTrainingStaffIds} placeholder="No training needed" />
+      <AttachmentsPanel entityType="CorrectiveAction" entityId={action.id} careHomeId={action.careHomeId} canEdit={canAddEvidence && !['VERIFIED', 'SUBMITTED'].includes(action.status)} />
     </SideSlider>
   );
 }

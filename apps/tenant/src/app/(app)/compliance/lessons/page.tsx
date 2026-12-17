@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import type { LessonLearnedView } from '@growthplug-care/shared-types';
 import { ConfirmDialog, DataTable, ListToolbar, ModalDialog, PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { LessonPanel } from '../../../../components/compliance/LessonPanel';
@@ -12,7 +13,8 @@ import { messageOf } from '../../../../lib/validation';
 import { useAuthStore } from '../../../../store/auth.store';
 import { useCareHomeStore } from '../../../../store/care-home.store';
 
-export default function LessonsLearnedPage() {
+function LessonsLearned() {
+  const lessonId = useSearchParams().get('lessonId');
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const me = useAuthStore((state) => state.profile);
   const canCreate = usePermission('correctiveAction:create');
@@ -23,6 +25,11 @@ export default function LessonsLearnedPage() {
   const [viewing, setViewing] = useState<LessonLearnedView | null>(null);
   const [removing, setRemoving] = useState<LessonLearnedView | null>(null);
   const [busy, setBusy] = useState(false);
+  // A link from elsewhere names one lesson: open it once.
+  useEffect(() => {
+    if (!lessonId) return;
+    services.lessons.get(lessonId).then(setViewing).catch((error) => toast(messageOf(error), 'error'));
+  }, [lessonId]);
   const canChange = (lesson: LessonLearnedView) => lesson.ownerId === me?.id || canManage;
 
   async function share(lesson: LessonLearnedView) {
@@ -99,4 +106,8 @@ export default function LessonsLearnedPage() {
       <ConfirmDialog open={!!removing} title="Remove this lesson?" message="It is removed for everyone it was shared with." confirmLabel="Remove" danger busy={busy} onConfirm={remove} onCancel={() => setRemoving(null)} />
     </>
   );
+}
+
+export default function LessonsLearnedPage() {
+  return <Suspense fallback={null}><LessonsLearned /></Suspense>;
 }
