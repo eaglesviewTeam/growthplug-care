@@ -60,7 +60,7 @@ export const EVIDENCE_STATUS_TONES: Record<string, { tone: Tone; label: string }
 };
 
 export const EVIDENCE_SUPPORT_LABELS: Record<string, string> = {
-  ComplianceRequirement: 'Requirement', QualityStatement: 'Quality statement', Kloe: 'KLOE', Regulation: 'Regulation', Audit: 'Audit', CorrectiveAction: 'Improvement action', CqcAssessment: 'Inspection',
+  ComplianceRequirement: 'Requirement', QualityStatement: 'Quality statement', Kloe: 'KLOE', Regulation: 'Regulation', Audit: 'Audit', CorrectiveAction: 'Improvement action', CqcAssessment: 'Inspection', InspectionOutcome: 'Inspection outcome',
 };
 
 export const REGULATORY_POSITION: Record<string, { tone: Tone; label: string }> = {
