@@ -7,6 +7,8 @@ import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growt
 import type { RiskFormState } from '../../interfaces/risk.interface';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
+import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
+import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useAuthStore } from '../../store/auth.store';
 import { useCareHomeStore } from '../../store/care-home.store';
@@ -49,10 +51,11 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
     reviewDate: risk?.reviewDate.slice(0, 10) ?? '',
   });
   const [error, setError] = useState('');
+  const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
   const [categories, setCategories] = useState<RiskCategoryView[]>([]);
   const [managingCategories, setManagingCategories] = useState(false);
-  const set = <K extends keyof RiskFormState>(key: K) => (value: RiskFormState[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const set = <K extends keyof RiskFormState>(key: K) => (value: RiskFormState[K]) => { fieldErrors.clear(key); setForm((current) => ({ ...current, [key]: value })); };
   const text = (key: keyof RiskFormState) => (value: string) => set(key)(value as never);
 
   useEffect(() => {
@@ -65,11 +68,15 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
   }, [form.careHomeId, managingCategories]);
 
   async function save() {
-    if (!risk && !form.careHomeId) return setError('Choose the care home this risk is in.');
-    if (form.title.trim().length < 3) return setError('Give the risk a short title.');
-    if (!form.category) return setError('Choose a category.');
-    if (form.description.trim().length < 3) return setError('Describe the risk.');
-    if (!form.ownerId) return setError('Choose who owns this risk.');
+    const valid = fieldErrors.check({
+      careHomeId: !risk && !form.careHomeId && 'Choose the care home this risk is in.',
+      title: form.title.trim().length < 3 && 'Give the risk a short title.',
+      category: !form.category && 'Choose a category.',
+      description: form.description.trim().length < 3 && 'Describe the risk.',
+      ownerId: !form.ownerId && 'Choose who owns this risk.',
+    });
+    if (!valid) return setError(FIX_FIELDS_MESSAGE);
+    setError('');
     setBusy(true);
     try {
       const payload: Record<string, unknown> = {
@@ -102,11 +109,11 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
   return (
     <SideSlider title={risk ? `Edit ${risk.reference}` : 'Record a risk'} open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></>}>
       {error ? <div className="alert r" role="alert">{error}</div> : null}
-      {!risk ? <SelectField label="Which care home?" value={form.careHomeId} onChange={text('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} required /> : null}
-      <TextField label="Risk title" value={form.title} onChange={text('title')} maxLength={160} required />
-      <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} required />
+      {!risk ? <SelectField label="Which care home?" value={form.careHomeId} onChange={text('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} error={fieldErrors.errors['careHomeId']} required /> : null}
+      <TextField label="Risk title" value={form.title} onChange={text('title')} maxLength={160} error={fieldErrors.errors['title']} required />
+      <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} error={fieldErrors.errors['category']} required />
       {form.careHomeId ? <p style={{ margin: '-.4rem 0 .6rem' }}><button type="button" className="btn small ghost" onClick={() => setManagingCategories(true)}>Add or remove categories</button></p> : null}
-      <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} required />
+      <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} error={fieldErrors.errors['description']} required />
       <div className="form-grid">
         <SelectField label="How likely is it?" value={String(form.likelihood)} onChange={(value) => set('likelihood')(Number(value))} options={levelOptions(model.likelihoodLabels)} />
         <SelectField label="How bad would it be?" value={String(form.impact)} onChange={(value) => set('impact')(Number(value))} options={levelOptions(model.impactLabels)} />
@@ -120,11 +127,12 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
       <TextAreaField label="Plan to reduce the risk" value={form.mitigationPlan} onChange={text('mitigationPlan')} rows={3} />
       {personOptions.length ? (
         <>
-          <SelectField label="Risk owner" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose…" options={personOptions} hint="Must be someone who can manage risks in this home." required />
+          <SelectField label="Risk owner" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose…" options={personOptions} hint="Must be someone who can manage risks in this home." error={fieldErrors.errors['ownerId']} required />
           <SelectField label="Who carries out the plan?" value={form.actionOwnerId} onChange={text('actionOwnerId')} placeholder="Not decided yet" options={personOptions} />
         </>
       ) : <p className="muted small-text">You will be the owner of this risk. You need permission to see people before you can pick someone else.</p>}
       <TextField label="Next review" type="date" value={form.reviewDate} onChange={text('reviewDate')} hint="Leave empty and the review date follows from how serious the risk is." />
+      {risk ? <AttachmentsPanel entityType="Risk" entityId={risk.id} careHomeId={risk.careHomeId} canEdit /> : null}
       {managingCategories ? <RiskCategoriesDialog careHomeId={form.careHomeId} onClose={() => setManagingCategories(false)} /> : null}
     </SideSlider>
   );

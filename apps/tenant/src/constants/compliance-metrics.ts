@@ -25,3 +25,11 @@ export const ATTENTION_LINKS: Record<AttentionSource, (id: string) => string> = 
   AUDIT: (id) => `/audits/detail/?id=${id}`,
   APPROVAL: (id) => `/compliance/cqc/assessments/detail/?id=${id}`,
 };
+
+/** The mini tabs that split the compliance overview into short views. */
+export const OVERVIEW_TABS = [
+  { value: 'summary', label: 'Summary' },
+  { value: 'attention', label: 'Needs attention' },
+] as const;
+
+export type OverviewTab = (typeof OVERVIEW_TABS)[number]['value'];

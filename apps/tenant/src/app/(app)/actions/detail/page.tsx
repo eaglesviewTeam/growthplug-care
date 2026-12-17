@@ -22,7 +22,6 @@ import { AttachmentsPanel } from '../../../../components/attachments/Attachments
 import { AuditTrail } from '../../../../components/attachments/AuditTrail';
 import type { ActionDialogMode } from '../../../../interfaces/action.interface';
 import { services } from '../../../../lib/api';
-import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 
 function DetailView() {
@@ -34,7 +33,6 @@ function DetailView() {
   const [comment, setComment] = useState('');
   const [editing, setEditing] = useState(false);
   const [trailKey, setTrailKey] = useState(0);
-  const canAddEvidence = usePermission('evidence:create', action?.careHomeId);
 
   const load = useCallback(() => {
     if (!id) return;
@@ -60,7 +58,6 @@ function DetailView() {
   if (!action) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 80 }} /><div className="skeleton" style={{ height: 240 }} /></div>;
 
   const { permissions } = action;
-  const settled = ['VERIFIED', 'CLOSED', 'CANCELLED', 'SUBMITTED'].includes(action.status);
   const nextStep =
     action.status === 'OPEN' ? 'This action has no owner yet. Someone who assigns work needs to choose who will do it.'
     : action.status === 'SUBMITTED' ? 'The work is done and waiting for someone other than the owner to check it.'
@@ -133,7 +130,7 @@ function DetailView() {
         </div>
 
         <div className="stack">
-          <AttachmentsPanel entityType="CorrectiveAction" entityId={action.id} careHomeId={action.careHomeId} canEdit={canAddEvidence && !settled} />
+          <AttachmentsPanel entityType="CorrectiveAction" entityId={action.id} careHomeId={action.careHomeId} canEdit={false} key={editing ? 'editing' : 'viewing'} />
           <AuditTrail entityType="CorrectiveAction" entityId={action.id} refreshKey={trailKey} />
           <div className="card">
             <h3>History and notes</h3>

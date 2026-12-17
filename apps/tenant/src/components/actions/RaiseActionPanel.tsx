@@ -7,6 +7,7 @@ import { RAISE_SOURCE_OPTIONS } from '../../constants/cqc-ui';
 import { RISK_LEVEL_OPTIONS } from '../../constants/list-filters';
 import type { ActionSeed } from '../../interfaces/action.interface';
 import { services } from '../../lib/api';
+import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { RiskFormPanel } from '../risks/RiskFormPanel';
@@ -29,8 +30,9 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
   const [addingRisk, setAddingRisk] = useState(false);
   const [form, setForm] = useState({ careHomeId: seed?.careHomeId ?? '', title: seed?.title ?? '', description: '', priority: seed?.priority ?? 'MEDIUM', dueDate: '', ownerId: '', managerId: '', actionPlan: '', rootCause: '', sourceType: seed?.sourceType ?? 'MANUAL', sourceReference: '', verificationRequirements: '' });
   const [error, setError] = useState('');
+  const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof typeof form) => (value: string) => { fieldErrors.clear(key); setForm((current) => ({ ...current, [key]: value })); };
   const fromSource = !!seed?.sourceId;
 
   // Only people who work in the chosen care home can own, manage or be trained for its actions.
@@ -54,8 +56,12 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
   }
 
   async function save() {
-    if (!fromSource && !form.careHomeId) return setError('Choose the care home this is for.');
-    if (form.title.trim().length < 3) return setError('Give the action a short title.');
+    const valid = fieldErrors.check({
+      careHomeId: !fromSource && !form.careHomeId && 'Choose the care home this is for.',
+      title: form.title.trim().length < 3 && 'Give the action a short title.',
+    });
+    if (!valid) return setError(FIX_FIELDS_MESSAGE);
+    setError('');
     setBusy(true);
     try {
       const payload: Record<string, unknown> = { ...form, sourceId: seed?.sourceId, riskId: risk?.id, trainingStaffIds: trainingStaffIds.length ? trainingStaffIds : undefined };
@@ -76,10 +82,10 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
     <SideSlider title="Raise a corrective action" open onClose={onClose} footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Raise action'}</button></>}>
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {seed?.sourceLabel ? <div className="alert b"><span>Raised from <strong>{seed.sourceLabel}</strong>. The care home is taken from it.</span></div> : null}
-      {!fromSource ? <SelectField label="Care home" value={form.careHomeId} onChange={set('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} required /> : null}
+      {!fromSource ? <SelectField label="Care home" value={form.careHomeId} onChange={set('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} error={fieldErrors.errors['careHomeId']} required /> : null}
       {!fromSource ? <SelectField label="Where did this come from?" value={form.sourceType} onChange={set('sourceType')} options={RAISE_SOURCE_OPTIONS} /> : null}
       {!fromSource && ['INSPECTION', 'REGULATORY_BREACH'].includes(form.sourceType) ? <TextField label="Report or notice reference" value={form.sourceReference} onChange={set('sourceReference')} placeholder="e.g. the inspection report reference" /> : null}
-      <TextField label="What needs to be put right?" value={form.title} onChange={set('title')} required />
+      <TextField label="What needs to be put right?" value={form.title} onChange={set('title')} error={fieldErrors.errors['title']} required />
       <TextAreaField label="Details" value={form.description} onChange={set('description')} rows={3} />
       <div className="form-grid">
         <SelectField label="Priority" value={form.priority} onChange={set('priority')} options={RISK_LEVEL_OPTIONS} />

@@ -49,6 +49,14 @@ export class ActionChecklistService {
     if (stale.length) await this.prisma.actionChecklistItem.deleteMany({ where: { id: { in: stale } } });
   }
 
+  /** Actions written before ticking existed have text but no lines yet: build them the first time one is opened. */
+  async ensure(organisationId: string, actionId: string, plan: string | null, verification: string | null): Promise<void> {
+    if (!checklistLabels(plan).length && !checklistLabels(verification).length) return;
+    if (await this.prisma.actionChecklistItem.count({ where: { actionId } })) return;
+    await this.sync(organisationId, actionId, 'PLAN', plan);
+    await this.sync(organisationId, actionId, 'VERIFICATION', verification);
+  }
+
   async tick(user: RequestUser, actionId: string, itemId: string, completed: boolean): Promise<void> {
     const item = await this.prisma.actionChecklistItem.findFirst({ where: { id: itemId, actionId, organisationId: user.organisationId } });
     if (!item) throw new NotFoundException('That step was not found.');
