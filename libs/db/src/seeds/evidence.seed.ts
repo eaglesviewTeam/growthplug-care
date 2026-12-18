@@ -1,8 +1,7 @@
 import { randomUUID } from 'crypto';
-import { mkdir, writeFile } from 'fs/promises';
-import { dirname, join, resolve } from 'path';
 import PDFDocument from 'pdfkit';
 import type { PrismaClient } from '../generated-client';
+import { saveSeedFile } from './seed-storage';
 
 const COMPLIANCE_REVIEW_ENTITY = 'ComplianceReview';
 const DAY = 86_400_000;
@@ -23,13 +22,11 @@ export function buildPdf(title: string, lines: string[]): Promise<Buffer> {
   });
 }
 
-/** Writes a demo PDF to the upload folder the API reads from and returns where it went. */
+/** Saves a demo PDF to the storage the API reads from and returns where it went. */
 export async function storeDemoPdf(organisationId: string, title: string, lines: string[]): Promise<{ key: string; size: number }> {
   const buffer = await buildPdf(title, lines);
   const key = `${organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
-  const target = join(resolve(process.cwd(), process.env['UPLOAD_DIR'] ?? 'uploads'), key);
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, buffer);
+  await saveSeedFile(key, buffer);
   return { key, size: buffer.length };
 }
 
@@ -40,7 +37,6 @@ export const fileSafe = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+
  * evidence counts, lists and downloads all work. Reviews that already have evidence are left alone.
  */
 export async function seedComplianceEvidence(prisma: PrismaClient, organisationId: string, verifierId: string): Promise<number> {
-  const uploadRoot = resolve(process.cwd(), process.env['UPLOAD_DIR'] ?? 'uploads');
   const reviewRows = await prisma.complianceReview.findMany({ where: { organisationId, approvalStatus: 'APPROVED' }, orderBy: { createdAt: 'asc' } });
   const requirements = new Map((await prisma.complianceRequirement.findMany({ where: { organisationId }, select: { id: true, title: true, reference: true, evidenceRequired: true } })).map((row) => [row.id, row]));
   const homes = new Map((await prisma.careHome.findMany({ where: { organisationId }, select: { id: true, name: true } })).map((row) => [row.id, row.name]));
@@ -62,9 +58,7 @@ export async function seedComplianceEvidence(prisma: PrismaClient, organisationI
         `Reviewer comments: ${review.comments ?? 'None.'}`,
       ]);
       const key = `${organisationId}/${new Date().getUTCFullYear()}/${randomUUID()}`;
-      const target = join(uploadRoot, key);
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, buffer);
+      await saveSeedFile(key, buffer);
       const verified = index % 5 !== 0;
       await prisma.evidence.create({
         data: {
