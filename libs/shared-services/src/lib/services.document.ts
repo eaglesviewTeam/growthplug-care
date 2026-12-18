@@ -1,5 +1,6 @@
 import type {
   AcknowledgementReport,
+  PolicyQuizReview,
   ActivityView,
   DocumentCategoryView,
   DocumentDetail,
@@ -38,6 +39,7 @@ export function createDocumentServices(api: ApiClient) {
     download: (id: string, versionId: string) => api.download(E.download(id, versionId)),
     downloads: (id: string) => api.get<DocumentDownloadView[]>(E.downloads(id)),
     acknowledgementReport: (id: string) => api.get<AcknowledgementReport>(E.acknowledgementReport(id)),
+    quizReview: (id: string) => api.get<PolicyQuizReview>(E.quizReview(id)),
     activity: (id: string) => api.get<ActivityView[]>(E.activity(id)),
     comment: (id: string, body: string) => api.post<ActivityView[]>(E.activity(id), { body }),
     categories: {

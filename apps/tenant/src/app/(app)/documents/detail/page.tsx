@@ -7,6 +7,8 @@ import type { ActivityView, DocumentDetail } from '@growthplug-care/shared-types
 import { DOCUMENT_CONFIDENTIALITY_LABELS } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, TextAreaField, formatDate, formatDateTime, toast } from '@growthplug-care/shared-ui';
 import { AcknowledgementReportPanel } from '../../../../components/documents/AcknowledgementReportPanel';
+import { usePermission } from '../../../../lib/usePermission';
+import { PolicyQuizReviewPanel } from '../../../../components/documents/PolicyQuizReviewPanel';
 import { DocumentDecisionDialog } from '../../../../components/documents/DocumentDecisionDialog';
 import { DownloadHistoryPanel } from '../../../../components/documents/DownloadHistoryPanel';
 import { NewVersionPanel } from '../../../../components/documents/NewVersionPanel';
@@ -18,6 +20,7 @@ import { messageOf } from '../../../../lib/validation';
 
 function DetailView() {
   const id = useSearchParams().get('id') ?? '';
+  const canReviewQuiz = usePermission('document:approve');
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [problem, setProblem] = useState('');
   const [comments, setComments] = useState<ActivityView[]>([]);
@@ -91,6 +94,7 @@ function DetailView() {
         </div>
         <div className="stack">
           {detail.requiresAcknowledgement ? <AcknowledgementReportPanel documentId={detail.id} refreshKey={refreshKey} /> : null}
+          {detail.requiresAcknowledgement && canReviewQuiz ? <PolicyQuizReviewPanel documentId={detail.id} refreshKey={refreshKey} /> : null}
           {permissions.canSeeDownloads ? <DownloadHistoryPanel documentId={detail.id} /> : null}
           <div className="card">
             <h3>Conversation</h3>

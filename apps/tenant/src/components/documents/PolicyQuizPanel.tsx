@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { PolicyQuizResult, PolicyQuizView } from '@growthplug-care/shared-types';
 import { toast } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
+import { PolicyBadge } from './PolicyBadge';
 import { messageOf } from '../../lib/validation';
 
 interface PolicyQuizPanelProps {
@@ -54,11 +55,12 @@ export function PolicyQuizPanel({ acknowledgementId, onClose, onBadgeEarned }: P
   return (
     <>
       {result ? (
-        <div className={`alert ${result.passed ? 'g' : 'a'}`} role="status">
+        <div className={`alert ${result.passed ? 'g' : 'a'}`} role="status" style={{ display: 'flex', alignItems: 'center', gap: '.8rem' }}>
+          {result.passed ? <PolicyBadge percent={result.percent} size={64} title="Policy understood" /> : null}
           <span>
             <strong>{result.passed ? 'Well done. You passed.' : 'Not quite yet.'}</strong>{' '}
             You got {result.correctCount} of {result.totalQuestions} right ({result.percent}%). You need {result.passPercent}% to pass.
-            {result.badgeEarned ? ' You have earned the “Policy understood” badge.' : ''}
+            {result.badgeEarned ? ' You have earned the “Policy understood” badge.' : result.passed ? ' Your “Policy understood” badge is on your profile.' : ''}
           </span>
         </div>
       ) : <p className="muted">Answer all {quiz.questions.length} questions. You need {quiz.passPercent}% to earn the “Policy understood” badge, and you can try again.</p>}

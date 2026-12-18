@@ -1,14 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import { POLICY_QUIZ_PASS_PERCENT, type PolicyQuizResult, type PolicyQuizView, type RequestUser } from '@growthplug-care/shared-types';
+import { POLICY_QUIZ_MIN_QUESTIONS, POLICY_QUIZ_PASS_PERCENT, policyQuizQuestionCount, type PolicyQuizResult, type PolicyQuizReview, type PolicyQuizView, type RequestUser } from '@growthplug-care/shared-types';
 import { AiCompletionService } from '../ai/ai-completion.service';
 import { AuditService } from '../audit/audit.service';
-import { QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
+import { QUIZ_MAX_OUTPUT_TOKENS, QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_SOURCE_TEXT_LIMIT, QUIZ_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
 import type { SubmitPolicyQuizDto } from './dto/policy-quiz.dto';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import { gradeQuiz, questionViews, quizUserMessage, usableQuestions } from './helpers/policy-quiz.helper';
 import type { StoredQuizQuestion } from './interfaces/policy-quiz.interface';
-import { PolicyQuizSchema } from './schemas/policy-quiz.schema';
+import { DocumentsService } from './documents.service';
+import { policyQuizSchema } from './schemas/policy-quiz.schema';
 
 /**
  * The quiz that follows reading a policy. Gemini writes the questions once for each version of a policy and they are
@@ -20,6 +21,7 @@ export class DocumentQuizService {
     private readonly prisma: PrismaService,
     private readonly ai: AiCompletionService,
     private readonly auditLog: AuditService,
+    private readonly documents: DocumentsService,
   ) {}
 
   /** The person's screen reached the end of the text. The quiz opens only after this. */
@@ -59,6 +61,41 @@ export class DocumentQuizService {
     return { correctCount: grade.correctCount, totalQuestions: grade.totalQuestions, percent: grade.percent, passed: grade.passed, passPercent: POLICY_QUIZ_PASS_PERCENT, feedback: grade.feedback, badgeEarned };
   }
 
+  /** For a manager: every version's quiz with its answers, and each attempt made on it with what the person chose. */
+  async review(user: RequestUser, documentId: string): Promise<PolicyQuizReview> {
+    const document = await this.documents.requireReadable(user, documentId);
+    const versionIds = document.versions.map((version) => version.id);
+    const quizzes = await this.prisma.documentQuiz.findMany({
+      where: { organisationId: user.organisationId, versionId: { in: versionIds } },
+      include: { attempts: { orderBy: { createdAt: 'desc' }, take: 500 } },
+    });
+    const people = await this.prisma.user.findMany({ where: { id: { in: [...new Set(quizzes.flatMap((quiz) => quiz.attempts.map((attempt) => attempt.userId)))] } }, select: { id: true, displayName: true } });
+    const names = new Map(people.map((person) => [person.id, person.displayName]));
+    return {
+      versions: document.versions
+        .map((version) => ({ version, quiz: quizzes.find((entry) => entry.versionId === version.id) }))
+        .filter((entry): entry is { version: typeof entry.version; quiz: NonNullable<typeof entry.quiz> } => !!entry.quiz)
+        .map(({ version, quiz }) => ({
+          versionId: version.id,
+          versionLabel: version.versionLabel,
+          isCurrent: version.id === document.currentVersionId,
+          provider: quiz.provider,
+          createdAt: quiz.createdAt.toISOString(),
+          questions: quiz.questions as unknown as StoredQuizQuestion[],
+          attempts: quiz.attempts.map((attempt) => ({
+            id: attempt.id,
+            userName: names.get(attempt.userId) ?? 'Former colleague',
+            takenAt: attempt.createdAt.toISOString(),
+            correctCount: attempt.correctCount,
+            totalQuestions: attempt.totalQuestions,
+            percent: attempt.percent,
+            passed: attempt.passed,
+            answers: attempt.answers as unknown as number[],
+          })),
+        })),
+    };
+  }
+
   private async storedQuiz(versionId: string) {
     const found = await this.prisma.documentQuiz.findUnique({ where: { versionId } });
     return found ? { questions: found.questions as unknown as StoredQuizQuestion[], provider: found.provider } : null;
@@ -68,8 +105,10 @@ export class DocumentQuizService {
   private async writeQuiz(row: { versionId: string; organisationId: string; version: { extractedText: string | null; document: { title: string } } }) {
     const text = row.version.extractedText?.trim() ?? '';
     if (!this.ai.enabled || text.length < QUIZ_MINIMUM_TEXT_LENGTH) return null;
-    const answer = await this.ai.object({ label: 'policy-quiz', schema: PolicyQuizSchema, instructions: QUIZ_SYSTEM_PROMPT, prompt: quizUserMessage(row.version.document.title, text) });
-    const questions = answer ? usableQuestions(answer.value) : null;
+    // The longer the policy, the more questions: at least 20, up to 50.
+    const questionCount = policyQuizQuestionCount(Math.min(text.length, QUIZ_SOURCE_TEXT_LIMIT));
+    const answer = await this.ai.object({ label: 'policy-quiz', schema: policyQuizSchema(questionCount), instructions: QUIZ_SYSTEM_PROMPT, prompt: quizUserMessage(row.version.document.title, text, questionCount), maxOutputTokens: QUIZ_MAX_OUTPUT_TOKENS });
+    const questions = answer ? usableQuestions(answer.value, Math.min(questionCount, POLICY_QUIZ_MIN_QUESTIONS)) : null;
     if (!answer || !questions) return null;
     try {
       await this.prisma.documentQuiz.create({ data: { organisationId: row.organisationId, versionId: row.versionId, questions: questions as never, provider: answer.provider } });
