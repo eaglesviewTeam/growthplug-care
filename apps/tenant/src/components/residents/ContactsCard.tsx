@@ -68,7 +68,7 @@ export function ContactsCard({ resident, onChanged }: { resident: ResidentDetail
   }
 
   return (
-    <div className="card">
+    <div className="card" id="family-and-contacts">
       <div className="row between"><h3 style={{ margin: 0 }}>Family and contacts</h3>{canEdit ? <button type="button" className="btn small" onClick={() => setEditing('new')}>＋ Add a contact</button> : null}</div>
       {!resident.contacts.length ? <p className="muted" style={{ marginBottom: 0 }}>No contacts yet. Add at least a next of kin and someone to call in an emergency.</p> : null}
       <ul className="timeline">

@@ -30,7 +30,10 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 
 function DetailView() {
   const router = useRouter();
-  const id = useSearchParams().get('id') ?? '';
+  const params = useSearchParams();
+  const id = params.get('id') ?? '';
+  // A to-do link says which part of the page to open, such as ?focus=profile.
+  const focus = params.get('focus');
   const [detail, setDetail] = useState<ResidentDetail | null>(null);
   const [problem, setProblem] = useState('');
   const [editing, setEditing] = useState(false);
@@ -47,6 +50,11 @@ function DetailView() {
     services.residents.activity(id).then(setActivity).catch(() => undefined);
   }, [id]);
   useEffect(load, [load]);
+  useEffect(() => {
+    if (!detail || !focus) return;
+    if (focus === 'profile' && detail.permissions.canEdit) setEditing(true);
+    if (focus === 'contacts') document.getElementById('family-and-contacts')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [detail?.id, focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/residents/manage/">Back to residents</Link></p></div>;
   if (!detail) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 80 }} /><div className="skeleton" style={{ height: 240 }} /></div>;
