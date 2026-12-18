@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MyAcknowledgementView, OpenedAcknowledgement } from '@growthplug-care/shared-types';
 import { PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { PolicyBadge } from '../../../../components/documents/PolicyBadge';
 import { PolicyQuizPanel } from '../../../../components/documents/PolicyQuizPanel';
 import { ACKNOWLEDGEMENT_STATUS_OPTIONS, ACKNOWLEDGEMENT_TONES } from '../../../../constants/documents';
 import { services } from '../../../../lib/api';
@@ -87,7 +88,7 @@ export default function MyAcknowledgementsPage() {
                 <div style={{ marginTop: '.5rem' }}>
                   <StatusFrom map={ACKNOWLEDGEMENT_TONES} value={item.status} />
                   {item.status === 'PENDING' ? <span className={`badge ${item.isOverdue ? 'r' : 'n'}`} style={{ marginLeft: '.5rem' }}>{item.isOverdue ? 'Overdue: ' : 'Please finish by '}{formatDate(item.dueDate)}</span> : <span className="muted small-text" style={{ marginLeft: '.5rem' }}>{item.acknowledgedAt ? `Done ${formatDate(item.acknowledgedAt)}` : ''}</span>}
-                  {item.quizPassedAt ? <span className="badge g" style={{ marginLeft: '.5rem' }}>★ Policy understood · {item.quizBestPercent}%</span> : null}
+                  {item.quizPassedAt ? <span className="row" style={{ marginLeft: '.5rem', display: 'inline-flex', gap: '.3rem', alignItems: 'center', verticalAlign: 'middle' }}><PolicyBadge percent={item.quizBestPercent ?? 0} size={28} title={item.title} /><span className="badge g">Policy understood · {item.quizBestPercent}%</span></span> : null}
                 </div>
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
