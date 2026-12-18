@@ -55,6 +55,11 @@
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-gradient); color: white; display: grid; place-items: center; font-weight: 700; border: 0; cursor: pointer; }
 .menu { position: relative; }
 .menu .dropdown { position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 230px; padding: .4rem; z-index: 50; }
+/* On a phone the top bar wraps, so the account button can sit anywhere along it: open the menu against the bar's right edge, inside the screen. */
+@media (max-width: 900px) {
+  .menu.user-menu { position: static; }
+  .menu.user-menu .dropdown { right: .5rem; left: auto; max-width: calc(100vw - 1rem); }
+}
 .menu .dropdown a, .menu .dropdown button { display: block; width: 100%; text-align: left; padding: .65rem .8rem; border-radius: 8px; border: 0; background: none; cursor: pointer; text-decoration: none; color: var(--text); min-height: 44px; }
 .menu .dropdown a:hover, .menu .dropdown button:hover { background: var(--primary-soft); }
 .home-switcher { max-width: 240px; display: inline-flex; align-items: center; gap: .4rem; }
