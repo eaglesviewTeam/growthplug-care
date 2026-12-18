@@ -73,10 +73,6 @@ services:
       - key: GEMINI_API_KEY
         sync: false
 
-      # ── AI assistant (optional). Without a key the assistant answers from rules instead of Claude.
-      - key: ANTHROPIC_API_KEY
-        sync: false
-
       # ── Email (SMTP) ──────────────────────────────────────────────────────
       - key: SMTP_HOST
         sync: false

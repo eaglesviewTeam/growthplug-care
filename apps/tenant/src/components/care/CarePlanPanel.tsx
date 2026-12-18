@@ -6,6 +6,7 @@ import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growt
 import type { CarePlanDetail, CareResidentRef } from '@growthplug-care/shared-types';
 import { CARE_PLAN_DOMAIN_OPTIONS, EMPTY_PLAN_FORM } from '../../constants/care';
 import type { CarePlanForm } from '../../interfaces/care.interface';
+import { AiDraftButton } from '../actions/AiDraftButton';
 import { services } from '../../lib/api';
 import { messageOf, rules, validateFields, type FieldErrors } from '../../lib/validation';
 
@@ -68,9 +69,13 @@ export function CarePlanPanel({ resident, plan, defaultDomain, onClose, onSaved 
       <SelectField label="Area of care" value={form.domain} onChange={set('domain')} options={CARE_PLAN_DOMAIN_OPTIONS} placeholder="Choose one" error={errors['domain']} disabled={!!plan} required />
       <TextField label="Title" value={form.title} onChange={set('title')} error={errors['title']} maxLength={160} required />
       <TextAreaField label="Summary" value={form.summary} onChange={set('summary')} rows={3} hint="What this plan is for, in a couple of sentences." />
+      <AiDraftButton purpose="CARE_PLAN_SUMMARY" title={form.title} existing={form.summary} onDraft={set('summary')} />
       <TextAreaField label="Goals" value={form.goals} onChange={set('goals')} rows={4} hint="What the person and the team want to achieve." />
+      <AiDraftButton purpose="CARE_PLAN_GOALS" title={form.title} existing={form.goals} onDraft={set('goals')} />
       <TextAreaField label="What staff will do" value={form.interventions} onChange={set('interventions')} rows={5} hint="Step by step, including how often." />
+      <AiDraftButton purpose="CARE_PLAN_INTERVENTIONS" title={form.title} existing={form.interventions} onDraft={set('interventions')} />
       <TextAreaField label="Risks to watch for" value={form.risks} onChange={set('risks')} rows={3} />
+      <AiDraftButton purpose="CARE_PLAN_RISKS" title={form.title} existing={form.risks} onDraft={set('risks')} />
       <TextAreaField label="Their preferences" value={form.preferences} onChange={set('preferences')} rows={3} hint="How they like things done." />
     </SideSlider>
   );

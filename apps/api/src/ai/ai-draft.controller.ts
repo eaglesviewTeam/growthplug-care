@@ -9,11 +9,11 @@ import { AiDraftDto } from './dto/ai-draft.dto';
 export class AiDraftController {
   constructor(private readonly drafts: AiDraftService) {}
 
-  /** Wording for the text fields of an action. Nothing is saved: the manager reads it and keeps what they want. */
+  /** Wording for the text fields of actions, care plans, notes, handovers, feedback replies and lessons. Nothing is saved: the manager reads it and keeps what they want. */
   @Post('draft')
   @HttpCode(200)
   @Throttle({ default: { limit: AI_DRAFTS_PER_MINUTE, ttl: 60_000 } })
-  @RequirePermission('correctiveAction', 'create')
+  @RequirePermission('assistant', 'view')
   draft(@Body() dto: AiDraftDto) {
     return this.drafts.draft(dto);
   }

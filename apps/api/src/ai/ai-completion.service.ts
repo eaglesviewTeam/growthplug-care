@@ -1,9 +1,9 @@
-import { generateObject, generateText, type LanguageModel } from 'ai';
+import { generateObject, generateText, jsonSchema, stepCountIs, tool, type LanguageModel } from 'ai';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type * as z from 'zod';
 import { GEMINI_MODELS } from './ai.tokens';
 import { AI_ATTEMPTS, AI_MAX_OUTPUT_TOKENS, AI_MODEL_DEFAULT, AI_MODEL_FAST, AI_TIMEOUT_MS } from './constants/ai.constants';
-import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, GeminiModels } from './interfaces/ai.interfaces';
+import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, AiToolRequest, GeminiModels } from './interfaces/ai.interfaces';
 
 /** One user message: the text, with the files beside it when there are any. */
 function promptOf(request: { prompt: string; files?: AiFileInput[] }) {
@@ -58,6 +58,40 @@ export class AiCompletionService {
         maxRetries: AI_ATTEMPTS - 1,
         abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS * AI_ATTEMPTS),
         ...(jsonOnly ? { providerOptions: { google: { responseMimeType: 'application/json' } } } : {}),
+      });
+      return result.text;
+    });
+  }
+
+  /** Answers a question, letting the model ask for records through the given tools instead of receiving a data dump. */
+  withTools(request: AiToolRequest): Promise<AiResult<string> | null> {
+    return this.run(request, async (model) => {
+      const tools = Object.fromEntries(
+        request.tools.map((definition) => [
+          definition.name,
+          tool({
+            description: definition.description,
+            inputSchema: jsonSchema(definition.inputSchema),
+            execute: async (input: unknown) => {
+              try {
+                return await definition.execute((input ?? {}) as Record<string, unknown>);
+              } catch (error) {
+                this.logger.warn(`Tool ${definition.name} failed: ${error instanceof Error ? error.constructor.name : 'unknown error'}`);
+                return 'That lookup failed. Tell the person you could not retrieve it.';
+              }
+            },
+          }),
+        ]),
+      );
+      const result = await generateText({
+        model,
+        instructions: request.instructions,
+        ...promptOf(request),
+        tools,
+        stopWhen: stepCountIs(request.maximumSteps),
+        maxOutputTokens: request.maxOutputTokens ?? AI_MAX_OUTPUT_TOKENS,
+        maxRetries: AI_ATTEMPTS - 1,
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS * AI_ATTEMPTS * request.maximumSteps),
       });
       return result.text;
     });

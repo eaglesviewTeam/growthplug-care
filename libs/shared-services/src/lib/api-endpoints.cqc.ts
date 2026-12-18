@@ -71,4 +71,5 @@ export const LESSON_ENDPOINTS = {
   list: '/lessons-learned',
   one: (id: string) => `/lessons-learned/${id}`,
   share: (id: string) => `/lessons-learned/${id}/share`,
+  themes: '/lessons-learned/themes',
 };

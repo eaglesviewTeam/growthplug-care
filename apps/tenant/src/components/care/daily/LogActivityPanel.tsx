@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { RadioGroupField, SideSlider, TextAreaField, toast } from '@growthplug-care/shared-ui';
 import { OUTCOME_OPTIONS } from '../../../constants/care-daily';
 import type { LogActivityPanelProps } from '../../../interfaces/care-daily.interface';
+import { AiDraftButton } from '../../actions/AiDraftButton';
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
 import { NoteAssist } from './NoteAssist';
@@ -35,6 +36,7 @@ export function LogActivityPanel({ activity, residentName, residentId, date, onC
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       <RadioGroupField label="What happened?" options={OUTCOME_OPTIONS} value={outcome} onChange={setOutcome} />
       <TextAreaField label={outcome === 'DONE' ? 'Notes (optional)' : 'Why was it not done?'} value={note} onChange={setNote} rows={4} required={outcome !== 'DONE'} />
+      <AiDraftButton purpose="DAILY_NOTE" title={`Note for ${activity.title}`} existing={note} onDraft={setNote} />
       <NoteAssist text={note} residentId={residentId} maximumLength={2000} onAccept={setNote} />
     </SideSlider>
   );

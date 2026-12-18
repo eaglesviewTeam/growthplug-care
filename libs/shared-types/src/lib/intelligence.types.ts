@@ -254,7 +254,7 @@ export interface ManagementReportDraft {
   scopeLabel: string;
   sections: ManagementReportSection[];
   references: ManagementReportReference[];
-  /** `anthropic` when Claude wrote the narrative, `template` when the fixed wording was used. */
+  /** `gemini` when Gemini wrote the narrative, `template` when the fixed wording was used. */
   provider: 'gemini' | 'template';
   draft: true;
   generatedAt: string;

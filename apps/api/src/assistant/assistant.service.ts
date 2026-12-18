@@ -1,15 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@growthplug-care/db';
 import type { AssistantAnswer, AssistantCapabilities, AssistantHistoryItem, AssistantReference, Paginated, RequestUser } from '@growthplug-care/shared-types';
 import { ASSISTANT_CAPABILITY_LIST } from '@growthplug-care/shared-types';
+import { AiCompletionService } from '../ai/ai-completion.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import {
-  ASSISTANT_DEFAULT_MODEL,
-  ASSISTANT_MAX_RETRIES,
-  ASSISTANT_REQUEST_TIMEOUT_MS,
   DAILY_QUESTION_CAP,
   DRAFT_BANNER,
 } from './constants/assistant.constants';
@@ -19,7 +15,7 @@ import { isDraftReportRequest } from './helpers/draft-request.helper';
 import { ASSISTANT_SYSTEM_PROMPT } from './helpers/prompt.helper';
 import { selectCitedReferences } from './helpers/reference.helper';
 import type { AssistantProvider } from './interfaces/assistant.interfaces';
-import { AnthropicAssistantProvider } from './providers/anthropic-assistant.provider';
+import { GeminiAssistantProvider } from './providers/gemini-assistant.provider';
 import { LocalAssistantProvider } from './providers/local-assistant.provider';
 import { AssistantToolsService } from './tools/assistant-tools.service';
 
@@ -28,21 +24,19 @@ import { AssistantToolsService } from './tools/assistant-tools.service';
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
   private readonly local = new LocalAssistantProvider();
-  private readonly anthropic: AssistantProvider | null;
+  private readonly gemini: AssistantProvider | null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly tools: AssistantToolsService,
-    config: ConfigService,
+    ai: AiCompletionService,
   ) {
-    const apiKey = config.get<string>('ANTHROPIC_API_KEY');
-    const model = config.get<string>('ANTHROPIC_MODEL') || ASSISTANT_DEFAULT_MODEL;
-    this.anthropic = apiKey ? new AnthropicAssistantProvider(new Anthropic({ apiKey, timeout: ASSISTANT_REQUEST_TIMEOUT_MS, maxRetries: ASSISTANT_MAX_RETRIES }), model) : null;
+    this.gemini = ai.enabled ? new GeminiAssistantProvider(ai) : null;
   }
 
   async capabilities(user: RequestUser): Promise<AssistantCapabilities> {
     const askedToday = await this.askedToday(user);
-    return { capabilities: ASSISTANT_CAPABILITY_LIST, provider: (this.anthropic ?? this.local).name, dailyLimit: DAILY_QUESTION_CAP, remainingToday: remainingQuestions(askedToday, DAILY_QUESTION_CAP) };
+    return { capabilities: ASSISTANT_CAPABILITY_LIST, provider: (this.gemini ?? this.local).name, dailyLimit: DAILY_QUESTION_CAP, remainingToday: remainingQuestions(askedToday, DAILY_QUESTION_CAP) };
   }
 
   async ask(user: RequestUser, dto: AskAssistantDto): Promise<AssistantAnswer> {
@@ -57,7 +51,7 @@ export class AssistantService {
     const question = dto.question.trim();
     const runner = this.tools.forContext({ user, careHomeId: dto.careHomeId, today: new Date() });
     const input = { question, systemPrompt: ASSISTANT_SYSTEM_PROMPT, tools: runner };
-    let provider: AssistantProvider = this.anthropic ?? this.local;
+    let provider: AssistantProvider = this.gemini ?? this.local;
     let answerText: string;
     try {
       answerText = (await provider.answer(input)).answer;

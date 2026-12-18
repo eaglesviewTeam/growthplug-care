@@ -9,6 +9,7 @@ import type {
   InspectionOutcomeView,
   InspectionReportAnalysis,
   LessonLearnedView,
+  LessonThemesResult,
   CqcAssessmentDetail,
   CqcAssessmentSummary,
   CqcMethodologyView,
@@ -121,6 +122,7 @@ export function createLessonServices(api: ApiClient) {
     create: (data: Payload) => api.post<LessonLearnedView>(L.list, data),
     update: (id: string, data: Payload) => api.patch<LessonLearnedView>(L.one(id), data),
     share: (id: string) => api.post<LessonLearnedView>(L.share(id)),
+    themes: () => api.post<LessonThemesResult>(L.themes),
     remove: (id: string) => api.delete(L.one(id)),
   };
 }
