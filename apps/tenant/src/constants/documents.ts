@@ -55,6 +55,7 @@ export const EMPTY_DOCUMENT_FORM: NewDocumentForm = {
   confidentiality: 'GENERAL',
   reviewFrequencyMonths: '12',
   requiresAcknowledgement: false,
+  mustReadToEnd: false,
   acknowledgementDueDays: '14',
   allStaff: false,
   jobTitles: '',

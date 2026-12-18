@@ -47,6 +47,7 @@ export interface DocumentRow {
   currentVersionId: string | null;
   reviewFrequencyMonths: number | null;
   requiresAcknowledgement: boolean;
+  mustReadToEnd: boolean;
   audience: unknown;
   acknowledgementDueDays: number;
   updatedAt: Date;
@@ -113,6 +114,7 @@ export function toDocumentSummary(row: DocumentRow, today: Date, acknowledgement
     reviewState: live ? dateState(live.reviewDate, today) : 'NONE',
     expiryState: live ? dateState(live.expiryDate, today) : 'NONE',
     requiresAcknowledgement: row.requiresAcknowledgement,
+    mustReadToEnd: row.mustReadToEnd,
     acknowledgementPercent,
     updatedAt: row.updatedAt.toISOString(),
   };

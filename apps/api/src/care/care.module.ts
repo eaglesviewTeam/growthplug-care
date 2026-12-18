@@ -43,12 +43,11 @@ import { CareMedicationSweepService } from './care-medication-sweep.service';
 import { CareMedicationAdministrationController } from './care-medication-administration.controller';
 import { CareService } from './care.service';
 import { CareNotesController } from './care-notes.controller';
-import { CARE_NOTE_PROVIDERS } from './care-notes.providers';
 import { CareNotesService } from './care-notes.service';
 
 @Module({
   controllers: [CareDailyRecordsController, CareMedicationOversightController, CareResidentHealthController, CareAssessmentWordingController, CareMedicationAdministrationController, CareController, CareFormsController, CareFormAssignmentsController, CareReadingCategoriesController, CareStaffFormsController, CareJourneyController, CareDailyController, CareHandoverController, CareApprovalsController, CareNotesController, CareCronController],
-  providers: [...CARE_NOTE_PROVIDERS, CareNotesService, CareScopeService, CareApprovalsService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareFormAssignmentsService, CareStaffFormsService, CareReadingCategoriesService, CareJourneyService, CareMedicalService, CareMedicationRegisterService, CareMedicationSchedulesService, CareMedicationAdministrationService, CareMedicationGpReviewService, CareDailyRecordsService, CareMedicationStockService, CareMedicationErrorsService, CareResidentHealthService, CareMedicationSweepService, CareAssessmentWordingService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
+  providers: [CareNotesService, CareScopeService, CareApprovalsService, CareHandoverService, CareDailyService, CareAssignmentsService, CareFormsService, CareFormAssignmentsService, CareStaffFormsService, CareReadingCategoriesService, CareJourneyService, CareMedicalService, CareMedicationRegisterService, CareMedicationSchedulesService, CareMedicationAdministrationService, CareMedicationGpReviewService, CareDailyRecordsService, CareMedicationStockService, CareMedicationErrorsService, CareResidentHealthService, CareMedicationSweepService, CareAssessmentWordingService, CareService, CareResidentService, CarePlansService, CareAssessmentsService, CareObservationsService, CareOversightService, CareSchedulerService],
   exports: [CareService, CareSchedulerService],
 })
 export class CareModule {}

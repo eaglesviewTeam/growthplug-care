@@ -76,7 +76,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Bell aria-hidden="true" size={20} />
         {unread > 0 ? <span className="notification-badge">{unread > 99 ? '99+' : unread}</span> : null}
       </Link>
-      <div className="menu" ref={userRef}>
+      <div className="menu user-menu" ref={userRef}>
         <button type="button" className="user-button" aria-haspopup="menu" aria-expanded={userOpen} aria-label="Your account" onClick={() => setUserOpen((value) => !value)}>
           <PersonAvatar userId={profile?.id} name={profile?.displayName ?? ''} size={40} />
           <span className="user-name">{profile?.displayName}</span>

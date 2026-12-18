@@ -25,7 +25,7 @@ workflow, which should require a reviewer.
       cannot be read with a different value.
 - [ ] `STORAGE_PROVIDER=gcs` with `GCS_BUCKET` set, and the bucket is private (no public access, no public listing).
 - [ ] `INTERNAL_CRON=false` on Cloud Run, because the scheduled jobs are called over HTTP (section 6).
-- [ ] `ANTHROPIC_API_KEY` is set **only if** the organisation wants the AI assistant to use a language model. Without it the
+- [ ] `GEMINI_API_KEY` is set **only if** the organisation wants the AI assistant to use a language model. Without it the
       assistant answers in its simpler rule-based mode. Record the decision.
 - [ ] `CARE_NOTES_AI_ENABLED` is `false` unless the data protection officer has approved sending care note text to the
       provider (data protection notes).
@@ -152,7 +152,7 @@ a day: reminders are recorded and not repeated.
 - [ ] Resident files (linked to a Resident, Care plan or Assessment) are not visible in the evidence list for someone without
       `resident:view` or `clinical:view` (covered by `14-residents-and-care` in the e2e suite).
 - [ ] The kitchen role (`catering:view` only) sees dietary lists with a first name, initial, room and diet, nothing more.
-- [ ] `ANTHROPIC_API_KEY` is **unset** unless the client has approved sending the fields listed in the data protection notes to
+- [ ] `GEMINI_API_KEY` is **unset** unless the client has approved sending the fields listed in the data protection notes to
       the provider. Without it the assistant, classification, plans and reports use fixed rules and wording.
 - [ ] Infection outbreaks hold counts only. Do not add named residents to outbreak notes, and brief managers accordingly.
 

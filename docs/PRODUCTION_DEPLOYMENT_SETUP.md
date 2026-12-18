@@ -127,7 +127,7 @@ Never change `ENCRYPTION_SECRET` once it is set.
 
 On a first deploy put a placeholder in `API_BASE_URL`; you replace it in step D3.
 
-Optional (care notes AI): `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `CARE_NOTES_AI_ENABLED`. Create them in Secret Manager first, then add the names to `secret_names` in the Terraform. Skip if not using it.
+Optional (care notes AI): `GEMINI_API_KEY`, `GEMINI_MODEL`, `CARE_NOTES_AI_ENABLED`. Create them in Secret Manager first, then add the names to `secret_names` in the Terraform. Skip if not using it.
 
 ### B5a. Email values from Resend
 

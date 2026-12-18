@@ -103,6 +103,10 @@ export class RecordCheckDto {
   @IsString() @IsOptional() @MaxLength(4000) notes?: string;
   @IsString() @IsOptional() @MaxLength(4000) issues?: string;
   @IsInt() @Min(0) @Max(5000) @IsOptional() participants?: number;
+  /** Staff who took part. When given, the head count is worked out from this list. */
+  @IsArray() @ArrayMaxSize(500) @IsUUID('all', { each: true }) @IsOptional() attendedIds?: string[];
+  /** Staff expected who did not take part. */
+  @IsArray() @ArrayMaxSize(500) @IsUUID('all', { each: true }) @IsOptional() absentIds?: string[];
   @IsBoolean() @IsOptional() raiseAction?: boolean;
 }
 

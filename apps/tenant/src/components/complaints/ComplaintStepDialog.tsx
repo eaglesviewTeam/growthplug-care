@@ -6,6 +6,7 @@ import type { ComplaintDetail, UserView } from '@growthplug-care/shared-types';
 import { SelectField, TextAreaField, toast } from '@growthplug-care/shared-ui';
 import { COMMUNICATION_CHANNEL_OPTIONS, COMMUNICATION_DIRECTION_OPTIONS, COMPLAINT_OUTCOME_OPTIONS, EMPTY_STEP_FORM, STEP_COPY } from '../../constants/complaints';
 import type { ComplaintStepForm, ComplaintStepMode } from '../../interfaces/complaint.interface';
+import { AiDraftButton } from '../actions/AiDraftButton';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
 import { messageOf } from '../../lib/validation';
@@ -74,6 +75,7 @@ export function ComplaintStepDialog({ complaint, mode, onClose, onDone }: Compla
         {mode === 'communication' ? <SelectField label="Direction" value={form.direction} onChange={set('direction')} options={COMMUNICATION_DIRECTION_OPTIONS} /> : null}
         {copy.textLabel ? <TextAreaField label={copy.textLabel} value={form.text} onChange={set('text')} required={copy.textRequired} rows={textRows} /> : null}
         {copy.secondLabel ? <TextAreaField label={copy.secondLabel} value={form.secondText} onChange={set('secondText')} required rows={4} /> : null}
+        {mode === 'respond' ? <AiDraftButton purpose="FEEDBACK_RESPONSE" title={`Reply to: ${complaint.description}`.slice(0, 200)} existing={[form.secondText, `What was found out: ${form.text}`].join('\n\n').slice(0, 2000)} onDraft={set('secondText')} /> : null}
         {mode === 'resolve' ? <SelectField label="Outcome" value={form.outcome} onChange={set('outcome')} options={COMPLAINT_OUTCOME_OPTIONS} placeholder="Choose one" required /> : null}
         {showChannel ? <SelectField label="How" value={form.channel} onChange={set('channel')} options={COMMUNICATION_CHANNEL_OPTIONS} /> : null}
         {showWhen ? (

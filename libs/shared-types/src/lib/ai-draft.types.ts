@@ -1,5 +1,10 @@
-/** The pieces of an action that AI can draft a first version of. */
-export const AI_DRAFT_PURPOSES = ['ACTION_DESCRIPTION', 'ROOT_CAUSE', 'ACTION_PLAN', 'VERIFICATION'] as const;
+/** The pieces of writing that AI can draft a first version of. */
+export const AI_DRAFT_PURPOSES = [
+  'ACTION_DESCRIPTION', 'ROOT_CAUSE', 'ACTION_PLAN', 'VERIFICATION',
+  'CARE_PLAN_SUMMARY', 'CARE_PLAN_GOALS', 'CARE_PLAN_INTERVENTIONS', 'CARE_PLAN_RISKS',
+  'FEEDBACK_RESPONSE', 'HANDOVER_NOTE', 'DAILY_NOTE', 'ACTIVITY_SUMMARY',
+  'LESSON_WHAT_HAPPENED', 'LESSON_WHAT_WE_LEARNED', 'LESSON_WHAT_WE_WILL_CHANGE',
+] as const;
 export type AiDraftPurpose = (typeof AI_DRAFT_PURPOSES)[number];
 
 export const AI_DRAFT_PURPOSE_LABELS: Record<AiDraftPurpose, string> = {
@@ -7,11 +12,22 @@ export const AI_DRAFT_PURPOSE_LABELS: Record<AiDraftPurpose, string> = {
   ROOT_CAUSE: 'root cause',
   ACTION_PLAN: 'action plan',
   VERIFICATION: 'how it will be verified',
+  CARE_PLAN_SUMMARY: 'summary',
+  CARE_PLAN_GOALS: 'goals',
+  CARE_PLAN_INTERVENTIONS: 'steps for staff',
+  CARE_PLAN_RISKS: 'risks',
+  FEEDBACK_RESPONSE: 'reply',
+  HANDOVER_NOTE: 'handover note',
+  DAILY_NOTE: 'note',
+  ACTIVITY_SUMMARY: 'summary',
+  LESSON_WHAT_HAPPENED: 'account of what happened',
+  LESSON_WHAT_WE_LEARNED: 'lessons',
+  LESSON_WHAT_WE_WILL_CHANGE: 'changes',
 };
 
 export interface AiDraftInput {
   purpose: AiDraftPurpose;
-  /** What needs to be put right. */
+  /** What the writing is about, in a few words. */
   title: string;
   /** Anything already written about it. Never include the names of residents or staff. */
   details?: string;

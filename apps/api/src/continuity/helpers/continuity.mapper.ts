@@ -1,4 +1,5 @@
 import type {
+  DrillPerson,
   ContinuityContactView,
   ContinuityPlanStatus,
   ContinuityPlanSummary,
@@ -57,7 +58,9 @@ export function toCheckSummary(row: any, assigneeNames: Map<string, string>, las
   };
 }
 
-export function toRecord(row: any, names: Map<string, string>): PreparednessRecordView {
+export function toRecord(row: any, names: Map<string, string>, people: Map<string, DrillPerson> = new Map()): PreparednessRecordView {
+  const attendance: Array<{ userId: string; attended: boolean }> = row.attendance ?? [];
+  const person = (entry: { userId: string }): DrillPerson => people.get(entry.userId) ?? { id: entry.userId, name: 'Former colleague', jobTitle: null };
   return {
     id: row.id,
     performedAt: row.performedAt.toISOString(),
@@ -66,5 +69,7 @@ export function toRecord(row: any, names: Map<string, string>): PreparednessReco
     notes: row.notes,
     issues: row.issues,
     participants: row.participants,
+    attended: attendance.filter((entry) => entry.attended).map(person),
+    absent: attendance.filter((entry) => !entry.attended).map(person),
   };
 }

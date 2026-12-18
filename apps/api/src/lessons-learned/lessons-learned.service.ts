@@ -1,13 +1,18 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, type LessonLearned } from '@growthplug-care/db';
-import { actionSourceGroup, type CorrectiveActionSource, type LessonLearnedView, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { actionSourceGroup, type CorrectiveActionSource, type LessonLearnedView, type LessonThemesResult, type Paginated, type RequestUser } from '@growthplug-care/shared-types';
+import { AiCompletionService } from '../ai/ai-completion.service';
+import { AI_REVIEW_NOTICE } from '../ai/constants/ai.constants';
 import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
 import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { dateRangeFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
+import { wrapUntrusted } from '../assistant/helpers/prompt.helper';
 import { ReferenceService } from '../reference/reference.service';
 import { LESSON_ENTITY, LESSON_REFERENCE_PREFIX } from './constants/lesson-learned.constants';
+import { LESSON_THEMES_EXCERPT_LENGTH, LESSON_THEMES_MAXIMUM_LESSONS, LESSON_THEMES_MINIMUM_LESSONS, LESSON_THEMES_SYSTEM_PROMPT } from './constants/lesson-themes.constants';
+import { LessonThemesSchema } from './schemas/lesson-themes.schema';
 import { CreateLessonDto, ListLessonsDto, UpdateLessonDto } from './dto/lesson-learned.dto';
 
 const text = (value: string | undefined) => (value === undefined ? undefined : value.trim() || null);
@@ -23,6 +28,7 @@ export class LessonsLearnedService {
     private readonly access: AccessService,
     private readonly auditLog: AuditService,
     private readonly references: ReferenceService,
+    private readonly ai: AiCompletionService,
   ) {}
 
   async list(user: RequestUser, query: ListLessonsDto): Promise<Paginated<LessonLearnedView>> {
@@ -42,6 +48,32 @@ export class LessonsLearnedService {
     ]);
     const names = await this.namesFor(rows);
     return Pagination.of(rows.map((row) => this.view(row, names)), total, query) as unknown as Paginated<LessonLearnedView>;
+  }
+
+  /** Reads the newest lessons this person can see and names the themes and trends in them. Nothing is saved. */
+  async themes(user: RequestUser): Promise<LessonThemesResult> {
+    if (!this.ai.enabled) throw new BadRequestException('AI is not switched on. Ask your administrator to add the Gemini key.');
+    const rows = await this.prisma.lessonLearned.findMany({
+      where: { ...scopeToOrganisation(user.organisationId), deletedAt: null, AND: [this.visibleTo(user)] },
+      orderBy: { createdAt: 'desc' },
+      take: LESSON_THEMES_MAXIMUM_LESSONS,
+    });
+    if (rows.length < LESSON_THEMES_MINIMUM_LESSONS) throw new BadRequestException(`Write at least ${LESSON_THEMES_MINIMUM_LESSONS} lessons before looking for themes.`);
+    const homes = (await this.namesFor(rows)).homes;
+    const cut = (value: string | null) => (value ?? '').slice(0, LESSON_THEMES_EXCERPT_LENGTH);
+    const prompt = [
+      'Find the themes and trends in these lessons learned.',
+      ...rows.map((row) => wrapUntrusted(row.reference, `${row.createdAt.toISOString().slice(0, 10)} · ${(row.careHomeId && homes.get(row.careHomeId)) || 'All homes'} · ${row.sourceGroup}\n${row.title}\nHappened: ${cut(row.whatHappened)}\nLearned: ${cut(row.whatWeLearned)}\nChange: ${cut(row.whatWeWillChange)}`)),
+    ].join('\n\n');
+    const result = await this.ai.object({ label: 'lesson-themes', model: 'default', schema: LessonThemesSchema, instructions: LESSON_THEMES_SYSTEM_PROMPT, prompt, maxOutputTokens: 3000 });
+    if (!result) throw new BadRequestException('The themes could not be found just now. Please try again in a few minutes.');
+    // Only references that really belong to the lessons read are kept.
+    const known = new Set(rows.map((row) => row.reference));
+    const themes = result.value.themes
+      .map((theme) => ({ ...theme, lessonReferences: theme.lessonReferences.filter((reference) => known.has(reference)) }))
+      .filter((theme) => theme.lessonReferences.length >= 2);
+    await this.auditLog.record(user, { action: 'lesson.themes.requested', entityType: LESSON_ENTITY, entityId: user.id });
+    return { lessonsRead: rows.length, themes, trends: result.value.trends, provider: result.provider, notice: AI_REVIEW_NOTICE };
   }
 
   async get(user: RequestUser, id: string): Promise<LessonLearnedView> {

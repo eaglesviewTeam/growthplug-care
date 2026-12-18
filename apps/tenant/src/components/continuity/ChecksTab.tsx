@@ -8,6 +8,7 @@ import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { CheckFormPanel } from './CheckFormPanel';
+import { DrillHistoryPanel } from './DrillHistoryPanel';
 import { RecordCheckPanel } from './RecordCheckPanel';
 
 /** The board of recurring drills and tests: what is overdue, what is coming up, and a way to record each result. */
@@ -16,6 +17,7 @@ export function ChecksTab({ reloadKey, onChanged }: { reloadKey: number; onChang
   const canEdit = usePermission('continuity:edit');
   const [filters, setFilters] = useState<Record<string, string>>({ search: '', state: '', checkType: '', mine: '', careHomeId: careHomeContext });
   const [recording, setRecording] = useState<PreparednessCheckSummary | null>(null);
+  const [history, setHistory] = useState<PreparednessCheckSummary | null>(null);
   const [editing, setEditing] = useState<PreparednessCheckSummary | null>(null);
   const list = usePaginatedList<PreparednessCheckSummary>((request) => services.continuity.checks(request), { ...filters, reloadKey: String(reloadKey) });
 
@@ -57,7 +59,8 @@ export function ChecksTab({ reloadKey, onChanged }: { reloadKey: number; onChang
             header: '',
             render: (row) =>
               canEdit ? (
-                <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn small" onClick={() => setHistory(row)} aria-label={`See who took part in ${row.title}`}>Who took part</button>
                   <button type="button" className="btn small primary" onClick={() => setRecording(row)} aria-label={`Record a result for ${row.title}`}>Record result</button>
                   <button type="button" className="btn small" onClick={() => setEditing(row)} aria-label={`Change ${row.title}`}>Change</button>
                 </div>
@@ -67,6 +70,7 @@ export function ChecksTab({ reloadKey, onChanged }: { reloadKey: number; onChang
       />
       <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
       {recording ? <RecordCheckPanel check={recording} onClose={() => setRecording(null)} onRecorded={changed} /> : null}
+      {history ? <DrillHistoryPanel check={history} onClose={() => setHistory(null)} /> : null}
       {editing ? <CheckFormPanel check={editing} onClose={() => setEditing(null)} onSaved={changed} /> : null}
     </div>
   );

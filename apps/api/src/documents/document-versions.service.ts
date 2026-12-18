@@ -61,6 +61,7 @@ export class DocumentVersionsService {
         confidentiality: (dto.confidentiality ?? 'GENERAL') as never,
         reviewFrequencyMonths: dto.reviewFrequencyMonths,
         requiresAcknowledgement: dto.requiresAcknowledgement ?? false,
+        mustReadToEnd: dto.mustReadToEnd ?? false,
         acknowledgementDueDays: dto.acknowledgementDueDays ?? 14,
         audience: (dto.audience ?? {}) as never,
         createdBy: CreatorHelper.resolve(user),

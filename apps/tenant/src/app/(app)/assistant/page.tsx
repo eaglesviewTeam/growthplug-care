@@ -52,7 +52,7 @@ export default function AssistantPage() {
   function showEarlier(item: AssistantHistoryItem) {
     setMessages([
       { id: nextId(), role: 'user', text: item.question },
-      { id: nextId(), role: 'assistant', text: item.answer, references: item.references, provider: item.provider.startsWith('anthropic') ? 'anthropic' : 'local' },
+      { id: nextId(), role: 'assistant', text: item.answer, references: item.references, provider: item.provider.startsWith('gemini') ? 'gemini' : 'local' },
     ]);
     setHistoryOpen(false);
   }

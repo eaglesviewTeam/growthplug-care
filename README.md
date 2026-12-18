@@ -16,7 +16,7 @@ Designed for people aged 30–50 who are not software specialists: plain languag
 | Phase 2.2 – Audits and inspections: template builder (10 answer types, weights, critical questions, evidence rules, pass mark, versioning), scheduling across several homes, recurring audits, conduct with draft saving, automatic scoring, findings, review and approval | **Done** |
 | Phase 3 – Incidents and events (configurable categories, escalation rules, six-step workflow), safeguarding (restricted, access-logged, confidential reporting, separate referral status), risk register (configurable scoring model, heat map, review cycle), complaints (deadlines, communication log, reopening) | **Done** |
 | Phase 4 – Document control (versions, approval, publication, expiry, download history), policy acknowledgement, workforce compliance register (training, qualifications, registration, competency, supervision, appraisal; BudLearn port stubbed) | **Done** |
-| Phase 5 – Home and group dashboards, 12 reports with CSV/Excel/PDF export, notification preferences and configurable escalation, AI compliance assistant (permission-filtered; rule-based fallback without `ANTHROPIC_API_KEY`) | **Done** |
+| Phase 5 – Home and group dashboards, 12 reports with CSV/Excel/PDF export, notification preferences and configurable escalation, AI compliance assistant (permission-filtered; rule-based fallback without `GEMINI_API_KEY`) | **Done** |
 | Phase 6 – Data import tooling (staging, approval, reconciliation, sign-off), end-to-end test suite (`npm run test:e2e`), deployment, UAT, migration and trial documents in `docs/` | **Done** (running migration and production deployment are manual steps) |
 | Phase 7 operational modules, Phase 8 intelligence | Built (see `docs/UAT_PLAN.md`) |
 | Resident care journey – configurable care forms with sub-forms and mandatory fields, pre-admission and admission assessments, individual assessment areas, care plan approval and monthly review | **Done** |
@@ -83,7 +83,7 @@ The demo schedule is dated around the day you seed: Oakfield House has shifts fo
 
 ## AI note wording
 
-Carers can ask for a rough care note or handover to be reworded, and choose whether to use the result. It is off unless `ANTHROPIC_API_KEY` is set **and** `CARE_NOTES_AI_ENABLED=true`. Read `docs/DATA_PROTECTION_NOTES.md` and get approval before turning it on for real residents. It is tested with a stand-in client only, not against the live API.
+Carers can ask for a rough care note or handover to be reworded, and choose whether to use the result. It is off unless `GEMINI_API_KEY` is set **and** `CARE_NOTES_AI_ENABLED=true`. Read `docs/DATA_PROTECTION_NOTES.md` and get approval before turning it on for real residents. It is tested with a stand-in client only, not against the live API.
 
 ## Commands
 

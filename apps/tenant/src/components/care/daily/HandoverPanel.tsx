@@ -4,6 +4,7 @@ import { OPTIONS_QUERY } from '@growthplug-care/shared-services';
 import { useEffect, useState } from 'react';
 import { CheckboxField, SelectField, SideSlider, TextAreaField, toast, type SelectOption } from '@growthplug-care/shared-ui';
 import type { HandoverPanelProps } from '../../../interfaces/rota.interface';
+import { AiDraftButton } from '../../actions/AiDraftButton';
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
 import { useCareHomeStore } from '../../../store/care-home.store';
@@ -54,6 +55,7 @@ export function HandoverPanel({ careHomeId, onClose, onSaved }: HandoverPanelPro
         </fieldset>
       ) : null}
       <TextAreaField label="What does the next shift need to know?" value={note} onChange={setNote} rows={6} required />
+      <AiDraftButton purpose="HANDOVER_NOTE" title={residentId ? `Handover about ${residents.find((entry) => entry.value === residentId)?.label ?? 'a resident'}` : 'Handover for the whole home'} existing={note} onDraft={setNote} />
       <NoteAssist text={note} residentId={residentId || undefined} onAccept={setNote} />
       <CheckboxField label="Mark as important" checked={important} onChange={setImportant} />
     </SideSlider>
