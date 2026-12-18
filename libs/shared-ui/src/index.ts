@@ -15,3 +15,4 @@ export * from './components/DataTable';
 export * from './components/ListControls';
 export * from './components/Toasts';
 export * from './components/PreferenceButtons';
+export * from './components/ProductGuideViewer';

@@ -186,6 +186,13 @@ export class DocumentsController {
     return this.documents.downloads(user, id);
   }
 
+  /** The questions of each version's quiz with their answers, and every attempt made. Managers only, so staff never see the answers. */
+  @Get(':id/quiz')
+  @RequirePermission('document', 'approve')
+  quizReview(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.quizzes.review(user, id);
+  }
+
   @Get(':id/acknowledgements')
   @RequirePermission('document', 'view')
   acknowledgementReport(@CurrentUser() user: RequestUser, @Param('id') id: string) {

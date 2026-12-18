@@ -8,8 +8,8 @@ import { COMPLIANCE_MENU } from './section-menus';
 
 const CARE_PAGE_ICONS: Record<string, NavItem['icon']> = { 'Care overview': HeartPulse, 'My residents': ClipboardCheck, Handover: MessageSquare, Approvals: CheckSquare, 'Care plans': FileText, 'Daily record': ClipboardCheck, Assignments: Users, Forms: FileText };
 
-/** Roadmap item pinned to the bottom of the sidebar; it shows as "Soon" until a help area exists. */
-export const NAV_HELP_ITEM: NavItem = { label: 'Help & Support', icon: LifeBuoy, module: 'home' };
+/** Pinned to the bottom of the sidebar for everyone; the guide itself decides which parts a person sees. */
+export const NAV_HELP_ITEM: NavItem = { label: 'Product Guide', href: '/guides', icon: LifeBuoy, module: 'home' };
 
 /**
  * The product map. The sidebar lists only these sections; each section's items are the tabs across the top

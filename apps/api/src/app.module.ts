@@ -51,6 +51,7 @@ import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrganisationsModule } from './organisations/organisations.module';
 import { PlatformModule } from './platform/platform.module';
+import { ProductGuideModule } from './product-guide/product-guide.module';
 import { ReferenceModule } from './reference/reference.module';
 import { RegionsModule } from './regions/regions.module';
 import { RolesModule } from './roles/roles.module';
@@ -76,6 +77,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     OrganisationsModule,
     PlatformModule,
+    ProductGuideModule,
     RegionsModule,
     CareHomesModule,
     DepartmentsModule,

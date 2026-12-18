@@ -19,9 +19,9 @@ export class AccountScopeGuard implements CanActivate {
     const user: RequestUser | undefined = context.switchToHttp().getRequest().user;
     if (!user) throw new ForbiddenException('Authentication required.');
 
-    const required = this.reflector.getAllAndOverride<'user' | 'admin'>(ACCOUNT_TYPE_KEY, targets) ?? 'user';
-    if (user.accountType !== required) throw new ForbiddenException('This account cannot use this route.');
-    if (required === 'user' && !user.organisationId) {
+    const required = this.reflector.getAllAndOverride<'user' | 'admin' | 'any'>(ACCOUNT_TYPE_KEY, targets) ?? 'user';
+    if (required !== 'any' && user.accountType !== required) throw new ForbiddenException('This account cannot use this route.');
+    if (user.accountType === 'user' && !user.organisationId) {
       throw new ForbiddenException('No organisation context on this request.');
     }
     return true;

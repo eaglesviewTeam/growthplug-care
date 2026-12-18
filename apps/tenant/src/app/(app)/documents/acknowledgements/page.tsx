@@ -8,7 +8,7 @@ import { PolicyBadge } from '../../../../components/documents/PolicyBadge';
 import { PolicyQuizPanel } from '../../../../components/documents/PolicyQuizPanel';
 import { ACKNOWLEDGEMENT_STATUS_OPTIONS, ACKNOWLEDGEMENT_TONES } from '../../../../constants/documents';
 import { services } from '../../../../lib/api';
-import { saveDocumentFile } from '../../../../lib/document-download';
+import { isPdfFile, saveDocumentFile } from '../../../../lib/document-download';
 import { usePermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 
@@ -20,6 +20,7 @@ export default function MyAcknowledgementsPage() {
   const [busy, setBusy] = useState('');
   const [readToEnd, setReadToEnd] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   const textBox = useRef<HTMLDivElement | null>(null);
   const list = usePaginatedList<MyAcknowledgementView>((query) => services.documents.mine.list(query), filters);
 
@@ -27,16 +28,33 @@ export default function MyAcknowledgementsPage() {
     setBusy(item.id);
     try {
       const opened = await services.documents.mine.open(item.id);
-      if (opened.hasFile) saveDocumentFile(await services.documents.mine.file(item.id), opened.fileName ?? `${item.reference}-${item.versionLabel}`);
       setReadToEnd(opened.readToEnd);
       setQuizOpen(false);
+      setFileUrl(null);
       setReading({ item, opened });
+      // A PDF with no text of its own is shown in place, so it is read here and not downloaded behind the person's back.
+      if (opened.hasFile && !opened.text && isPdfFile(opened.fileName)) setFileUrl(URL.createObjectURL(await services.documents.mine.file(item.id)));
       list.reload();
     } catch (error) {
       toast(messageOf(error), 'error');
     } finally {
       setBusy('');
     }
+  }
+
+  function closeReading() {
+    if (fileUrl) URL.revokeObjectURL(fileUrl);
+    setFileUrl(null);
+    setReading(null);
+  }
+
+  async function downloadOriginal(item: MyAcknowledgementView, opened: OpenedAcknowledgement) {
+    try { saveDocumentFile(await services.documents.mine.file(item.id), opened.fileName ?? `${item.reference}-${item.versionLabel}`); } catch (error) { toast(messageOf(error), 'error'); }
+  }
+
+  /** A file with no text on screen cannot be scrolled for the app to see, so the person says when they have finished it. */
+  async function finishedByHand(item: MyAcknowledgementView) {
+    try { await services.documents.mine.finishedReading(item.id); setReadToEnd(true); list.reload(); } catch (error) { toast(messageOf(error), 'error'); }
   }
 
   /** The quiz opens only once the person has scrolled to the end of the policy text. */
@@ -55,7 +73,7 @@ export default function MyAcknowledgementsPage() {
     try {
       await services.documents.mine.acknowledge(item.id);
       toast('Thank you. That is recorded.');
-      setReading(null);
+      closeReading();
       list.reload();
     } catch (error) {
       toast(messageOf(error), 'error');
@@ -93,7 +111,7 @@ export default function MyAcknowledgementsPage() {
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => open(item)}>{busy === item.id ? 'Opening…' : item.status === 'PENDING' ? 'Open and read' : 'Read again'}</button>
-                {item.status === 'PENDING' && item.openedAt ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id || (item.readingRequired && !item.readToEnd)} title={item.readingRequired && !item.readToEnd ? 'Open the policy and read to the end first' : undefined} onClick={() => confirm(item)}>I have read and understood</button> : null}
+                {item.status === 'PENDING' && item.openedAt && (item.readToEnd || (!item.hasReadableText && !item.hasFile)) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => confirm(item)}>I have read and understood</button> : null}
               </div>
             </div>
           </div>
@@ -101,20 +119,32 @@ export default function MyAcknowledgementsPage() {
       </div>
       <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
       {reading ? (
-        <div className="overlay center" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setReading(null)}>
+        <div className="overlay center" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeReading()}>
           <div className="dialog" role="dialog" aria-modal="true" aria-label={reading.item.title} style={{ width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}>
             <h2>{reading.item.title}</h2>
             {quizOpen ? (
               <PolicyQuizPanel acknowledgementId={reading.item.id} onClose={() => setQuizOpen(false)} onBadgeEarned={list.reload} />
             ) : (
               <>
-                {reading.opened.hasFile ? <p className="muted">The file has been downloaded. Read it, then come back and confirm.</p> : null}
-                {reading.opened.text ? <div ref={textBox} onScroll={checkReachedEnd} style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflowY: 'auto' }} tabIndex={0}>{reading.opened.text}</div> : !reading.opened.hasFile ? <p className="muted">There is nothing to display for this version.</p> : null}
-                {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? 'You have reached the end. You can take the quiz now.' : 'Scroll to the end of the policy to unlock the quiz.'}</p> : null}
+                {reading.opened.text ? (
+                  <div ref={textBox} onScroll={checkReachedEnd} style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflowY: 'auto' }} tabIndex={0}>{reading.opened.text}</div>
+                ) : fileUrl ? (
+                  <iframe src={fileUrl} title={reading.item.title} style={{ width: '100%', height: '55vh', border: '1px solid var(--border)', borderRadius: 12 }} />
+                ) : reading.opened.hasFile ? (
+                  <p className="muted">This file cannot be shown here. Download it to read it, then come back.</p>
+                ) : <p className="muted">There is nothing to display for this version.</p>}
+                {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? 'You have reached the end. You can take the quiz and confirm now.' : 'Scroll to the end of the policy to continue. The quiz and the confirmation appear when you do.'}</p> : null}
+                {!reading.opened.text && reading.opened.hasFile && !readToEnd ? (
+                  <p className="row" style={{ marginTop: '.75rem', gap: '.5rem', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn" onClick={() => void finishedByHand(reading.item)}>I have finished reading</button>
+                    <span className="muted small-text">The confirmation appears once you have.</span>
+                  </p>
+                ) : null}
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn" onClick={() => setReading(null)}>Close</button>
-                  {reading.opened.text ? <button type="button" className="btn" style={{ minHeight: 48 }} disabled={!readToEnd} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
-                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id || (reading.opened.readingRequired && !readToEnd)} title={reading.opened.readingRequired && !readToEnd ? 'Scroll to the end of the policy first' : undefined} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
+                  <button type="button" className="btn" onClick={closeReading}>Close</button>
+                  {reading.opened.hasFile ? <button type="button" className="btn" onClick={() => void downloadOriginal(reading.item, reading.opened)}>Download the original</button> : null}
+                  {reading.opened.text && readToEnd ? <button type="button" className="btn" style={{ minHeight: 48 }} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
+                  {reading.item.status === 'PENDING' && (readToEnd || (!reading.opened.text && !reading.opened.hasFile)) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
                 </div>
               </>
             )}

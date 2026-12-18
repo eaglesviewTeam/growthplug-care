@@ -1,9 +1,16 @@
+import type { createGoogleGenerativeAI } from '@ai-sdk/google';
 import type { LanguageModel } from 'ai';
 import type * as z from 'zod';
 
 export type AiModelName = 'default' | 'fast';
 
-/** The models the module offers by name. The fast one falls back to the default one when it fails. */
+/** The Gemini client built from the key. A model is made from it by name each time one is needed. */
+export type GeminiClient = { google: ReturnType<typeof createGoogleGenerativeAI> };
+
+/** The model names in use. The fast one falls back to the default one when it fails. */
+export type GeminiModelNames = Record<AiModelName, string>;
+
+/** The models, by role, made from the names in use. */
 export type GeminiModels = Record<AiModelName, LanguageModel>;
 
 /** A file the model reads itself, such as a PDF report. */
