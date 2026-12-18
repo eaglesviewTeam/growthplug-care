@@ -92,7 +92,7 @@ export default function MyAcknowledgementsPage() {
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => open(item)}>{busy === item.id ? 'Opening…' : item.status === 'PENDING' ? 'Open and read' : 'Read again'}</button>
-                {item.status === 'PENDING' && item.openedAt ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => confirm(item)}>I have read and understood</button> : null}
+                {item.status === 'PENDING' && item.openedAt ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id || (item.readingRequired && !item.readToEnd)} title={item.readingRequired && !item.readToEnd ? 'Open the policy and read to the end first' : undefined} onClick={() => confirm(item)}>I have read and understood</button> : null}
               </div>
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function MyAcknowledgementsPage() {
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn" onClick={() => setReading(null)}>Close</button>
                   {reading.opened.text ? <button type="button" className="btn" style={{ minHeight: 48 }} disabled={!readToEnd} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
-                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
+                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id || (reading.opened.readingRequired && !readToEnd)} title={reading.opened.readingRequired && !readToEnd ? 'Scroll to the end of the policy first' : undefined} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
                 </div>
               </>
             )}

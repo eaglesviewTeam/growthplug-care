@@ -137,6 +137,7 @@ export class DocumentsService {
         confidentiality: dto.confidentiality as never,
         reviewFrequencyMonths: dto.reviewFrequencyMonths,
         requiresAcknowledgement: dto.requiresAcknowledgement,
+        mustReadToEnd: dto.mustReadToEnd,
         acknowledgementDueDays: dto.acknowledgementDueDays,
         audience: dto.audience as never,
         updatedBy: CreatorHelper.resolve(user),

@@ -2036,6 +2036,8 @@ model Document {
   currentVersionId        String?                 @map("current_version_id")
   reviewFrequencyMonths   Int?                    @map("review_frequency_months")
   requiresAcknowledgement Boolean                 @default(false) @map("requires_acknowledgement")
+  /// Staff cannot acknowledge until they have scrolled to the end of the policy text.
+  mustReadToEnd           Boolean                 @default(false) @map("must_read_to_end")
   /// Who must acknowledge: { allStaff?: boolean, jobTitles?: string[], departmentIds?: string[], roleKeys?: string[], careHomeIds?: string[] }
   audience                Json                    @default("{}")
   acknowledgementDueDays  Int                     @default(14) @map("acknowledgement_due_days")

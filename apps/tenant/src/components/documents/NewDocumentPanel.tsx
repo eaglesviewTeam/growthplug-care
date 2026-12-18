@@ -47,6 +47,7 @@ export function NewDocumentPanel({ onClose, onCreated }: NewDocumentPanelProps) 
     body.append('kind', form.kind);
     body.append('confidentiality', form.confidentiality);
     body.append('requiresAcknowledgement', String(form.requiresAcknowledgement));
+    body.append('mustReadToEnd', String(form.requiresAcknowledgement && form.mustReadToEnd));
     if (form.description.trim()) body.append('description', form.description.trim());
     if (form.careHomeId) body.append('careHomeId', form.careHomeId);
     if (form.ownerId) body.append('ownerId', form.ownerId);
@@ -109,6 +110,7 @@ export function NewDocumentPanel({ onClose, onCreated }: NewDocumentPanelProps) 
       <CheckboxField label="Staff must read and acknowledge this" checked={form.requiresAcknowledgement} onChange={set('requiresAcknowledgement')} />
       {form.requiresAcknowledgement ? (
         <>
+          <CheckboxField label="Staff must read to the end before they can acknowledge" checked={form.mustReadToEnd} onChange={set('mustReadToEnd')} />
           <TextField label="Days to acknowledge" type="number" value={form.acknowledgementDueDays} onChange={set('acknowledgementDueDays')} />
           <AudienceFields value={form} onChange={(audience) => setForm((current) => ({ ...current, ...audience }))} forHome={!!form.careHomeId} />
         </>

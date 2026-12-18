@@ -28,6 +28,7 @@ export class CreateDocumentDto {
   @IsIn(confidentialities) @IsOptional() confidentiality?: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(120) @IsOptional() reviewFrequencyMonths?: number;
   @Transform(toBoolean) @IsBoolean() @IsOptional() requiresAcknowledgement?: boolean;
+  @Transform(toBoolean) @IsBoolean() @IsOptional() mustReadToEnd?: boolean;
   @Type(() => Number) @IsInt() @Min(1) @Max(180) @IsOptional() acknowledgementDueDays?: number;
   @Transform(toJson) @IsObject() @IsOptional() audience?: Record<string, unknown>;
   @IsString() @IsOptional() @MaxLength(40) versionLabel?: string;
@@ -46,6 +47,7 @@ export class UpdateDocumentDto {
   @IsIn(confidentialities) @IsOptional() confidentiality?: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(120) @IsOptional() reviewFrequencyMonths?: number;
   @IsBoolean() @IsOptional() requiresAcknowledgement?: boolean;
+  @IsBoolean() @IsOptional() mustReadToEnd?: boolean;
   @Type(() => Number) @IsInt() @Min(1) @Max(180) @IsOptional() acknowledgementDueDays?: number;
   @IsObject() @IsOptional() audience?: Record<string, unknown>;
 }
