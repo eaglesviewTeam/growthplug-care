@@ -10,6 +10,7 @@ export const CQC_ENDPOINTS = {
   kloesReorder: '/compliance/cqc/kloes/reorder',
   outcomes: '/compliance/cqc/outcomes',
   outcome: (id: string) => `/compliance/cqc/outcomes/${id}`,
+  outcomeReadReport: (id: string) => `/compliance/cqc/outcomes/${id}/read-report`,
   outcomeArchive: (id: string) => `/compliance/cqc/outcomes/${id}/archive`,
   outcomeRestore: (id: string) => `/compliance/cqc/outcomes/${id}/restore`,
   assessableItems: '/compliance/cqc/assessments/assessable-items',

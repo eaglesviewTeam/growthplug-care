@@ -28,6 +28,6 @@ export class IntelligenceService {
   }
 
   async capabilities(user: RequestUser): Promise<IntelligenceCapabilities> {
-    return { provider: this.ai.enabled ? 'anthropic' : 'rules', dailyReportLimit: DAILY_REPORT_CAP, remainingReportsToday: await this.reports.remainingToday(user) };
+    return { provider: this.ai.enabled ? 'gemini' : 'rules', dailyReportLimit: DAILY_REPORT_CAP, remainingReportsToday: await this.reports.remainingToday(user) };
   }
 }

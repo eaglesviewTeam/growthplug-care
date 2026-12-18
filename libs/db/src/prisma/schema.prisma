@@ -2090,6 +2090,7 @@ model DocumentVersion {
   document         Document                  @relation(fields: [documentId], references: [id], onDelete: Cascade)
   acknowledgements DocumentAcknowledgement[]
   downloads        DocumentDownload[]
+  quiz             DocumentQuiz?
 
   @@unique([documentId, versionNumber])
   @@index([organisationId, status])
@@ -2098,28 +2099,74 @@ model DocumentVersion {
 }
 
 model DocumentAcknowledgement {
-  id             String                @id @default(uuid())
-  organisationId String                @map("organisation_id")
-  documentId     String                @map("document_id")
-  versionId      String                @map("version_id")
-  userId         String                @map("user_id")
-  careHomeId     String?               @map("care_home_id")
-  status         AcknowledgementStatus @default(PENDING)
-  dueDate        DateTime              @map("due_date")
-  openedAt       DateTime?             @map("opened_at")
-  acknowledgedAt DateTime?             @map("acknowledged_at")
-  lastReminderAt DateTime?             @map("last_reminder_at")
-  escalatedAt    DateTime?             @map("escalated_at")
-  createdAt      DateTime              @default(now()) @map("created_at")
-  updatedAt      DateTime              @updatedAt @map("updated_at")
+  id              String                @id @default(uuid())
+  organisationId  String                @map("organisation_id")
+  documentId      String                @map("document_id")
+  versionId       String                @map("version_id")
+  userId          String                @map("user_id")
+  careHomeId      String?               @map("care_home_id")
+  status          AcknowledgementStatus @default(PENDING)
+  dueDate         DateTime              @map("due_date")
+  openedAt        DateTime?             @map("opened_at")
+  acknowledgedAt  DateTime?             @map("acknowledged_at")
+  lastReminderAt  DateTime?             @map("last_reminder_at")
+  escalatedAt     DateTime?             @map("escalated_at")
+  /// Set when the person's screen reached the end of the policy text: the quiz opens only after this.
+  readToEndAt     DateTime?             @map("read_to_end_at")
+  /// Set the first time the person passes the quiz: this is the "policy understood" badge.
+  quizPassedAt    DateTime?             @map("quiz_passed_at")
+  quizBestPercent Int?                  @map("quiz_best_percent")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
 
-  version DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  user    User            @relation(fields: [userId], references: [id])
+  version      DocumentVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  user         User                  @relation(fields: [userId], references: [id])
+  quizAttempts DocumentQuizAttempt[]
 
   @@unique([versionId, userId])
   @@index([organisationId, status, dueDate])
   @@index([userId, status])
   @@map("document_acknowledgements")
+}
+
+/// The questions for one version of a policy, written once (by AI) and kept so every reader sees the same quiz.
+model DocumentQuiz {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  versionId      String   @unique @map("version_id")
+  /// Array of { question, options, correctIndex, explanation }. Never sent to readers with the answers.
+  questions      Json
+  /// For example "gemini:gemini-2.5-flash".
+  provider       String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  version  DocumentVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  attempts DocumentQuizAttempt[]
+
+  @@map("document_quizzes")
+}
+
+/// One go at a policy quiz. Kept so a manager can see who passed, and how many tries it took.
+model DocumentQuizAttempt {
+  id                String   @id @default(uuid())
+  organisationId    String   @map("organisation_id")
+  quizId            String   @map("quiz_id")
+  acknowledgementId String   @map("acknowledgement_id")
+  userId            String   @map("user_id")
+  correctCount      Int      @map("correct_count")
+  totalQuestions    Int      @map("total_questions")
+  percent           Int
+  passed            Boolean
+  /// The option the person chose for each question, in order.
+  answers           Json
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  quiz            DocumentQuiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  acknowledgement DocumentAcknowledgement @relation(fields: [acknowledgementId], references: [id], onDelete: Cascade)
+
+  @@index([acknowledgementId])
+  @@index([organisationId, userId])
+  @@map("document_quiz_attempts")
 }
 
 model DocumentDownload {

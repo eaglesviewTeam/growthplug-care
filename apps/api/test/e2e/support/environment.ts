@@ -18,3 +18,4 @@ process.env['INTERNAL_CRON'] = 'false';
 process.env['CRON_SECRET'] = 'e2e-cron-secret';
 process.env['SMTP_HOST'] = '';
 process.env['ANTHROPIC_API_KEY'] = '';
+process.env['GEMINI_API_KEY'] = '';

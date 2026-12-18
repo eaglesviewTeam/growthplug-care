@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CQC_DOMAINS, type AttachedEvidence, type CqcAssessmentDetail, type CqcAssessmentItemView } from '@growthplug-care/shared-types';
 import { ModalDialog, PageHeader, StatusFrom, TextAreaField, formatDate, toast } from '@growthplug-care/shared-ui';
-import { EvidencePreviewDialog } from '../../../../../../components/compliance/EvidencePreviewDialog';
 import { InspectionItemCard, type ItemHandlers } from '../../../../../../components/inspections/InspectionItemCard';
 import { InspectionResultCard } from '../../../../../../components/inspections/InspectionResultCard';
 import { InspectionTeamCard } from '../../../../../../components/inspections/InspectionTeamCard';
@@ -29,7 +28,6 @@ function Workspace() {
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [comments, setComments] = useState('');
-  const [preview, setPreview] = useState<AttachedEvidence | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const load = useCallback(() => services.cqc.assessment(id).then(setDetail).catch((error) => setProblem(messageOf(error))), [id]);
@@ -73,7 +71,7 @@ function Workspace() {
     clearOverride: (item) => void itemCall(() => services.cqc.respond(detail.id, item.id, { clearOverride: true })),
     comments: (item, text) => void itemCall(() => services.cqc.respond(detail.id, item.id, { comments: text }), 'Notes saved.'),
     raiseAction: (item, title) => void run(() => services.cqc.raiseItemAction(detail.id, item.id, title.trim() ? { title: title.trim() } : {}), 'Improvement action raised.'),
-    openEvidence: setPreview,
+    openEvidence: (evidence: AttachedEvidence) => router.push(`/compliance/cqc/evidence/detail/?id=${evidence.id}`),
   };
 
   async function duplicate() {
@@ -150,7 +148,6 @@ function Workspace() {
       <ModalDialog open={!!decision} title={decision ? DECISION_COPY[decision].title : ''} onClose={() => !busy && setDecision(null)} footer={<><button type="button" className="btn" onClick={() => setDecision(null)} disabled={busy}>Cancel</button><button type="button" className={'btn ' + (decision === 'return' ? 'danger' : 'primary')} onClick={decide} disabled={busy}>{decision ? DECISION_COPY[decision].button : ''}</button></>}>
         <TextAreaField label={decision === 'return' ? 'What needs to change? *' : result?.requiresManualReview && decision === 'approve' ? 'Your comment *' : 'Comment'} value={comments} onChange={setComments} rows={4} hint={decision === 'approve' && result?.requiresManualReview ? `A closer look is needed: ${result.reviewReasons.join(' ')}` : decision === 'approve' ? 'Items rated Requires improvement or Inadequate get an improvement action automatically.' : undefined} />
       </ModalDialog>
-      <EvidencePreviewDialog evidence={preview} onClose={() => setPreview(null)} />
     </>
   );
 }

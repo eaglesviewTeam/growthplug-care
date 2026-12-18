@@ -78,10 +78,25 @@ export function visibleMenuEntries(section: VisibleNavSection, access: NavAccess
   });
 }
 
-/** True when the open page is the one this menu line points at, or one of its extra paths. */
-export function isMenuEntryOpen(entry: SectionMenuEntry, pathname: string): boolean {
-  if (!entry.href) return false;
+/** How closely the open page matches this menu line: the length of the path it matched, or 0 when it does not match. */
+function menuEntryMatchLength(entry: SectionMenuEntry, pathname: string): number {
+  if (!entry.href) return 0;
   const path = trimmed(pathname);
-  const own = entry.exact ? path === entry.href : path === entry.href || path.startsWith(entry.href + '/');
-  return own || (entry.alsoActiveFor ?? []).some((extra) => path === extra || path.startsWith(extra + '/'));
+  const matches = (candidate: string, exact?: boolean) => path === candidate || (!exact && path.startsWith(candidate + '/'));
+  const candidates = [{ path: entry.href, exact: entry.exact }, ...(entry.alsoActiveFor ?? []).map((extra) => ({ path: extra, exact: false }))];
+  return candidates.reduce((best, candidate) => (matches(candidate.path, candidate.exact) ? Math.max(best, candidate.path.length) : best), 0);
+}
+
+/**
+ * The one line of a menu that is open. Where several lines claim the page, the most specific path wins, so Evidence
+ * management under /compliance/cqc/evidence does not also light up Inspections under /compliance/cqc.
+ */
+export function openMenuEntry<Entry extends SectionMenuEntry>(entries: Entry[], pathname: string): Entry | undefined {
+  let best: Entry | undefined;
+  let bestLength = 0;
+  for (const entry of entries) {
+    const length = menuEntryMatchLength(entry, pathname);
+    if (length > bestLength) { best = entry; bestLength = length; }
+  }
+  return best;
 }

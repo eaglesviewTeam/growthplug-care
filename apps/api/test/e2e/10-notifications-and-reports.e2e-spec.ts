@@ -37,7 +37,7 @@ describe('notifications, escalation, reports and exports', () => {
       expect(list.status).toBe(200);
       const categories = JSON.stringify(list.body);
       expect(categories).toContain('assignments');
-      expect(categories).toContain('safeguarding');
+      expect(categories).toContain('feedback');
     });
 
     it('lets people change their own choices and keeps the locked ones on', async () => {

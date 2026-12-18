@@ -127,7 +127,7 @@ export function ResidentProfilePanel({ resident, onClose, onCreated, onSaved }: 
       firstName: [rules.required('First name')],
       lastName: [rules.required('Last name')],
     });
-    if (form.nhsNumber.trim() && form.nhsNumber.replace(/[\s-]/g, '').length !== 10) found['nhsNumber'] = 'An NHS number has ten digits.';
+    if (form.nhsNumber.trim() && !/^\d{10}$/.test(form.nhsNumber.replace(/[\s-]/g, ''))) found['nhsNumber'] = 'An NHS number is ten digits. You can type spaces or dashes between them.';
     if (form.dolsInPlace && !form.dolsExpiry) found['dolsExpiry'] = 'Enter the date the authorisation ends.';
     if (needsProof && !proof.length && !existingProofId) found['proof'] = 'Add the DNACPR or authorisation document: upload a new one or choose one already on file.';
     setErrors(found);

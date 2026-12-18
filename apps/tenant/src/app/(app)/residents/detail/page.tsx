@@ -123,7 +123,7 @@ function DetailView() {
           {pending ? (
             <div className="card">
               <h3>Before admission</h3>
-              <ReadinessChecklist readiness={detail.readiness} />
+              <ReadinessChecklist readiness={detail.readiness} residentId={detail.id} />
               {!detail.readiness.ready ? <p className="muted small-text" style={{ marginBottom: 0 }}>Add what is missing under “Family and contacts” and in the care records, or a manager can admit with a reason.</p> : null}
             </div>
           ) : null}

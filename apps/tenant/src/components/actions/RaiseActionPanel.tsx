@@ -11,6 +11,7 @@ import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { RiskFormPanel } from '../risks/RiskFormPanel';
+import { AiDraftButton } from './AiDraftButton';
 
 interface RaiseActionPanelProps {
   seed?: ActionSeed;
@@ -87,6 +88,7 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
       {!fromSource && ['INSPECTION', 'REGULATORY_BREACH'].includes(form.sourceType) ? <TextField label="Report or notice reference" value={form.sourceReference} onChange={set('sourceReference')} placeholder="e.g. the inspection report reference" /> : null}
       <TextField label="What needs to be put right?" value={form.title} onChange={set('title')} error={fieldErrors.errors['title']} required />
       <TextAreaField label="Details" value={form.description} onChange={set('description')} rows={3} />
+      <AiDraftButton purpose="ACTION_DESCRIPTION" title={form.title} existing={form.description} onDraft={set('description')} />
       <div className="form-grid">
         <SelectField label="Priority" value={form.priority} onChange={set('priority')} options={RISK_LEVEL_OPTIONS} />
         <TextField label="Due by" type="date" value={form.dueDate} onChange={set('dueDate')} hint="Left empty, the due date follows the priority: critical 3 days, high 14, medium 28, low 3 months (set in Risk scoring settings)." />
@@ -98,8 +100,11 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
         </div>
       ) : null}
       <TextAreaField label="Root cause" value={form.rootCause} onChange={set('rootCause')} rows={2} hint="Why the gap happened, so it is fixed at the source." />
+      <AiDraftButton purpose="ROOT_CAUSE" title={form.title} existing={form.rootCause} onDraft={set('rootCause')} />
       <TextAreaField label="Action plan" value={form.actionPlan} onChange={set('actionPlan')} rows={3} hint="The steps that will put this right." />
+      <AiDraftButton purpose="ACTION_PLAN" title={form.title} existing={form.actionPlan} onDraft={set('actionPlan')} />
       <TextAreaField label="How will it be verified?" value={form.verificationRequirements} onChange={set('verificationRequirements')} rows={2} hint="For example: a photo of the repair and a signed checklist." />
+      <AiDraftButton purpose="VERIFICATION" title={form.title} existing={form.verificationRequirements} onDraft={set('verificationRequirements')} />
       {homeId ? <MultiSelectField label="Staff training required" options={staff.map((person) => ({ value: person.id, label: person.displayName }))} value={trainingStaffIds} onChange={setTrainingStaffIds} placeholder="No training needed" /> : null}
       <p className="muted small-text" style={{ marginTop: '-.4rem' }}>Recorded as evidence for inspectors. It does not stop the action from being closed.</p>
       <div className="row between" style={{ gap: '.6rem', flexWrap: 'wrap' }}>

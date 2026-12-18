@@ -10,6 +10,9 @@ import type {
   MyAcknowledgementView,
   OpenedAcknowledgement,
   Paginated,
+  PolicyQuizResult,
+  PolicyQuizView,
+  SubmitPolicyQuizInput,
 } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { DOCUMENT_ENDPOINTS as E } from './api-endpoints.document';
@@ -48,6 +51,9 @@ export function createDocumentServices(api: ApiClient) {
       open: (id: string) => api.post<OpenedAcknowledgement>(E.openAcknowledgement(id)),
       file: (id: string) => api.download(E.acknowledgementFile(id)),
       acknowledge: (id: string) => api.post<MyAcknowledgementView>(E.acknowledge(id)),
+      finishedReading: (id: string) => api.post<{ readToEnd: boolean }>(E.finishedReading(id)),
+      quiz: (id: string) => api.post<PolicyQuizView>(E.policyQuiz(id)),
+      submitQuiz: (id: string, input: SubmitPolicyQuizInput) => api.post<PolicyQuizResult>(E.policyQuizAnswers(id), input),
     },
   };
 }

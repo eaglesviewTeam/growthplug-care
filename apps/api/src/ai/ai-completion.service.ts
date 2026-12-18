@@ -1,0 +1,81 @@
+import { generateObject, generateText, type LanguageModel } from 'ai';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import type * as z from 'zod';
+import { GEMINI_MODELS } from './ai.tokens';
+import { AI_ATTEMPTS, AI_MAX_OUTPUT_TOKENS, AI_MODEL_DEFAULT, AI_MODEL_FAST, AI_TIMEOUT_MS } from './constants/ai.constants';
+import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, GeminiModels } from './interfaces/ai.interfaces';
+
+/** One user message: the text, with the files beside it when there are any. */
+function promptOf(request: { prompt: string; files?: AiFileInput[] }) {
+  const files = request.files ?? [];
+  const content = files.length
+    ? [{ type: 'text' as const, text: request.prompt }, ...files.map((file) => ({ type: 'file' as const, data: file.data, mediaType: file.mediaType }))]
+    : request.prompt;
+  return { messages: [{ role: 'user' as const, content }] };
+}
+
+/**
+ * Asks Gemini for text or for one typed object. It never throws and never reveals provider detail: with no key, an
+ * error or an answer that does not match the schema it returns null, and callers use their rule-based answer instead.
+ * Each model gets a time limit and a few attempts; the fast model then falls back to the default one.
+ */
+@Injectable()
+export class AiCompletionService {
+  private readonly logger = new Logger(AiCompletionService.name);
+
+  constructor(@Optional() @Inject(GEMINI_MODELS) private readonly models: GeminiModels | null) {}
+
+  get enabled(): boolean {
+    return !!this.models;
+  }
+
+  get label(): string {
+    return this.enabled ? 'gemini' : 'rules';
+  }
+
+  object<Schema extends z.ZodType>(request: AiObjectRequest<Schema>): Promise<AiResult<z.output<Schema>> | null> {
+    return this.run(request, async (model) => {
+      const result = await generateObject({
+        model,
+        schema: request.schema as z.ZodType,
+        instructions: request.instructions,
+        ...promptOf(request),
+        maxOutputTokens: request.maxOutputTokens ?? AI_MAX_OUTPUT_TOKENS,
+        maxRetries: AI_ATTEMPTS - 1,
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS * AI_ATTEMPTS),
+      });
+      return result.object as z.output<Schema>;
+    });
+  }
+
+  text(request: AiTextRequest, jsonOnly = false): Promise<AiResult<string> | null> {
+    return this.run(request, async (model) => {
+      const result = await generateText({
+        model,
+        instructions: request.instructions,
+        ...promptOf(request),
+        maxOutputTokens: request.maxOutputTokens ?? AI_MAX_OUTPUT_TOKENS,
+        maxRetries: AI_ATTEMPTS - 1,
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS * AI_ATTEMPTS),
+        ...(jsonOnly ? { providerOptions: { google: { responseMimeType: 'application/json' } } } : {}),
+      });
+      return result.text;
+    });
+  }
+
+  private async run<Value>(request: { label: string; model?: AiModelName }, call: (model: LanguageModel) => Promise<Value>): Promise<AiResult<Value> | null> {
+    if (!this.models) return null;
+    const first = request.model ?? AI_MODEL_FAST;
+    const order: AiModelName[] = first === AI_MODEL_DEFAULT ? [AI_MODEL_DEFAULT] : [first, AI_MODEL_DEFAULT];
+    for (const name of order) {
+      try {
+        const value = await call(this.models[name]);
+        const modelId = typeof this.models[name] === 'string' ? (this.models[name] as string) : (this.models[name] as { modelId?: string }).modelId ?? name;
+        return { value, provider: `gemini:${modelId}` };
+      } catch (error) {
+        this.logger.warn(`AI request "${request.label}" failed on the ${name} model (${error instanceof Error ? error.constructor.name : 'unknown'}).`);
+      }
+    }
+    return null;
+  }
+}

@@ -6,7 +6,7 @@ const STOP_WORDS = new Set([
 
 /** The words in a question worth searching for. */
 export function extractKeywords(question: string): string[] {
-  const words = question.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) ?? [];
+  const words: string[] = question.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) ?? [];
   return [...new Set(words.filter((word) => word.length > 2 && !STOP_WORDS.has(word)))];
 }
 

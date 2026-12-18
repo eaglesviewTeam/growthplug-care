@@ -32,6 +32,7 @@ import { ContinuityModule } from './continuity/continuity.module';
 import { TransportModule } from './transport/transport.module';
 import { BusinessModule } from './business/business.module';
 import { InsightsModule } from './insights/insights.module';
+import { GeminiAiModule } from './ai/ai.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
 import { AuthModule } from './auth/auth.module';
 import { CareHomesModule } from './care-homes/care-homes.module';
@@ -108,6 +109,7 @@ import { UsersModule } from './users/users.module';
     TransportModule,
     BusinessModule,
     InsightsModule,
+    GeminiAiModule,
     IntelligenceModule,
     DashboardModule,
     CronModule,

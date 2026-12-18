@@ -1,22 +1,8 @@
 import type { ImprovementPlanContent } from '@growthplug-care/shared-types';
 
-/** The one SDK call the AI helper needs, so tests can pass a fake instead of the network. */
-export interface IntelligenceMessagesClient {
-  messages: {
-    create(params: {
-      model: string;
-      max_tokens: number;
-      system: string;
-      messages: Array<{ role: 'user'; content: string }>;
-    }): Promise<{ stop_reason: string | null; content: Array<{ type: string; text?: string }> }>;
-  };
-}
-
-export const INTELLIGENCE_MESSAGES_CLIENT = Symbol('INTELLIGENCE_MESSAGES_CLIENT');
-
 export interface JsonCompletion<T> {
   value: T;
-  /** For example `anthropic:claude-sonnet-5-5`. */
+  /** For example `gemini:gemini-2.5-pro`. */
   label: string;
 }
 
