@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MyAcknowledgementView, OpenedAcknowledgement } from '@growthplug-care/shared-types';
 import { PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { PolicyQuizPanel } from '../../../../components/documents/PolicyQuizPanel';
 import { ACKNOWLEDGEMENT_STATUS_OPTIONS, ACKNOWLEDGEMENT_TONES } from '../../../../constants/documents';
 import { services } from '../../../../lib/api';
 import { saveDocumentFile } from '../../../../lib/document-download';
@@ -16,6 +17,9 @@ export default function MyAcknowledgementsPage() {
   const [filters, setFilters] = useState<Record<string, string>>({ status: 'PENDING' });
   const [reading, setReading] = useState<{ item: MyAcknowledgementView; opened: OpenedAcknowledgement } | null>(null);
   const [busy, setBusy] = useState('');
+  const [readToEnd, setReadToEnd] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const textBox = useRef<HTMLDivElement | null>(null);
   const list = usePaginatedList<MyAcknowledgementView>((query) => services.documents.mine.list(query), filters);
 
   async function open(item: MyAcknowledgementView) {
@@ -23,6 +27,8 @@ export default function MyAcknowledgementsPage() {
     try {
       const opened = await services.documents.mine.open(item.id);
       if (opened.hasFile) saveDocumentFile(await services.documents.mine.file(item.id), opened.fileName ?? `${item.reference}-${item.versionLabel}`);
+      setReadToEnd(opened.readToEnd);
+      setQuizOpen(false);
       setReading({ item, opened });
       list.reload();
     } catch (error) {
@@ -31,6 +37,17 @@ export default function MyAcknowledgementsPage() {
       setBusy('');
     }
   }
+
+  /** The quiz opens only once the person has scrolled to the end of the policy text. */
+  const checkReachedEnd = useCallback(() => {
+    const box = textBox.current;
+    if (!box || readToEnd || !reading) return;
+    if (box.scrollTop + box.clientHeight < box.scrollHeight - 8) return;
+    setReadToEnd(true);
+    services.documents.mine.finishedReading(reading.item.id).catch((error) => { setReadToEnd(false); toast(messageOf(error), 'error'); });
+  }, [readToEnd, reading]);
+  // A short policy fits without scrolling, so reaching the end is immediate.
+  useEffect(() => { checkReachedEnd(); }, [checkReachedEnd, reading?.opened.text]);
 
   async function confirm(item: MyAcknowledgementView) {
     setBusy(item.id);
@@ -70,6 +87,7 @@ export default function MyAcknowledgementsPage() {
                 <div style={{ marginTop: '.5rem' }}>
                   <StatusFrom map={ACKNOWLEDGEMENT_TONES} value={item.status} />
                   {item.status === 'PENDING' ? <span className={`badge ${item.isOverdue ? 'r' : 'n'}`} style={{ marginLeft: '.5rem' }}>{item.isOverdue ? 'Overdue: ' : 'Please finish by '}{formatDate(item.dueDate)}</span> : <span className="muted small-text" style={{ marginLeft: '.5rem' }}>{item.acknowledgedAt ? `Done ${formatDate(item.acknowledgedAt)}` : ''}</span>}
+                  {item.quizPassedAt ? <span className="badge g" style={{ marginLeft: '.5rem' }}>★ Policy understood · {item.quizBestPercent}%</span> : null}
                 </div>
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
@@ -85,12 +103,20 @@ export default function MyAcknowledgementsPage() {
         <div className="overlay center" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setReading(null)}>
           <div className="dialog" role="dialog" aria-modal="true" aria-label={reading.item.title} style={{ width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}>
             <h2>{reading.item.title}</h2>
-            {reading.opened.hasFile ? <p className="muted">The file has been downloaded. Read it, then come back and confirm.</p> : null}
-            {reading.opened.text ? <div style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflowY: 'auto' }} tabIndex={0}>{reading.opened.text}</div> : !reading.opened.hasFile ? <p className="muted">There is nothing to display for this version.</p> : null}
-            <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
-              <button type="button" className="btn" onClick={() => setReading(null)}>Close</button>
-              {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
-            </div>
+            {quizOpen ? (
+              <PolicyQuizPanel acknowledgementId={reading.item.id} onClose={() => setQuizOpen(false)} onBadgeEarned={list.reload} />
+            ) : (
+              <>
+                {reading.opened.hasFile ? <p className="muted">The file has been downloaded. Read it, then come back and confirm.</p> : null}
+                {reading.opened.text ? <div ref={textBox} onScroll={checkReachedEnd} style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflowY: 'auto' }} tabIndex={0}>{reading.opened.text}</div> : !reading.opened.hasFile ? <p className="muted">There is nothing to display for this version.</p> : null}
+                {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? 'You have reached the end. You can take the quiz now.' : 'Scroll to the end of the policy to unlock the quiz.'}</p> : null}
+                <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn" onClick={() => setReading(null)}>Close</button>
+                  {reading.opened.text ? <button type="button" className="btn" style={{ minHeight: 48 }} disabled={!readToEnd} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
+                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : null}

@@ -2,8 +2,8 @@ import { categoryForType, resolveChannels, typesInCategory } from './notificatio
 
 describe('categoryForType', () => {
   it.each([
-    ['safeguarding.raised', 'safeguarding'],
-    ['incident.escalated', 'critical_incidents'],
+    ['safeguarding.raised', 'feedback'],
+    ['incident.escalated', 'feedback'],
     ['action.escalated', 'escalations'],
     ['task.escalated', 'escalations'],
     ['escalation.overdue-action', 'escalations'],
@@ -21,8 +21,10 @@ describe('categoryForType', () => {
     ['risk.review-overdue', 'reminders_and_overdue'],
     ['task.assigned', 'assignments'],
     ['action.raised', 'assignments'],
-    ['incident.reported', 'complaints_and_risks'],
-    ['complaint.received', 'complaints_and_risks'],
+    ['incident.reported', 'feedback'],
+    ['complaint.received', 'feedback'],
+    ['compliment.received', 'feedback'],
+    ['risk.created', 'risks_and_alerts'],
     ['something.unknown', 'system'],
   ])('puts %s in %s', (type, category) => expect(categoryForType(type)).toBe(category));
 });
@@ -42,7 +44,7 @@ describe('resolveChannels', () => {
     expect(resolveChannels('assignments', { inApp: false, email: true })).toEqual({ inApp: false, email: true });
   });
   it('never switches off in-app for a locked category', () => {
-    expect(resolveChannels('safeguarding', { inApp: false, email: false })).toEqual({ inApp: true, email: false });
+    expect(resolveChannels('feedback', { inApp: false, email: false })).toEqual({ inApp: true, email: false });
     expect(resolveChannels('escalations', null)).toEqual({ inApp: true, email: true });
   });
 });

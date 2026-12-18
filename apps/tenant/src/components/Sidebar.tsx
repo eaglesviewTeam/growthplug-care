@@ -6,7 +6,7 @@ import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandLogo } from '@growthplug-care/shared-ui';
 import { NAV_HELP_ITEM } from '../constants/nav';
-import { activeChild, activeTabHref, findActiveSection, isMenuEntryOpen, sectionChildren, visibleMenuEntries, visibleNavSections, type VisibleNavSection } from '../lib/navigation';
+import { activeChild, activeTabHref, findActiveSection, openMenuEntry, sectionChildren, visibleMenuEntries, visibleNavSections, type VisibleNavSection } from '../lib/navigation';
 import { SidebarSectionMenu } from './SidebarSectionMenu';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
@@ -79,7 +79,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
           }
           const expanded = openSections.has(section.title);
           const current = active
-            ? (menuEntries.length ? menuEntries.find((entry) => isMenuEntryOpen(entry, pathname)) : activeChild(children, pathname))
+            ? (menuEntries.length ? openMenuEntry(menuEntries, pathname) : activeChild(children, pathname))
             : undefined;
           return (
             <div className="nav-group" key={section.title}>

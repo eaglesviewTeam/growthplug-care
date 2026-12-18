@@ -1,5 +1,7 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { INTELLIGENCE_MESSAGES_CLIENT, type IntelligenceMessagesClient, type JsonCompletion } from '../interfaces/intelligence.interfaces';
+import { Injectable } from '@nestjs/common';
+import { AiCompletionService } from '../../ai/ai-completion.service';
+import { AI_MODEL_DEFAULT } from '../../ai/constants/ai.constants';
+import type { JsonCompletion } from '../interfaces/intelligence.interfaces';
 import { extractJson } from '../helpers/json-output.helper';
 import { AI_MAX_OUTPUT_TOKENS } from '../constants/intelligence.constants';
 
@@ -12,43 +14,31 @@ export interface JsonRequest<T> {
 }
 
 /**
- * Asks Claude for one JSON object and checks it. It never throws and never reveals provider detail:
- * with no key, a refusal, an error or an answer that fails validation it returns null, and callers
- * use their rule-based answer instead.
+ * Asks Gemini for one JSON object and checks it. It never throws and never reveals provider detail:
+ * with no key, an error or an answer that fails validation it returns null, and callers use their rule-based answer instead.
  */
 @Injectable()
 export class IntelligenceAiService {
-  private readonly logger = new Logger(IntelligenceAiService.name);
-
-  constructor(
-    @Optional() @Inject(INTELLIGENCE_MESSAGES_CLIENT) private readonly client: IntelligenceMessagesClient | null,
-    @Optional() @Inject('INTELLIGENCE_MODEL') private readonly model: string | null,
-  ) {}
+  constructor(private readonly completion: AiCompletionService) {}
 
   get enabled(): boolean {
-    return !!this.client && !!this.model;
+    return this.completion.enabled;
   }
 
   get label(): string {
-    return this.enabled ? `anthropic:${this.model}` : 'rules';
+    return this.completion.label;
   }
 
   async completeJson<T>(request: JsonRequest<T>): Promise<JsonCompletion<T> | null> {
-    if (!this.client || !this.model) return null;
-    try {
-      const response = await this.client.messages.create({
-        model: this.model,
-        max_tokens: request.maxTokens ?? AI_MAX_OUTPUT_TOKENS,
-        system: request.system,
-        messages: [{ role: 'user', content: request.user }],
-      });
-      if (response.stop_reason === 'refusal') return null;
-      const text = response.content.filter((block) => block.type === 'text').map((block) => block.text ?? '').join('\n');
-      const value = request.validate(extractJson(text));
-      return value === null ? null : { value, label: `anthropic:${this.model}` };
-    } catch (error) {
-      this.logger.warn(`AI request failed (${error instanceof Error ? error.constructor.name : 'unknown'}); using the rule-based answer.`);
-      return null;
-    }
+    const answer = await this.completion.text({
+      label: 'intelligence-json',
+      model: AI_MODEL_DEFAULT,
+      instructions: `${request.system}\n\nReply with one JSON object and nothing else.`,
+      prompt: request.user,
+      maxOutputTokens: request.maxTokens ?? AI_MAX_OUTPUT_TOKENS,
+    }, true);
+    if (!answer) return null;
+    const value = request.validate(extractJson(answer.value));
+    return value === null ? null : { value, label: answer.provider };
   }
 }

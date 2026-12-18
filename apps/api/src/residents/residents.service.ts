@@ -35,7 +35,7 @@ import {
   RESIDENT_REFERENCE_PREFIX,
 } from './constants/resident.constants';
 import { CreateResidentDto, ListResidentsDto, UpdateResidentDto } from './dto/resident.dto';
-import { formatNhsNumber, isValidNhsNumber, maskNhsNumber, normaliseNhsNumber } from './helpers/nhs-number.helper';
+import { formatNhsNumber, maskNhsNumber, normaliseNhsNumber } from './helpers/nhs-number.helper';
 import { buildReadiness } from './helpers/resident-readiness.helper';
 import { nextStatuses, transitionPermission } from './helpers/resident-workflow.helper';
 import { SUMMARY_INCLUDE, toSummary } from './helpers/resident.mapper';
@@ -381,7 +381,8 @@ export class ResidentsService {
   private checkedNhsNumber(input: string | undefined): string | null {
     if (!input?.trim()) return null;
     const digits = normaliseNhsNumber(input);
-    if (!digits || !isValidNhsNumber(digits)) throw new BadRequestException('That NHS number is not valid. It has ten digits.');
+    // Any ten digits are accepted: the modulus 11 check turned away real numbers typed with a slip and test numbers.
+    if (!digits) throw new BadRequestException('An NHS number has ten digits.');
     return digits;
   }
 

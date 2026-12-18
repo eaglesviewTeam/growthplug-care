@@ -7,6 +7,8 @@ import {
   RESIDENT_STATUSES,
   RESIDENT_STATUS_LABELS,
   ROOM_TYPES,
+  type AssessmentType,
+  type ReadinessItem,
   type ResidentStatus,
 } from '@growthplug-care/shared-types';
 import type { ContactForm, ResidentProfileForm, RoomForm, TransitionCopyMap, TransitionForm } from '../interfaces/resident.interface';
@@ -111,4 +113,10 @@ export const ROOM_CHANGE_LABELS: Record<string, string> = {
   'room.created': 'Room added',
   'room.updated': 'Room details changed',
   'room.removed': 'Room removed',
+};
+
+/** Admission checks that are an assessment, with the assessment that opens when the person chooses to start it. */
+export const READINESS_ASSESSMENT_LAUNCH: Partial<Record<ReadinessItem['key'], { type: AssessmentType; label: string }>> = {
+  preAdmissionAssessment: { type: 'PRE_ADMISSION', label: 'Start the pre-admission assessment' },
+  mentalCapacity: { type: 'MENTAL_CAPACITY', label: 'Start the mental capacity assessment' },
 };

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Patch, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentOrganisation, CurrentUser } from '../common/decorators/current-user.decorator';
@@ -44,6 +45,8 @@ import {
   UpdateRegulationDto,
 } from './dto/cqc.dto';
 import { InspectionOutcomesService } from './inspection-outcomes.service';
+import { InspectionReportReaderService } from './inspection-report-reader.service';
+import { REPORT_READS_PER_MINUTE } from './constants/inspection-report.constants';
 
 const EVIDENCE_UPLOAD = FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
 
@@ -62,6 +65,7 @@ export class CqcController {
     private readonly methodology: CqcMethodologyService,
     private readonly overviewService: CqcOverviewService,
     private readonly outcomes: InspectionOutcomesService,
+    private readonly reportReader: InspectionReportReaderService,
   ) {}
 
   @Get('performance')
@@ -252,6 +256,15 @@ export class CqcController {
   @RequirePermission('compliance', 'edit')
   editOutcome(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: UpdateInspectionOutcomeDto) {
     return this.outcomes.update(user, id, dto);
+  }
+
+  /** AI reads the attached report and suggests actions. Nothing is saved: the manager chooses which become actions. */
+  @Post('outcomes/:id/read-report')
+  @HttpCode(200)
+  @Throttle({ default: { limit: REPORT_READS_PER_MINUTE, ttl: 60_000 } })
+  @RequirePermission('compliance', 'edit')
+  readReport(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.reportReader.analyse(user, id);
   }
 
   // Outcomes are archived, never deleted: an inspection that happened stays on the record.

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { hasPermission } from '@growthplug-care/shared-types';
 import { usePathname } from 'next/navigation';
-import { activeChild, activeTabHref, findActiveSection, isMenuEntryOpen, sectionChildren, visibleMenuEntries, visibleNavSections } from '../lib/navigation';
+import { activeChild, activeTabHref, findActiveSection, openMenuEntry, sectionChildren, visibleMenuEntries, visibleNavSections } from '../lib/navigation';
 import { useAuthStore } from '../store/auth.store';
 
 /**
@@ -19,12 +19,14 @@ export function SectionTabs() {
   if (!section) return null;
 
   if (section.menu) {
-    const openLine = visibleMenuEntries(section, profile.access).find((entry) => entry.children && isMenuEntryOpen(entry, pathname));
+    const openLine = openMenuEntry(visibleMenuEntries(section, profile.access), pathname);
     if (!openLine?.children) return null;
+    const visibleTabs = openLine.children.filter((tab) => !tab.anyOf || tab.anyOf.some((key) => hasPermission(profile.access, key)));
+    const openTab = openMenuEntry(visibleTabs, pathname);
     return (
       <nav className="section-tabs" aria-label={openLine.label + ' pages'}>
-        {openLine.children.filter((tab) => !tab.anyOf || tab.anyOf.some((key) => hasPermission(profile.access, key))).map((tab) => {
-          const open = isMenuEntryOpen(tab, pathname);
+        {visibleTabs.map((tab) => {
+          const open = tab === openTab;
           return tab.href ? (
             <Link key={tab.label} href={tab.href + '/'} className={open ? 'on' : undefined} aria-current={open ? 'page' : undefined}>{tab.label}</Link>
           ) : (

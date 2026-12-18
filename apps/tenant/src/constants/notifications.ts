@@ -29,12 +29,12 @@ export const NOTIFICATION_MAIN_TABS: Array<{ value: NotificationCategory | ''; l
   { value: '', label: 'Everything' },
   { value: 'decisions_and_rejections', label: 'Decisions and approvals' },
   { value: 'reminders_and_overdue', label: 'Reminders' },
-  { value: 'critical_incidents', label: 'Incidents' },
+  { value: 'feedback', label: 'Feedback' },
   { value: 'policies', label: 'Policies' },
 ];
 
 export const NOTIFICATION_MORE_FILTERS = NOTIFICATION_CATEGORIES
-  .filter((value) => !['assignments', 'approval_requests', 'decisions_and_rejections', 'reminders_and_overdue', 'critical_incidents', 'policies'].includes(value))
+  .filter((value) => !['assignments', 'approval_requests', 'decisions_and_rejections', 'reminders_and_overdue', 'feedback', 'policies'].includes(value))
   .map((value) => ({ value, label: NOTIFICATION_CATEGORY_INFO[value].label }));
 
 export const NOTIFICATION_COUNT_FILTERS: Array<NotificationCategory | ''> = ['', ...NOTIFICATION_CATEGORIES];

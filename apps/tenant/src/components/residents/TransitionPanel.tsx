@@ -78,7 +78,7 @@ export function TransitionPanel({ resident, target, onClose, onDone }: Transitio
       {isAdmit ? (
         <>
           <h4>Before admission</h4>
-          <ReadinessChecklist readiness={resident.readiness} />
+          <ReadinessChecklist readiness={resident.readiness} residentId={resident.id} />
           {blocked ? <div className="alert a" role="status" style={{ marginTop: '1rem' }}>Every check must be done before someone can be admitted.</div> : null}
         </>
       ) : null}
