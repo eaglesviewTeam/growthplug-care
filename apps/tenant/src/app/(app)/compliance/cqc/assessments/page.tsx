@@ -38,7 +38,7 @@ function InspectionsList() {
         <button type="button" className={segment === 'EXTERNAL' ? 'on' : undefined} aria-pressed={segment === 'EXTERNAL'} onClick={() => setSegment('EXTERNAL')}>External inspections</button>
       </div>
       {segment === 'EXTERNAL' ? <div style={{ marginBottom: '1rem' }}><InspectionOutcomes careHomeId={careHomeContext} /></div> : null}
-      <div className="card flush">
+      {segment === 'MOCK' ? <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search inspections…" filters={[{ key: 'assessmentStatus', label: 'statuses', options: STATUS_OPTIONS }, { key: 'assessmentType', label: 'types', options: TYPE_OPTIONS }]} />
         {list.error ? <div className="alert r" role="alert" style={{ margin: '1rem' }}>{list.error}</div> : null}
         <DataTable
@@ -46,7 +46,7 @@ function InspectionsList() {
           rows={list.rows}
           rowKey={(row) => row.id}
           onRowClick={(row) => router.push(`/compliance/cqc/assessments/detail/?id=${row.id}`)}
-          emptyTitle={segment === 'EXTERNAL' ? 'No external inspections set up' : 'No mock inspections yet'}
+          emptyTitle="No mock inspections yet"
           emptyHint={canStart ? 'Use the button above to start one.' : undefined}
           columns={[
             { key: 'name', header: 'Inspection', render: (row) => <><div className="cell-title">{row.name}</div><div className="cell-sub">{row.reference} · {ASSESSMENT_TYPE_LABELS[row.type]}{row.seriesId ? ' · repeats' : ''}</div></> },
@@ -60,7 +60,7 @@ function InspectionsList() {
           ]}
         />
         <Paginator page={list.page} totalPages={list.totalPages} totalItems={list.totalItems} limit={list.meta?.limit} onPageChange={list.setPage} />
-      </div>
+      </div> : null}
       {starting && canStart ? <InspectionSetupPanel external={segment === 'EXTERNAL'} onClose={() => setStarting(false)} onStarted={(id) => router.push(`/compliance/cqc/assessments/detail/?id=${id}`)} /> : null}
     </>
   );
