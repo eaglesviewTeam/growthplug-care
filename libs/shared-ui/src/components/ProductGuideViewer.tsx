@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ProductGuideBlock } from '@growthplug-care/shared-types';
+import type { ProductGuideBlock, ProductGuideImageView, ProductGuideMedia } from '@growthplug-care/shared-types';
 import type { ProductGuideViewerProps } from '../interfaces/ui.interface';
-import { guideAnchor, parseGuideAnchor, searchGuides, splitBold } from '../lib/product-guide.helpers';
+import { applyGuideEdits, guideAnchor, guideSectionKey, parseGuideAnchor, searchGuides, splitBold } from '../lib/product-guide.helpers';
+import { ProductGuideImages } from './ProductGuideImages';
+import { ProductGuideSectionEditor } from './ProductGuideSectionEditor';
 
 function Inline({ text }: { text: string }) {
   return <>{splitBold(text).map((part, index) => (part.bold ? <strong key={index}>{part.text}</strong> : <span key={index}>{part.text}</span>))}</>;
@@ -37,7 +39,16 @@ function Block({ block }: { block: ProductGuideBlock }) {
  * The Product Guide: step-by-step help written for one kind of person, with a contents list, search and
  * addresses that open a section directly. It reads the guides it is given, so each app decides who sees what.
  */
-export function ProductGuideViewer({ guides, title = 'Product Guide' }: ProductGuideViewerProps) {
+const NO_MEDIA: ProductGuideMedia = { images: [], sections: [] };
+
+export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Guide', media: initialMedia = NO_MEDIA, loadImage, editor }: ProductGuideViewerProps) {
+  const [media, setMedia] = useState(initialMedia);
+  const [editing, setEditing] = useState(false);
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  useEffect(() => setMedia(initialMedia), [initialMedia]);
+  useEffect(() => { if (!editor) { setEditing(false); setEditingSection(null); } }, [editor]);
+  // Edited wording replaces the built-in text everywhere: contents, search and the section itself.
+  const guides = useMemo(() => applyGuideEdits(builtInGuides, media.sections), [builtInGuides, media.sections]);
   const [guideKey, setGuideKey] = useState(guides[0]?.key ?? '');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -97,6 +108,7 @@ export function ProductGuideViewer({ guides, title = 'Product Guide' }: ProductG
       <div className="pg-bar">
         <button type="button" className="btn pg-menu" aria-expanded={navOpen} onClick={() => setNavOpen((current) => !current)}>Contents</button>
         <div className="pg-heading"><strong>{title}</strong><small>{guide.name}</small></div>
+        {editor ? <button type="button" className={`btn${editing ? ' primary' : ''}`} style={{ minHeight: 44 }} aria-pressed={editing} onClick={() => { setEditing((current) => !current); setEditingSection(null); }}>{editing ? 'Done editing' : 'Edit'}</button> : null}
         <div className="pg-search">
           <input type="search" value={query} placeholder="Search the guide" aria-label="Search the guide" autoComplete="off" onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} />
           {searchOpen && query.trim().length >= 2 ? (
@@ -132,13 +144,51 @@ export function ProductGuideViewer({ guides, title = 'Product Guide' }: ProductG
         <article className="pg-doc">
           <h1>{guide.name}</h1>
           <p className="pg-audience">{guide.audience}</p>
-          {sections.map((section) => (
-            <section key={section.id} id={guideAnchor(guide.key, section.id)} className="pg-section">
-              <h2>{section.title}</h2>
-              <p className="pg-summary">{section.summary}</p>
-              {section.blocks.map((block, index) => <Block key={index} block={block} />)}
-            </section>
-          ))}
+          {editing ? <p className="pg-edit-banner" role="status">Editing. Changes are saved for everyone as soon as you save a section or a screenshot.</p> : null}
+          {sections.map((section) => {
+            const key = guideSectionKey(guide.key, section.id);
+            const edited = media.sections.some((edit) => guideSectionKey(edit.guideKey, edit.sectionId) === key);
+            return (
+              <section key={section.id} id={guideAnchor(guide.key, section.id)} className="pg-section">
+                {editing && editingSection === key && editor ? (
+                  <ProductGuideSectionEditor
+                    title={section.title}
+                    summary={section.summary}
+                    blocks={section.blocks}
+                    edited={edited}
+                    onCancel={() => setEditingSection(null)}
+                    onSave={async (text) => {
+                      const saved = await editor.saveSection(guide.key, section.id, text);
+                      setMedia((current) => ({ ...current, sections: [...current.sections.filter((edit) => guideSectionKey(edit.guideKey, edit.sectionId) !== key), saved] }));
+                      setEditingSection(null);
+                    }}
+                    onReset={async () => {
+                      await editor.resetSection(guide.key, section.id);
+                      setMedia((current) => ({ ...current, sections: current.sections.filter((edit) => guideSectionKey(edit.guideKey, edit.sectionId) !== key) }));
+                      setEditingSection(null);
+                    }}
+                  />
+                ) : (
+                  <>
+                    <div className="row between"><h2>{section.title}</h2>{editing && editor ? <button type="button" className="btn small" onClick={() => setEditingSection(key)}>Edit text{edited ? ' (edited)' : ''}</button> : null}</div>
+                    <p className="pg-summary">{section.summary}</p>
+                    {section.blocks.map((block, index) => <Block key={index} block={block} />)}
+                  </>
+                )}
+                <ProductGuideImages
+                  guideKey={guide.key}
+                  sectionId={section.id}
+                  images={media.images.filter((image) => image.guideKey === guide.key && image.sectionId === section.id).sort((a, b) => a.sortOrder - b.sortOrder)}
+                  loadImage={loadImage}
+                  editor={editor}
+                  editing={editing}
+                  onAdded={(image: ProductGuideImageView) => setMedia((current) => ({ ...current, images: [...current.images, image] }))}
+                  onChanged={(image: ProductGuideImageView) => setMedia((current) => ({ ...current, images: current.images.map((existing) => (existing.id === image.id ? image : existing)) }))}
+                  onRemoved={(id: string) => setMedia((current) => ({ ...current, images: current.images.filter((image) => image.id !== id) }))}
+                />
+              </section>
+            );
+          })}
         </article>
       </div>
     </div>

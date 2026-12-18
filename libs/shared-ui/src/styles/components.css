@@ -299,3 +299,19 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
   .pg-nav { display: none; position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
   .pg-open .pg-nav { display: block; }
 }
+
+/* Product Guide screenshots and the platform admin's editing controls. */
+.pg-shots { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+.pg-shot { margin: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
+.pg-shot img { display: block; width: 100%; height: auto; }
+.pg-shot figcaption { padding: .55rem .8rem; color: var(--muted); font-size: .88rem; }
+.pg-shot-loading { height: 220px; }
+.pg-shot-missing { padding: 1.5rem; color: var(--muted); text-align: center; }
+.pg-shot-edit { display: flex; flex-direction: column; gap: .5rem; padding: .7rem .8rem; border-top: 1px solid var(--border); }
+.pg-shot-edit input { width: 100%; min-height: 40px; padding: 0 .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+.pg-shot-add { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .8rem; border: 1px dashed var(--border); border-radius: var(--radius); }
+.pg-edit-banner { padding: .6rem .9rem; border-radius: 12px; background: var(--amber-soft); }
+.pg-editor { display: flex; flex-direction: column; gap: .8rem; padding: 1rem; border: 1px solid var(--primary); border-radius: var(--radius); }
+.pg-editor-block { display: flex; flex-direction: column; gap: .4rem; padding: .7rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+.pg-editor-block textarea { width: 100%; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+.pg-editor-add { flex-wrap: wrap; }

@@ -3413,8 +3413,8 @@ model PreparednessRecord {
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
 
-  check        PreparednessCheck         @relation(fields: [checkId], references: [id], onDelete: Cascade)
-  attendance   PreparednessParticipant[]
+  check      PreparednessCheck         @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  attendance PreparednessParticipant[]
 
   @@index([checkId, performedAt])
   @@map("preparedness_records")
@@ -4969,4 +4969,37 @@ model CareFormAssignment {
   @@index([organisationId, audience, formKey])
   @@index([residentId])
   @@map("care_form_assignments")
+}
+
+/// A screenshot a platform admin attached to a section of the Product Guide. Shared by every organisation.
+model ProductGuideImage {
+  id           String   @id @default(uuid())
+  guideKey     String   @map("guide_key")
+  sectionId    String   @map("section_id")
+  storageKey   String   @map("storage_key")
+  mimeType     String   @map("mime_type")
+  caption      String   @default("")
+  sortOrder    Int      @default(0) @map("sort_order")
+  uploadedById String?  @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([guideKey, sectionId, sortOrder])
+  @@map("product_guide_images")
+}
+
+/// Wording a platform admin changed in one section of the Product Guide; without a row the built-in text shows.
+model ProductGuideSectionText {
+  id          String   @id @default(uuid())
+  guideKey    String   @map("guide_key")
+  sectionId   String   @map("section_id")
+  title       String
+  summary     String
+  blocks      Json
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([guideKey, sectionId])
+  @@map("product_guide_section_texts")
 }
