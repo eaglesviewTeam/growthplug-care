@@ -16,6 +16,7 @@ import { ASSISTANT_ENDPOINTS } from './api-endpoints.assistant';
 import { REPORT_ENDPOINTS } from './api-endpoints.report';
 import { WORKFORCE_ENDPOINTS } from './api-endpoints.workforce';
 import { DOCUMENT_ENDPOINTS } from './api-endpoints.document';
+import { PRODUCT_GUIDE_ENDPOINTS } from './api-endpoints.product-guide';
 import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
 import { RISK_ENDPOINTS } from './api-endpoints.risk';
 import { ATTACHMENT_ENDPOINTS } from './api-endpoints.follow-up';
@@ -52,6 +53,8 @@ export const API_ENDPOINTS = {
   adminPlatform: {
     summary: '/admin/platform/summary',
     packages: '/admin/platform/packages',
+    aiModels: '/admin/platform/ai-models',
+    aiModelTest: '/admin/platform/ai-models/test',
     auditLogs: '/admin/platform/audit-logs',
     admins: '/admin/platform/admins',
     adminActive: (id: string) => `/admin/platform/admins/${id}/active`,
@@ -146,6 +149,7 @@ export const API_ENDPOINTS = {
   attachments: ATTACHMENT_ENDPOINTS,
   complaints: COMPLAINT_ENDPOINTS,
   documents: DOCUMENT_ENDPOINTS,
+  productGuide: PRODUCT_GUIDE_ENDPOINTS,
   workforce: WORKFORCE_ENDPOINTS,
   reports: REPORT_ENDPOINTS,
   assistant: ASSISTANT_ENDPOINTS,

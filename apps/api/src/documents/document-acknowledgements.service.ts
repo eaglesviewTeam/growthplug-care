@@ -100,6 +100,7 @@ export class DocumentAcknowledgementsService {
       fileName: row.version.fileName,
       readToEnd: !!row.readToEndAt,
       readingRequired: row.version.document.mustReadToEnd && withText.has(row.versionId),
+      hasReadableText: withText.has(row.versionId),
       quizPassedAt: row.quizPassedAt?.toISOString() ?? null,
       quizBestPercent: row.quizBestPercent,
     }));

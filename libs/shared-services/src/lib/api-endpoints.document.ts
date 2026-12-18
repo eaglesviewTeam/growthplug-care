@@ -21,5 +21,6 @@ export const DOCUMENT_ENDPOINTS = {
   download: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/download`,
   downloads: (id: string) => `/documents/${id}/downloads`,
   acknowledgementReport: (id: string) => `/documents/${id}/acknowledgements`,
+  quizReview: (id: string) => `/documents/${id}/quiz`,
   activity: (id: string) => `/documents/${id}/activity`,
 } as const;

@@ -121,7 +121,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
         })}
       </nav>
       <div className="sidebar-bottom">
-        <span className="planned" aria-disabled="true"><HelpIcon size={21} />{NAV_HELP_ITEM.label}<span className="tag">Soon</span></span>
+        <Link href={`${NAV_HELP_ITEM.href}/`} className={'sidebar-help' + (pathname.startsWith(NAV_HELP_ITEM.href ?? '') ? ' on' : '')} onClick={onNavigate}><HelpIcon size={21} />{NAV_HELP_ITEM.label}</Link>
         <div className="sidebar-user">
           <PersonAvatar userId={profile.id} name={profile.displayName} size={38} />
           <span className="sidebar-user-text">

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantCapabilities, AssistantHistoryItem } from '@growthplug-care/shared-types';
 import { PageHeader } from '@growthplug-care/shared-ui';
@@ -63,7 +64,7 @@ export default function AssistantPage() {
       <PageHeader
         title="AI compliance assistant"
         subtitle="Find policies and understand your compliance position in plain language."
-        actions={<button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => setHistoryOpen(true)}>Earlier questions</button>}
+        actions={<><Link href="/guides/" className="btn" style={{ minHeight: 44 }}>Product guide</Link><button type="button" className="btn" style={{ minHeight: 44 }} onClick={() => setHistoryOpen(true)}>Earlier questions</button></>}
       />
       <div className={styles.layout}>
         <p className={styles.notice} role="note">{ASSISTANT_WARNING}</p>

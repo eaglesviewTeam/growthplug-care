@@ -178,6 +178,8 @@ export interface MyAcknowledgementView {
   readToEnd: boolean;
   /** The policy must be read to the end before it can be acknowledged. */
   readingRequired: boolean;
+  /** The policy has text that can be shown on screen, so reading it to the end is possible and expected. */
+  hasReadableText: boolean;
   /** When the person first passed the quiz: the "policy understood" badge. */
   quizPassedAt: string | null;
   quizBestPercent: number | null;

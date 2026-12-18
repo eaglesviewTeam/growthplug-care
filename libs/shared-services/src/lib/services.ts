@@ -33,6 +33,8 @@ import type {
   NotificationView,
   OrganisationView,
   PlatformAdminCreated,
+  AiModelSettingsView,
+  AiModelTestResult,
   PlatformAdminView,
   PlatformAuditEntry,
   PlatformOrganisationDetail,
@@ -52,6 +54,7 @@ import { createFollowUpServices } from './services.follow-up';
 import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
+import { createProductGuideServices } from './services.product-guide';
 import { createWorkforceServices } from './services.workforce';
 import { createReportServices } from './services.report';
 import { createAssistantServices } from './services.assistant';
@@ -119,6 +122,9 @@ export function createServices(api: ApiClient) {
       resendAdministratorInvitation: (id: string, userId: string) => api.post<void>(E.adminOrganisations.resendInvitation(id), { userId }),
       summary: () => api.get<PlatformSummary>(E.adminPlatform.summary),
       packages: () => api.get<PlatformPackageView[]>(E.adminPlatform.packages),
+      aiModels: () => api.get<AiModelSettingsView>(E.adminPlatform.aiModels),
+      setAiModels: (defaultModel: string, fastModel: string) => api.put<AiModelSettingsView>(E.adminPlatform.aiModels, { defaultModel, fastModel }),
+      testAiModel: (model: string) => api.post<AiModelTestResult>(E.adminPlatform.aiModelTest, { model }),
       auditLogs: (query?: ListQuery) => api.get<Paginated<PlatformAuditEntry>>(E.adminPlatform.auditLogs, query),
       admins: (query?: ListQuery) => api.get<Paginated<PlatformAdminView>>(E.adminPlatform.admins, query),
       createAdmin: (data: Payload) => api.post<PlatformAdminCreated>(E.adminPlatform.admins, data),
@@ -264,6 +270,7 @@ export function createServices(api: ApiClient) {
     lessons: createLessonServices(api),
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
+    productGuide: createProductGuideServices(api),
     workforce: createWorkforceServices(api),
     reports: createReportServices(api),
     assistant: createAssistantServices(api),

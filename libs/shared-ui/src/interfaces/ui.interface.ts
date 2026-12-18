@@ -1,3 +1,4 @@
+import type { ProductGuide, ProductGuideBlock, ProductGuideImageView, ProductGuideMedia, ProductGuideSectionTextView } from '@growthplug-care/shared-types';
 import type { CSSProperties, ReactNode } from 'react';
 
 export type Tone = 'g' | 'a' | 'r' | 'b' | 'n';
@@ -216,4 +217,27 @@ export interface SelectMenuProps {
 export interface SelectProps extends Omit<SelectMenuProps, 'options' | 'onChange' | 'placeholder'> {
   onChange?: (event: { target: { value: string } }) => void;
   children?: ReactNode;
+}
+
+/** What a platform admin can change in the guide. The app supplies these, so the viewer never talks to the API itself. */
+export interface ProductGuideEditorActions {
+  addImage: (guideKey: string, sectionId: string, file: File) => Promise<ProductGuideImageView>;
+  updateImage: (id: string, change: { caption?: string; sortOrder?: number }) => Promise<ProductGuideImageView>;
+  removeImage: (id: string) => Promise<void>;
+  saveSection: (guideKey: string, sectionId: string, text: { title: string; summary: string; blocks: ProductGuideBlock[] }) => Promise<ProductGuideSectionTextView>;
+  /** Drops the edit so the section shows its built-in wording again. */
+  resetSection: (guideKey: string, sectionId: string) => Promise<void>;
+}
+
+export interface ProductGuideViewerProps {
+  /** The guides this person may open, in the order to list them. One guide hides the guide switcher. */
+  guides: ProductGuide[];
+  /** Shown above the guide name, for example "GrowthPlug Care". */
+  title?: string;
+  /** Screenshots and edited wording added on top of the built-in guides. */
+  media?: ProductGuideMedia;
+  /** Fetches a screenshot. It is a call with the person's token, so an image address alone would not work. */
+  loadImage?: (id: string) => Promise<Blob>;
+  /** Present only for platform admins; it turns on the Edit button. */
+  editor?: ProductGuideEditorActions;
 }
