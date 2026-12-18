@@ -4,34 +4,32 @@ import { ConfigService } from '@nestjs/config';
 import { AiCompletionService } from './ai-completion.service';
 import { AiDraftController } from './ai-draft.controller';
 import { AiDraftService } from './ai-draft.service';
-import { GEMINI_MODELS } from './ai.tokens';
-import { AI_MODEL_DEFAULT, AI_MODEL_FAST, GEMINI_DEFAULT_MODEL, GEMINI_FAST_MODEL } from './constants/ai.constants';
-import type { GeminiModels } from './interfaces/ai.interfaces';
+import { AiModelSettingsService } from './ai-model-settings.service';
+import { AiSettingsController } from './ai-settings.controller';
+import { GEMINI_CLIENT } from './ai.tokens';
+import type { GeminiClient } from './interfaces/ai.interfaces';
 
 /**
  * Gemini for the whole API: a careful default model and a fast one that falls back to it. The key is GEMINI_API_KEY;
- * with none set the module still loads and every AI feature answers from its rules.
+ * with none set the module still loads and every AI feature answers from its rules. Which models are used is chosen
+ * by a platform administrator (see AiModelSettingsService), not fixed here.
  */
 @Global()
 @Module({
-  controllers: [AiDraftController],
+  controllers: [AiDraftController, AiSettingsController],
   providers: [
     {
-      provide: GEMINI_MODELS,
+      provide: GEMINI_CLIENT,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): GeminiModels | null => {
+      useFactory: (config: ConfigService): GeminiClient | null => {
         const apiKey = config.get<string>('GEMINI_API_KEY');
-        if (!apiKey) return null;
-        const google = createGoogleGenerativeAI({ apiKey });
-        return {
-          [AI_MODEL_DEFAULT]: google(config.get<string>('GEMINI_MODEL') || GEMINI_DEFAULT_MODEL),
-          [AI_MODEL_FAST]: google(config.get<string>('GEMINI_FAST_MODEL') || GEMINI_FAST_MODEL),
-        };
+        return apiKey ? { google: createGoogleGenerativeAI({ apiKey }) } : null;
       },
     },
+    AiModelSettingsService,
     AiCompletionService,
     AiDraftService,
   ],
-  exports: [AiCompletionService],
+  exports: [AiCompletionService, AiModelSettingsService],
 })
 export class GeminiAiModule {}

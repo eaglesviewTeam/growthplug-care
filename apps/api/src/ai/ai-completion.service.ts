@@ -1,9 +1,10 @@
 import { generateObject, generateText, jsonSchema, stepCountIs, tool, type LanguageModel } from 'ai';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type * as z from 'zod';
-import { GEMINI_MODELS } from './ai.tokens';
+import { AiModelSettingsService } from './ai-model-settings.service';
+import { GEMINI_CLIENT } from './ai.tokens';
 import { AI_ATTEMPTS, AI_MAX_OUTPUT_TOKENS, AI_MODEL_DEFAULT, AI_MODEL_FAST, AI_TIMEOUT_MS } from './constants/ai.constants';
-import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, AiToolRequest, GeminiModels } from './interfaces/ai.interfaces';
+import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, AiToolRequest, GeminiClient } from './interfaces/ai.interfaces';
 
 /** One user message: the text, with the files beside it when there are any. */
 function promptOf(request: { prompt: string; files?: AiFileInput[] }) {
@@ -23,10 +24,13 @@ function promptOf(request: { prompt: string; files?: AiFileInput[] }) {
 export class AiCompletionService {
   private readonly logger = new Logger(AiCompletionService.name);
 
-  constructor(@Optional() @Inject(GEMINI_MODELS) private readonly models: GeminiModels | null) {}
+  constructor(
+    @Optional() @Inject(GEMINI_CLIENT) private readonly client: GeminiClient | null,
+    private readonly settings: AiModelSettingsService,
+  ) {}
 
   get enabled(): boolean {
-    return !!this.models;
+    return !!this.client;
   }
 
   get label(): string {
@@ -98,14 +102,15 @@ export class AiCompletionService {
   }
 
   private async run<Value>(request: { label: string; model?: AiModelName }, call: (model: LanguageModel) => Promise<Value>): Promise<AiResult<Value> | null> {
-    if (!this.models) return null;
+    if (!this.client) return null;
+    // The models are chosen by a platform administrator and can change between calls, so they are looked up each time.
+    const names = await this.settings.current();
     const first = request.model ?? AI_MODEL_FAST;
     const order: AiModelName[] = first === AI_MODEL_DEFAULT ? [AI_MODEL_DEFAULT] : [first, AI_MODEL_DEFAULT];
     for (const name of order) {
       try {
-        const value = await call(this.models[name]);
-        const modelId = typeof this.models[name] === 'string' ? (this.models[name] as string) : (this.models[name] as { modelId?: string }).modelId ?? name;
-        return { value, provider: `gemini:${modelId}` };
+        const value = await call(this.client.google(names[name]));
+        return { value, provider: `gemini:${names[name]}` };
       } catch (error) {
         this.logger.warn(`AI request "${request.label}" failed on the ${name} model (${error instanceof Error ? error.constructor.name : 'unknown'}).`);
       }

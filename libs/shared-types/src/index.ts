@@ -36,6 +36,7 @@ export * from './lib/audience.helpers';
 export * from './lib/training-compliance.helpers';
 export * from './lib/document.types';
 export * from './lib/document-quiz.types';
+export * from './lib/ai-settings.types';
 export * from './lib/ai-draft.types';
 export * from './lib/inspection-report-analysis.types';
 export * from './lib/workforce.types';
