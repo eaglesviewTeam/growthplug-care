@@ -2036,6 +2036,8 @@ model Document {
   currentVersionId        String?                 @map("current_version_id")
   reviewFrequencyMonths   Int?                    @map("review_frequency_months")
   requiresAcknowledgement Boolean                 @default(false) @map("requires_acknowledgement")
+  /// Staff cannot acknowledge until they have scrolled to the end of the policy text.
+  mustReadToEnd           Boolean                 @default(false) @map("must_read_to_end")
   /// Who must acknowledge: { allStaff?: boolean, jobTitles?: string[], departmentIds?: string[], roleKeys?: string[], careHomeIds?: string[] }
   audience                Json                    @default("{}")
   acknowledgementDueDays  Int                     @default(14) @map("acknowledgement_due_days")
@@ -3397,10 +3399,27 @@ model PreparednessRecord {
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
 
-  check PreparednessCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  check        PreparednessCheck         @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  attendance   PreparednessParticipant[]
 
   @@index([checkId, performedAt])
   @@map("preparedness_records")
+}
+
+/// One person expected at a drill, and whether they took part.
+model PreparednessParticipant {
+  id             String   @id @default(uuid())
+  organisationId String   @map("organisation_id")
+  recordId       String   @map("record_id")
+  userId         String   @map("user_id")
+  attended       Boolean
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  record PreparednessRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, userId])
+  @@index([userId])
+  @@map("preparedness_participants")
 }
 
 model Vehicle {

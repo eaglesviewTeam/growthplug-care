@@ -12,6 +12,7 @@ export interface NewDocumentForm {
   confidentiality: string;
   reviewFrequencyMonths: string;
   requiresAcknowledgement: boolean;
+  mustReadToEnd: boolean;
   acknowledgementDueDays: string;
   allStaff: boolean;
   jobTitles: string;

@@ -88,6 +88,8 @@ export interface DocumentSummary {
   reviewState: DocumentDateState;
   expiryState: DocumentDateState;
   requiresAcknowledgement: boolean;
+  /** Staff cannot acknowledge until they have read to the end of the policy text. */
+  mustReadToEnd: boolean;
   /** Share of the people asked who have acknowledged the published version; null when nobody was asked. */
   acknowledgementPercent: number | null;
   updatedAt: string;
@@ -174,6 +176,8 @@ export interface MyAcknowledgementView {
   fileName: string | null;
   /** The person reached the end of the policy text, so the quiz is open to them. */
   readToEnd: boolean;
+  /** The policy must be read to the end before it can be acknowledged. */
+  readingRequired: boolean;
   /** When the person first passed the quiz: the "policy understood" badge. */
   quizPassedAt: string | null;
   quizBestPercent: number | null;
@@ -186,6 +190,7 @@ export interface OpenedAcknowledgement {
   text: string | null;
   openedAt: string;
   readToEnd: boolean;
+  readingRequired: boolean;
 }
 
 export interface DocumentStats {

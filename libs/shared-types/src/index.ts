@@ -21,6 +21,7 @@ export * from './lib/cqc-scoring.types';
 export * from './lib/cqc-scoring.helpers';
 export * from './lib/evidence-register.types';
 export * from './lib/compliance-feedback.types';
+export * from './lib/lesson-themes.types';
 export * from './lib/platform-frameworks.constants';
 export * from './lib/dashboard.types';
 export * from './lib/audit.types';

@@ -115,8 +115,15 @@ export const ROOM_CHANGE_LABELS: Record<string, string> = {
   'room.removed': 'Room removed',
 };
 
-/** Admission checks that are an assessment, with the assessment that opens when the person chooses to start it. */
-export const READINESS_ASSESSMENT_LAUNCH: Partial<Record<ReadinessItem['key'], { type: AssessmentType; label: string }>> = {
-  preAdmissionAssessment: { type: 'PRE_ADMISSION', label: 'Start the pre-admission assessment' },
-  mentalCapacity: { type: 'MENTAL_CAPACITY', label: 'Start the mental capacity assessment' },
+/** Admission checks that are an assessment: the one that opens, ready to fill in, when the row is chosen. */
+export const READINESS_ASSESSMENT_LAUNCH: Partial<Record<ReadinessItem['key'], AssessmentType>> = {
+  preAdmissionAssessment: 'PRE_ADMISSION',
+  mentalCapacity: 'MENTAL_CAPACITY',
+};
+
+/** Admission checks put right on the resident's own page: the part of it that opens or scrolls into view. */
+export const READINESS_PROFILE_FOCUS: Partial<Record<ReadinessItem['key'], 'contacts' | 'profile'>> = {
+  nextOfKin: 'contacts',
+  generalPractitioner: 'profile',
+  supportingDocument: 'profile',
 };

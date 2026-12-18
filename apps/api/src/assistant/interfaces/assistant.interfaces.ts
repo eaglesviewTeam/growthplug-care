@@ -33,7 +33,7 @@ export interface AssistantProviderOutput {
 
 export interface AssistantProvider {
   readonly name: AssistantProviderName;
-  /** Written to the interaction log, for example `anthropic:claude-sonnet-5-5`. */
+  /** Written to the interaction log, for example `gemini`. */
   readonly label: string;
   answer(input: AssistantProviderInput): Promise<AssistantProviderOutput>;
 }

@@ -132,6 +132,15 @@ export interface PreparednessRecordView {
   notes: string | null;
   issues: string | null;
   participants: number | null;
+  /** Who took part and who was expected but did not. Empty for records made before names were kept. */
+  attended: DrillPerson[];
+  absent: DrillPerson[];
+}
+
+export interface DrillPerson {
+  id: string;
+  name: string;
+  jobTitle: string | null;
 }
 
 export interface PreparednessCheckDetail extends PreparednessCheckSummary {

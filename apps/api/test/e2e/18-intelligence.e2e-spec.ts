@@ -14,7 +14,7 @@ describe('intelligence: classification, improvement plans, management reports', 
   let oak: string;
 
   beforeAll(async () => {
-    expect(process.env['ANTHROPIC_API_KEY'] ?? '').toBe('');
+    expect(process.env['GEMINI_API_KEY'] ?? '').toBe('');
     testApp = await createTestApp();
     administrator = await signIn(testApp.baseUrl, 'administrator');
     compliance = await signIn(testApp.baseUrl, 'complianceManager');

@@ -1,11 +1,6 @@
-export const CARE_NOTE_DEFAULT_MODEL = 'claude-sonnet-5-5';
 /** Thinking counts towards this, so it is well above the length of any rewritten note. */
 export const CARE_NOTE_MAXIMUM_OUTPUT_TOKENS = 8000;
-export const CARE_NOTE_TIMEOUT_MS = 30_000;
 export const CARE_NOTE_REWRITES_PER_MINUTE = 10;
-export const CARE_NOTE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
-/** Models that accept a low effort setting and the default server-side fallback after a refusal. */
-export const CARE_NOTE_FALLBACK_MODELS: readonly string[] = ['claude-sonnet-5-5', 'claude-opus-5-5'];
 
 export const CARE_NOTE_SYSTEM_PROMPT = `You tidy up notes written by care workers in a care home so they read clearly and professionally in British English.
 

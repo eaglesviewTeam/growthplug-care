@@ -3,6 +3,7 @@ import type {
   ContinuityOverview,
   ContinuityPlanDetail,
   ContinuityPlanSummary,
+  DrillPerson,
   EmergencyView,
   ListQuery,
   Paginated,
@@ -35,6 +36,7 @@ export function createContinuityServices(api: ApiClient) {
     createCheck: (data: Payload) => api.post<PreparednessCheckDetail>(E.checks, data),
     updateCheck: (id: string, data: Payload) => api.patch<PreparednessCheckDetail>(E.check(id), data),
     removeCheck: (id: string) => api.delete(E.check(id)),
+    checkPeople: (id: string) => api.get<DrillPerson[]>(E.checkPeople(id)),
     recordCheck: (id: string, data: Payload) => api.post<PreparednessCheckDetail>(E.checkRecords(id), data),
   };
 }

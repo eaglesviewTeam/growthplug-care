@@ -76,13 +76,15 @@ export class DocumentAcknowledgementsService {
     const [rows, total] = await Promise.all([
       this.prisma.documentAcknowledgement.findMany({
         where,
-        include: { version: { select: { versionLabel: true, evidenceId: true, fileName: true, document: { select: { id: true, reference: true, title: true } } } } },
+        include: { version: { select: { versionLabel: true, evidenceId: true, fileName: true, document: { select: { id: true, reference: true, title: true, mustReadToEnd: true } } } } },
         orderBy: [{ status: 'asc' }, { dueDate: 'asc' }],
         skip: query.skip,
         take: query.limit,
       }),
       this.prisma.documentAcknowledgement.count({ where }),
     ]);
+    // A policy with no readable text (a scan, say) cannot be scrolled to the end, so reading is never demanded of it.
+    const withText = new Set((await this.prisma.documentVersion.findMany({ where: { id: { in: rows.map((row) => row.versionId) }, extractedText: { not: null } }, select: { id: true } })).map((version) => version.id));
     const data: MyAcknowledgementView[] = rows.map((row) => ({
       id: row.id,
       documentId: row.version.document.id,
@@ -97,6 +99,7 @@ export class DocumentAcknowledgementsService {
       hasFile: !!row.version.evidenceId,
       fileName: row.version.fileName,
       readToEnd: !!row.readToEndAt,
+      readingRequired: row.version.document.mustReadToEnd && withText.has(row.versionId),
       quizPassedAt: row.quizPassedAt?.toISOString() ?? null,
       quizBestPercent: row.quizBestPercent,
     }));
@@ -113,6 +116,7 @@ export class DocumentAcknowledgementsService {
       text: row.version.extractedText ? row.version.extractedText.slice(0, OPEN_TEXT_LIMIT) : null,
       openedAt: openedAt.toISOString(),
       readToEnd: !!row.readToEndAt,
+      readingRequired: !!row.version.extractedText && (await this.mustReadToEnd(row.documentId)),
     };
   }
 
@@ -126,6 +130,7 @@ export class DocumentAcknowledgementsService {
     const row = await this.requireOwn(user, id);
     if (row.status === 'ACKNOWLEDGED') return this.viewOf(user, id);
     if (!row.openedAt) throw new BadRequestException('Please open and read the document first.');
+    if (!row.readToEndAt && row.version.extractedText && (await this.mustReadToEnd(row.documentId))) throw new BadRequestException('Please read to the end of the policy before you acknowledge it.');
     await this.prisma.documentAcknowledgement.update({ where: { id }, data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() } });
     await this.tasks.completeForSource(ACKNOWLEDGEMENT_ENTITY, id, 'DOCUMENT');
     await this.auditLog.record(user, { action: 'document.acknowledged', entityType: 'Document', entityId: row.documentId, careHomeId: row.careHomeId, metadata: { versionId: row.versionId } });
@@ -186,6 +191,10 @@ export class DocumentAcknowledgementsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  private async mustReadToEnd(documentId: string): Promise<boolean> {
+    return !!(await this.prisma.document.findUnique({ where: { id: documentId }, select: { mustReadToEnd: true } }))?.mustReadToEnd;
+  }
+
   private async requireOwn(user: RequestUser, id: string) {
     const row = await this.prisma.documentAcknowledgement.findFirst({ where: { id, organisationId: user.organisationId }, include: { version: { select: { versionLabel: true, evidenceId: true, fileName: true, extractedText: true } } } });
     if (!row || !canOpenAsRecipient(row, user.id)) throw new NotFoundException('That document was not found in your list.');

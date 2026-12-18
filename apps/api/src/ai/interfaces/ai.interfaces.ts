@@ -35,3 +35,18 @@ export interface AiResult<Value> {
   /** For example `gemini:gemini-2.5-pro`. */
   provider: string;
 }
+
+/** One lookup the model may ask for while it writes an answer. The input schema is JSON Schema. */
+export interface AiToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  /** Runs the lookup. Whatever it returns is shown to the model; a thrown error is reported to it without detail. */
+  execute(input: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface AiToolRequest extends AiTextRequest {
+  tools: AiToolDefinition[];
+  /** How many rounds of lookups the model may take before it has to answer. */
+  maximumSteps: number;
+}

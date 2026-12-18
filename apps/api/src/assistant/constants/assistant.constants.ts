@@ -1,10 +1,7 @@
-export const ASSISTANT_DEFAULT_MODEL = 'claude-sonnet-5-5';
 
 /** Most tool rounds the model may take before it must answer. */
 export const MAX_TOOL_ITERATIONS = 6;
 export const ASSISTANT_MAX_OUTPUT_TOKENS = 4096;
-export const ASSISTANT_REQUEST_TIMEOUT_MS = 90_000;
-export const ASSISTANT_MAX_RETRIES = 2;
 
 /** Questions one person may ask in a day. */
 export const DAILY_QUESTION_CAP = 50;

@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
-import { hasPermission, type Paginated, type PreparednessCheckDetail, type PreparednessCheckSummary, type RequestUser } from '@growthplug-care/shared-types';
+import { hasPermission, type DrillPerson, type Paginated, type PreparednessCheckDetail, type PreparednessCheckSummary, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { ActionsService } from '../actions/actions.service';
 import { ActivityService } from '../activity/activity.service';
@@ -57,12 +57,13 @@ export class ContinuityChecksService {
 
   async get(user: RequestUser, id: string): Promise<PreparednessCheckDetail> {
     const row = await this.requireRow(user, id);
-    const records = await this.prisma.preparednessRecord.findMany({ where: { checkId: id }, orderBy: { performedAt: 'desc' }, take: 30 });
+    const records = await this.prisma.preparednessRecord.findMany({ where: { checkId: id }, orderBy: { performedAt: 'desc' }, take: 30, include: { attendance: true } });
     const names = await this.names.namesFor([row.assigneeId, ...records.map((record) => record.performedById)]);
+    const people = await this.peopleById(records.flatMap((record) => record.attendance.map((entry) => entry.userId)));
     const summary = toCheckSummary(row, names, (records[0]?.outcome as 'PASS' | 'FAIL' | undefined) ?? null);
     return {
       ...summary,
-      records: records.map((record) => toRecord(record, names)),
+      records: records.map((record) => toRecord(record, names, people)),
       permissions: { canRecord: row.isActive && hasPermission(user.access, 'continuity:edit', row.careHomeId), canEdit: hasPermission(user.access, 'continuity:edit', row.careHomeId) },
     };
   }
@@ -116,6 +117,28 @@ export class ContinuityChecksService {
     await this.auditLog.record(user, { action: 'continuity.check.deactivated', entityType: PREPAREDNESS_CHECK_ENTITY, entityId: id, careHomeId: row.careHomeId });
   }
 
+  /** The staff who work at the check's home: who can be marked as having taken part in a drill. */
+  async people(user: RequestUser, id: string): Promise<DrillPerson[]> {
+    const row = await this.requireRow(user, id);
+    this.access.assertHome(user, 'continuity:edit', row.careHomeId);
+    return this.homeStaff(user.organisationId, row.careHomeId);
+  }
+
+  private async homeStaff(organisationId: string, careHomeId: string): Promise<DrillPerson[]> {
+    const users = await this.prisma.user.findMany({
+      where: { organisationId, deletedAt: null, accountStatus: { not: 'DEACTIVATED' }, employmentStatus: 'ACTIVE', assignments: { some: { deletedAt: null, careHomeId } } },
+      select: { id: true, displayName: true, jobTitle: true },
+      orderBy: { displayName: 'asc' },
+      take: 500,
+    });
+    return users.map((person) => ({ id: person.id, name: person.displayName, jobTitle: person.jobTitle }));
+  }
+
+  private async peopleById(ids: string[]): Promise<Map<string, DrillPerson>> {
+    const users = ids.length ? await this.prisma.user.findMany({ where: { id: { in: [...new Set(ids)] } }, select: { id: true, displayName: true, jobTitle: true } }) : [];
+    return new Map(users.map((person) => [person.id, { id: person.id, name: person.displayName, jobTitle: person.jobTitle }]));
+  }
+
   async record(user: RequestUser, id: string, dto: RecordCheckDto): Promise<PreparednessCheckDetail> {
     const row = await this.requireRow(user, id);
     this.access.assertHome(user, 'continuity:edit', row.careHomeId);
@@ -126,10 +149,24 @@ export class ContinuityChecksService {
     // Checked before anything is saved so a missing permission never leaves a half-recorded result.
     if (outcome === 'FAIL' && dto.raiseAction) this.access.assertHome(user, 'correctiveAction:create', row.careHomeId);
 
+    // Only people who work at this home can be named, and nobody can be both at the drill and missing from it.
+    const attendedIds = [...new Set(dto.attendedIds ?? [])];
+    const absentIds = [...new Set(dto.absentIds ?? [])];
+    if (attendedIds.length || absentIds.length) {
+      const staff = new Set((await this.homeStaff(user.organisationId, row.careHomeId)).map((person) => person.id));
+      if ([...attendedIds, ...absentIds].some((personId) => !staff.has(personId))) throw new BadRequestException('Everyone named must work at this care home.');
+      if (attendedIds.some((personId) => absentIds.includes(personId))) throw new BadRequestException('Someone cannot be both at the drill and missing from it.');
+    }
+    const named = attendedIds.length + absentIds.length > 0;
+
     const advance = advanceCheck(row, performedAt, outcome);
     await this.prisma.$transaction([
       this.prisma.preparednessRecord.create({
-        data: { organisationId: user.organisationId, checkId: id, performedAt, performedById: user.id, outcome, notes: dto.notes?.trim() || null, issues: dto.issues?.trim() || null, participants: dto.participants ?? null },
+        data: {
+          organisationId: user.organisationId, checkId: id, performedAt, performedById: user.id, outcome, notes: dto.notes?.trim() || null, issues: dto.issues?.trim() || null,
+          participants: named ? attendedIds.length : dto.participants ?? null,
+          attendance: { create: [...attendedIds.map((userId) => ({ organisationId: user.organisationId, userId, attended: true })), ...absentIds.map((userId) => ({ organisationId: user.organisationId, userId, attended: false }))] },
+        },
       }),
       this.prisma.preparednessCheck.update({ where: { id }, data: { lastCompletedAt: advance.lastCompletedAt, nextDueAt: advance.nextDueAt, updatedBy: CreatorHelper.resolve(user) } }),
     ]);
@@ -154,7 +191,7 @@ export class ContinuityChecksService {
         });
       }
     }
-    await this.auditLog.record(user, { action: 'continuity.check.recorded', entityType: PREPAREDNESS_CHECK_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { outcome } });
+    await this.auditLog.record(user, { action: 'continuity.check.recorded', entityType: PREPAREDNESS_CHECK_ENTITY, entityId: id, careHomeId: row.careHomeId, metadata: { outcome, attended: attendedIds.length, absent: absentIds.length } });
     return this.get(user, id);
   }
 

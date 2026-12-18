@@ -23,6 +23,10 @@ function SummaryView() {
   const id = params.get('id') ?? '';
   // A link from a to-do list names the assessment to start, such as ?record=PRE_ADMISSION.
   const requested = params.get('record') as AssessmentType | null;
+  // Where to go when the saved assessment is closed. Only a path inside the app is followed.
+  const returnTo = params.get('returnTo');
+  const backTo = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : null;
+  const [savedHere, setSavedHere] = useState(false);
   const [summary, setSummary] = useState<ResidentCareSummary | null>(null);
   const [problem, setProblem] = useState('');
   const [panel, setPanel] = useState<Panel>(null);
@@ -98,7 +102,7 @@ function SummaryView() {
       )}
 
       {panel?.kind === 'observation' ? <RecordObservationsPanel resident={reference} onClose={() => setPanel(null)} onSaved={load} /> : null}
-      {panel?.kind === 'assessment' ? <RecordAssessmentPanel resident={reference} defaultType={panel.type} onClose={() => setPanel(null)} onSaved={load} onWritePlan={(domain) => setPanel({ kind: 'plan', domain })} /> : null}
+      {panel?.kind === 'assessment' ? <RecordAssessmentPanel resident={reference} defaultType={panel.type} onClose={() => { setPanel(null); if (backTo && savedHere) router.push(backTo); }} onSaved={() => { setSavedHere(true); load(); }} onWritePlan={(domain) => setPanel({ kind: 'plan', domain })} /> : null}
       {panel?.kind === 'plan' ? <CarePlanPanel resident={reference} defaultDomain={panel.domain} onClose={() => setPanel(null)} onSaved={(plan: CarePlanDetail) => router.push(`/care/plans/detail/?id=${plan.id}`)} /> : null}
     </>
   );

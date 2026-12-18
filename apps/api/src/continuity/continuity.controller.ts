@@ -145,6 +145,13 @@ export class ContinuityController {
     await this.checks.deactivate(user, id);
   }
 
+  /** The staff of the check's home, so a drill can say who took part. */
+  @Get('checks/:id/people')
+  @RequirePermission('continuity', 'edit')
+  people(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.checks.people(user, id);
+  }
+
   @Post('checks/:id/records')
   @HttpCode(200)
   @RequirePermission('continuity', 'edit')

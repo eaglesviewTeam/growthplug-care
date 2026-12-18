@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MyAcknowledgementView, OpenedAcknowledgement } from '@growthplug-care/shared-types';
 import { PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { PolicyBadge } from '../../../../components/documents/PolicyBadge';
 import { PolicyQuizPanel } from '../../../../components/documents/PolicyQuizPanel';
 import { ACKNOWLEDGEMENT_STATUS_OPTIONS, ACKNOWLEDGEMENT_TONES } from '../../../../constants/documents';
 import { services } from '../../../../lib/api';
@@ -87,12 +88,12 @@ export default function MyAcknowledgementsPage() {
                 <div style={{ marginTop: '.5rem' }}>
                   <StatusFrom map={ACKNOWLEDGEMENT_TONES} value={item.status} />
                   {item.status === 'PENDING' ? <span className={`badge ${item.isOverdue ? 'r' : 'n'}`} style={{ marginLeft: '.5rem' }}>{item.isOverdue ? 'Overdue: ' : 'Please finish by '}{formatDate(item.dueDate)}</span> : <span className="muted small-text" style={{ marginLeft: '.5rem' }}>{item.acknowledgedAt ? `Done ${formatDate(item.acknowledgedAt)}` : ''}</span>}
-                  {item.quizPassedAt ? <span className="badge g" style={{ marginLeft: '.5rem' }}>★ Policy understood · {item.quizBestPercent}%</span> : null}
+                  {item.quizPassedAt ? <span className="row" style={{ marginLeft: '.5rem', display: 'inline-flex', gap: '.3rem', alignItems: 'center', verticalAlign: 'middle' }}><PolicyBadge percent={item.quizBestPercent ?? 0} size={28} title={item.title} /><span className="badge g">Policy understood · {item.quizBestPercent}%</span></span> : null}
                 </div>
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => open(item)}>{busy === item.id ? 'Opening…' : item.status === 'PENDING' ? 'Open and read' : 'Read again'}</button>
-                {item.status === 'PENDING' && item.openedAt ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => confirm(item)}>I have read and understood</button> : null}
+                {item.status === 'PENDING' && item.openedAt ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id || (item.readingRequired && !item.readToEnd)} title={item.readingRequired && !item.readToEnd ? 'Open the policy and read to the end first' : undefined} onClick={() => confirm(item)}>I have read and understood</button> : null}
               </div>
             </div>
           </div>
@@ -113,7 +114,7 @@ export default function MyAcknowledgementsPage() {
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn" onClick={() => setReading(null)}>Close</button>
                   {reading.opened.text ? <button type="button" className="btn" style={{ minHeight: 48 }} disabled={!readToEnd} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
-                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
+                  {reading.item.status === 'PENDING' ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id || (reading.opened.readingRequired && !readToEnd)} title={reading.opened.readingRequired && !readToEnd ? 'Scroll to the end of the policy first' : undefined} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
                 </div>
               </>
             )}

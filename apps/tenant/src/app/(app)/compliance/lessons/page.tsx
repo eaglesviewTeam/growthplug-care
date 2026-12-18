@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import type { LessonLearnedView } from '@growthplug-care/shared-types';
 import { ConfirmDialog, DataTable, ListToolbar, ModalDialog, PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
+import { LessonThemesPanel } from '../../../../components/compliance/LessonThemesPanel';
 import { LessonPanel } from '../../../../components/compliance/LessonPanel';
 import { LESSON_PAGE_COPY, LESSON_SCOPE_LABELS, LESSON_SOURCE_LABELS, LESSON_SOURCE_OPTIONS, LESSON_STATUS_OPTIONS, LESSON_STATUS_TONES } from '../../../../constants/lessons';
 import { services } from '../../../../lib/api';
@@ -45,6 +46,7 @@ function LessonsLearned() {
   return (
     <>
       <PageHeader title={LESSON_PAGE_COPY.title} subtitle={LESSON_PAGE_COPY.subtitle} actions={canCreate ? <button type="button" className="btn primary" onClick={() => setEditing('new')}>＋ Lesson learned</button> : null} />
+      <LessonThemesPanel onOpenLesson={(reference) => setFilters((current) => ({ ...current, search: reference }))} />
       <div className="card flush">
         <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search lessons…" filters={[
           { key: 'sourceGroup', label: 'sources', options: LESSON_SOURCE_OPTIONS },

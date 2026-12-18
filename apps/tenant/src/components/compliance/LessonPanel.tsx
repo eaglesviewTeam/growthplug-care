@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { LessonLearnedView, LessonShareScope } from '@growthplug-care/shared-types';
 import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { LESSON_SCOPE_OPTIONS, LESSON_SOURCE_OPTIONS } from '../../constants/lessons';
+import { AiDraftButton } from '../actions/AiDraftButton';
 import { services } from '../../lib/api';
 import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
@@ -66,8 +67,11 @@ export function LessonPanel({ action, lesson, onClose, onSaved }: LessonPanelPro
       {action ? <p className="muted small-text">From action {action.reference}: {action.title}</p> : null}
       <TextField label="Title" value={form.title} onChange={set('title')} error={fieldErrors.errors['title']} required />
       <TextAreaField label="What happened?" value={form.whatHappened} onChange={set('whatHappened')} rows={3} error={fieldErrors.errors['whatHappened']} required />
+      <AiDraftButton purpose="LESSON_WHAT_HAPPENED" title={form.title} existing={[form.whatHappened, form.whatWeLearned].filter(Boolean).join('\n\n')} onDraft={set('whatHappened')} />
       <TextAreaField label="What did we learn?" value={form.whatWeLearned} onChange={set('whatWeLearned')} rows={3} error={fieldErrors.errors['whatWeLearned']} required />
+      <AiDraftButton purpose="LESSON_WHAT_WE_LEARNED" title={form.title} existing={[form.whatHappened, form.whatWeLearned].filter(Boolean).join('\n\n')} onDraft={set('whatWeLearned')} />
       <TextAreaField label="What will we change?" value={form.whatWeWillChange} onChange={set('whatWeWillChange')} rows={3} />
+      <AiDraftButton purpose="LESSON_WHAT_WE_WILL_CHANGE" title={form.title} existing={[form.whatHappened, form.whatWeLearned].filter(Boolean).join('\n\n')} onDraft={set('whatWeWillChange')} />
       <div className="form-grid">
         {fromAction ? null : <SelectField label="Where did it come from?" value={form.sourceGroup} onChange={set('sourceGroup')} options={LESSON_SOURCE_OPTIONS} />}
         {fromAction || lesson ? null : <SelectField label="Care home" value={form.careHomeId} onChange={set('careHomeId')} placeholder="Every home" options={homes.map((home) => ({ value: home.id, label: home.name }))} />}
