@@ -26,8 +26,6 @@ export const REGULATORY_IMPORT_MAX_ROWS = 200;
 export const REGULATORY_IMPORT_MAX_CHARACTERS = 400_000;
 
 export const AI_MAX_OUTPUT_TOKENS = 4096;
-export const AI_TIMEOUT_MS = 90_000;
-export const AI_MAX_RETRIES = 2;
 
 /** Management reports a person may draft in a day. */
 export const DAILY_REPORT_CAP = 10;

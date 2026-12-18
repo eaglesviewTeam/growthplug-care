@@ -5,6 +5,7 @@ import { CqcAssessmentViewsService } from './cqc-assessment-views.service';
 import { CqcAssessmentsService } from './cqc-assessments.service';
 import { CqcFrameworksService } from './cqc-frameworks.service';
 import { CqcInspectionWorkflowService } from './cqc-inspection-workflow.service';
+import { InspectionReportReaderService } from './inspection-report-reader.service';
 import { InspectionOutcomesService } from './inspection-outcomes.service';
 import { CqcCatalogueService } from './cqc-catalogue.service';
 import { CqcMethodologyService } from './cqc-methodology.service';
@@ -20,7 +21,7 @@ import { ComplianceSchedulerService } from './compliance-scheduler.service';
 @Module({
   imports: [ActionsModule],
   controllers: [ComplianceController, CqcController],
-  providers: [ApprovalsQueueService, ComplianceOverviewService, CqcAssessmentViewsService, CqcAssessmentsService, CqcFrameworksService, CqcInspectionWorkflowService, InspectionOutcomesService, CqcMethodologyService, CqcOverviewService, CqcCatalogueService, ComplianceRegisterService, ComplianceRequirementsService, ComplianceReviewsService, ComplianceSchedulerService],
+  providers: [ApprovalsQueueService, ComplianceOverviewService, CqcAssessmentViewsService, CqcAssessmentsService, CqcFrameworksService, CqcInspectionWorkflowService, InspectionOutcomesService, InspectionReportReaderService, CqcMethodologyService, CqcOverviewService, CqcCatalogueService, ComplianceRegisterService, ComplianceRequirementsService, ComplianceReviewsService, ComplianceSchedulerService],
   exports: [ComplianceRegisterService, ComplianceSchedulerService, CqcAssessmentsService],
 })
 export class ComplianceModule {}

@@ -1,13 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { EVIDENCE_GROUP_LABELS, EVIDENCE_GROUPS, PREVIEWABLE_MIME_TYPES, type EvidenceGroup, type EvidenceRegisterRow, type EvidenceRegisterStats } from '@growthplug-care/shared-types';
+import { EVIDENCE_GROUP_LABELS, EVIDENCE_GROUPS, type EvidenceGroup, type EvidenceRegisterRow, type EvidenceRegisterStats } from '@growthplug-care/shared-types';
 import { DataTable, KpiCard, ListToolbar, PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { AddEvidenceDialog } from '../../../../../components/compliance/AddEvidenceDialog';
 import { CqcDomainBadges } from '../../../../../components/compliance/CqcDomainBadges';
 import { EvidenceLinksDialog } from '../../../../../components/compliance/EvidenceLinksDialog';
-import { EvidencePreviewDialog } from '../../../../../components/compliance/EvidencePreviewDialog';
 import { CQC_DOMAIN_OPTIONS } from '../../../../../constants/cqc';
 import { EVIDENCE_SOURCE_OPTIONS, EVIDENCE_STATUS_OPTIONS, EVIDENCE_STATUS_TONES, EVIDENCE_SUPPORT_LABELS } from '../../../../../constants/cqc-ui';
 import { services } from '../../../../../lib/api';
@@ -17,7 +17,7 @@ import { messageOf } from '../../../../../lib/validation';
 import { useAuthStore } from '../../../../../store/auth.store';
 import { useCareHomeStore } from '../../../../../store/care-home.store';
 
-const isPreviewable = (row: EvidenceRegisterRow) => !row.recordType && (PREVIEWABLE_MIME_TYPES as readonly string[]).includes(row.mimeType);
+const evidencePage = (row: EvidenceRegisterRow) => `/compliance/cqc/evidence/detail/?id=${row.id}`;
 
 function EvidenceRegister() {
   const params = useSearchParams();
@@ -35,20 +35,13 @@ function EvidenceRegister() {
   const [stats, setStats] = useState<EvidenceRegisterStats | null>(null);
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState<EvidenceRegisterRow | null>(null);
-  const [previewing, setPreviewing] = useState<EvidenceRegisterRow | null>(null);
-  const [opened, setOpened] = useState(false);
 
   const loadStats = () => services.cqc.evidenceStats({ careHomeId: careHomeContext || undefined, group: group || undefined }).then(setStats).catch(() => undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadStats(); }, [careHomeContext, group]);
 
-  // A link from elsewhere names one piece of evidence: show it, and open its preview once.
-  useEffect(() => {
-    if (!evidenceId || opened || list.loading) return;
-    const row = list.rows.find((entry) => entry.id === evidenceId);
-    if (row && isPreviewable(row)) setPreviewing(row);
-    setOpened(true);
-  }, [evidenceId, opened, list.loading, list.rows]);
+  // An older link names one piece of evidence: it now has a page of its own.
+  useEffect(() => { if (evidenceId) router.replace(`/compliance/cqc/evidence/detail/?id=${evidenceId}`); }, [evidenceId, router]);
 
   const reload = () => { list.reload(); loadStats(); };
   const showStatus = (evidenceStatus: string) => setFilters((current) => ({ ...current, evidenceStatus: current.evidenceStatus === evidenceStatus ? '' : evidenceStatus }));
@@ -76,13 +69,6 @@ function EvidenceRegister() {
           </div>
         ) : null}
 
-        {evidenceId ? (
-          <div className="alert b">
-            <span>Showing one piece of evidence.</span>
-            <button type="button" className="btn small" onClick={() => router.replace('/compliance/cqc/evidence/')}>Show all evidence</button>
-          </div>
-        ) : null}
-
         <div className="card flush">
           <ListToolbar values={filters} onChange={setFilters} searchPlaceholder="Search evidence…" filters={[
             { key: 'evidenceStatus', label: 'statuses', options: EVIDENCE_STATUS_OPTIONS },
@@ -99,7 +85,7 @@ function EvidenceRegister() {
             columns={[
               {
                 key: 'title', header: 'Evidence',
-                render: (row) => <>{isPreviewable(row) ? <button type="button" className="link-button cell-title" onClick={() => setPreviewing(row)}>{row.title}</button> : <div className="cell-title">{row.title}</div>}<div className="cell-sub">{row.category ?? 'Evidence'} · {row.careHomeName ?? 'Organisation-wide'} · {EVIDENCE_GROUP_LABELS[row.group]}</div></>,
+                render: (row) => <><Link href={evidencePage(row)} className="cell-title">{row.title}</Link><div className="cell-sub">{row.category ?? 'Evidence'} · {row.careHomeName ?? 'Organisation-wide'} · {EVIDENCE_GROUP_LABELS[row.group]}</div></>,
               },
               { key: 'source', header: 'Source', render: (row) => row.source },
               { key: 'links', header: 'Linked to', render: (row) => (row.links.length ? <div className="stack" style={{ gap: '.15rem' }}>{row.links.slice(0, 3).map((link) => <span key={link.id} className="small-text"><span className="muted">{EVIDENCE_SUPPORT_LABELS[link.entityType] ?? link.entityType}:</span> {link.label}</span>)}{row.links.length > 3 ? <span className="cell-sub">and {row.links.length - 3} more</span> : null}</div> : <span className="muted">Not linked yet</span>) },
@@ -110,7 +96,7 @@ function EvidenceRegister() {
                 render: (row) => (
                   <div className="row" onClick={(event) => event.stopPropagation()} style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                     {row.status === 'PENDING' && canVerify && row.uploadedByName !== me?.displayName ? <><button type="button" className="btn small primary" onClick={() => verify(row, 'VERIFIED')}>Verify</button><button type="button" className="btn small" onClick={() => verify(row, 'REJECTED')}>Reject</button></> : null}
-                    {isPreviewable(row) ? <button type="button" className="btn small" onClick={() => setPreviewing(row)}>Preview</button> : null}
+                    <Link href={evidencePage(row)} className="btn small">Open</Link>
                     {canAdd ? <button type="button" className="btn small" onClick={() => setManaging(row)}>Links</button> : null}
                     {!row.recordType ? <button type="button" className="btn small" onClick={() => downloadEvidence(row.id, row.fileName).catch((error) => toast(messageOf(error), 'error'))}>Download</button> : null}
                   </div>
@@ -124,7 +110,6 @@ function EvidenceRegister() {
 
       <AddEvidenceDialog open={adding} defaultCareHomeId={careHomeContext} onClose={() => setAdding(false)} onAdded={reload} />
       <EvidenceLinksDialog evidence={managing} onClose={() => setManaging(null)} onChanged={(row) => { setManaging(row); list.reload(); }} />
-      <EvidencePreviewDialog evidence={previewing} onClose={() => setPreviewing(null)} />
     </>
   );
 }

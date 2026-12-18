@@ -72,7 +72,7 @@ export class ManagementReportsService {
         validate: validateNarrative,
       });
       const merged = mergeNarrative(built.sections, summary, narrative?.value ?? null, [PERIOD_LABELS[period], overview.scope.label]);
-      if (merged.usedModel) { sections = merged.sections; provider = 'anthropic'; }
+      if (merged.usedModel) { sections = merged.sections; provider = 'gemini'; }
     }
 
     // The log keeps what was asked for, never the report text.

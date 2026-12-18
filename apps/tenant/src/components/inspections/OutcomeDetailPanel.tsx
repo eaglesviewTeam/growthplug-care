@@ -13,6 +13,7 @@ import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { AuditTrail } from '../attachments/AuditTrail';
 import { RatingBadge } from '../compliance/CqcPerformanceCard';
 import { RecordOutcomePanel } from './RecordOutcomePanel';
+import { ReportReaderPanel } from './ReportReaderPanel';
 
 /**
  * One official inspection outcome: its five key-question ratings, the report files, the changes made to it, and the
@@ -63,6 +64,7 @@ export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: I
       {current.summary ? <><h3>Summary</h3><p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{current.summary}</p></> : null}
       {current.reportUrl ? <p><a href={current.reportUrl} target="_blank" rel="noopener noreferrer" className="btn small">Open the published report</a></p> : null}
       <p className="small-text"><Link href={`/actions/inspection/?sourceId=${current.id}`}>{current.openActionCount} open action{current.openActionCount === 1 ? '' : 's'} raised from this report</Link></p>
+      {canEdit && !archived ? <ReportReaderPanel outcome={current} canRaise={canRaise} onRaised={() => refresh(current)} /> : null}
       <AttachmentsPanel entityType="InspectionOutcome" entityId={current.id} careHomeId={current.careHomeId} title="Report and evidence" canEdit={false} key={editing ? 'editing' : 'viewing'} />
       <AuditTrail entityType="InspectionOutcome" entityId={current.id} refreshKey={trailKey} />
       {editing ? <RecordOutcomePanel outcome={current} onClose={() => setEditing(false)} onSaved={refresh} /> : null}

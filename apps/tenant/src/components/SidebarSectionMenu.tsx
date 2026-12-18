@@ -3,15 +3,16 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
 import type { SectionMenuEntry } from '../interfaces/navigation.interface';
-import { isMenuEntryOpen } from '../lib/navigation';
+import { openMenuEntry } from '../lib/navigation';
 
 /** A section's grouped menu inside the sidebar: one line per page, each with an icon. */
 export function SidebarSectionMenu({ entries, pathname, onNavigate }: { entries: SectionMenuEntry[]; pathname: string; onNavigate: () => void }) {
+  const openEntry = openMenuEntry(entries, pathname);
   return (
     <div className="nav-children">
       {entries.map((entry, index) => {
         const Icon = entry.icon;
-        const open = isMenuEntryOpen(entry, pathname);
+        const open = entry === openEntry;
         const heading = entry.group && entry.group !== entries[index - 1]?.group ? entry.group : null;
         return (
           <Fragment key={entry.label}>

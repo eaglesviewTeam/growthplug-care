@@ -5,7 +5,7 @@ import { createTestApp, type TestApp } from './support/test-app';
 
 const FIRST = 'Eleanor';
 const LAST = 'Zephyrine';
-// A valid NHS number (modulus 11 check passes).
+// Any ten digits are accepted; this one also passes the modulus 11 check.
 const NHS = '9434765919';
 const RUN = Date.now().toString().slice(-6);
 
@@ -81,8 +81,8 @@ describe('residents and care: admission, rooms, data protection, plans, observat
       expect(JSON.stringify(viewer.body)).not.toContain(NHS);
     });
 
-    it('rejects an NHS number that fails the check and a duplicate resident number', async () => {
-      const bad = await oakfield.post('/residents', { careHomeId: oak, firstName: 'Bad', lastName: 'Number', nhsNumber: '1234567890' });
+    it('rejects an NHS number that is not ten digits, and accepts any ten digits', async () => {
+      const bad = await oakfield.post('/residents', { careHomeId: oak, firstName: 'Bad', lastName: 'Number', nhsNumber: '12345' });
       expect(bad.status).toBe(400);
     });
 

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import type { CarePlanDetail, ResidentCareSummary } from '@growthplug-care/shared-types';
+import { ASSESSMENT_TYPES, type AssessmentType, type CarePlanDetail, type ResidentCareSummary } from '@growthplug-care/shared-types';
 import { PageHeader, StatusBadge, formatDate } from '@growthplug-care/shared-ui';
 import { useRouter } from 'next/navigation';
 import { CareBanner } from '../../../../../components/care/CareBanner';
@@ -15,11 +15,14 @@ import { AssessmentsCard, FlaggedCard, PlansCard } from '../../../../../componen
 import { services } from '../../../../../lib/api';
 import { messageOf } from '../../../../../lib/validation';
 
-type Panel = { kind: 'observation' } | { kind: 'assessment' } | { kind: 'plan'; domain?: string } | null;
+type Panel = { kind: 'observation' } | { kind: 'assessment'; type?: AssessmentType } | { kind: 'plan'; domain?: string } | null;
 
 function SummaryView() {
   const router = useRouter();
-  const id = useSearchParams().get('id') ?? '';
+  const params = useSearchParams();
+  const id = params.get('id') ?? '';
+  // A link from a to-do list names the assessment to start, such as ?record=PRE_ADMISSION.
+  const requested = params.get('record') as AssessmentType | null;
   const [summary, setSummary] = useState<ResidentCareSummary | null>(null);
   const [problem, setProblem] = useState('');
   const [panel, setPanel] = useState<Panel>(null);
@@ -29,6 +32,9 @@ function SummaryView() {
     services.care.residentSummary(id).then(setSummary).catch((error) => setProblem(messageOf(error)));
   }, [id]);
   useEffect(load, [load]);
+  useEffect(() => {
+    if (requested && (ASSESSMENT_TYPES as readonly string[]).includes(requested) && summary?.permissions.canRecord) setPanel((current) => current ?? { kind: 'assessment', type: requested });
+  }, [requested, summary?.permissions.canRecord]);
 
   if (problem) return <div className="card empty"><strong>{problem}</strong><p><Link href="/care/">Back to care and clinical</Link></p></div>;
   if (!summary) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 80 }} /><div className="skeleton" style={{ height: 240 }} /></div>;
@@ -92,7 +98,7 @@ function SummaryView() {
       )}
 
       {panel?.kind === 'observation' ? <RecordObservationsPanel resident={reference} onClose={() => setPanel(null)} onSaved={load} /> : null}
-      {panel?.kind === 'assessment' ? <RecordAssessmentPanel resident={reference} onClose={() => setPanel(null)} onSaved={load} onWritePlan={(domain) => setPanel({ kind: 'plan', domain })} /> : null}
+      {panel?.kind === 'assessment' ? <RecordAssessmentPanel resident={reference} defaultType={panel.type} onClose={() => setPanel(null)} onSaved={load} onWritePlan={(domain) => setPanel({ kind: 'plan', domain })} /> : null}
       {panel?.kind === 'plan' ? <CarePlanPanel resident={reference} defaultDomain={panel.domain} onClose={() => setPanel(null)} onSaved={(plan: CarePlanDetail) => router.push(`/care/plans/detail/?id=${plan.id}`)} /> : null}
     </>
   );

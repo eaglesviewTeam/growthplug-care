@@ -38,7 +38,7 @@ export interface EvidenceClassificationView {
   /** 0 to 1. */
   confidence: number;
   status: ClassificationStatusValue;
-  /** `rules` for the keyword scorer, or `anthropic:<model>` when Claude refined it. */
+  /** `rules` for the keyword scorer, or `gemini:<model>` when Gemini refined it. */
   provider: string;
   createdAt: string;
   reviewedByName: string | null;
@@ -90,7 +90,7 @@ export interface RegulatoryUpdateDetail extends RegulatoryUpdateSummary {
   affectedRequirements: RegulatoryAffectedRequirement[];
   reviewedByName: string | null;
   reviewedAt: string | null;
-  /** `rules` or `anthropic:<model>`: how the impact was worked out the last time it was analysed. */
+  /** `rules` or `gemini:<model>`: how the impact was worked out the last time it was analysed. */
   analysisProvider: string | null;
 }
 
@@ -176,7 +176,7 @@ export interface ImprovementPlanSummary {
   careHomeName: string | null;
   status: ImprovementPlanStatusValue;
   isGenerated: boolean;
-  /** `template` or `anthropic:<model>` for generated plans. */
+  /** `template` or `gemini:<model>` for generated plans. */
   provider: string | null;
   stepCount: number;
   stepsWithActions: number;
@@ -255,7 +255,7 @@ export interface ManagementReportDraft {
   sections: ManagementReportSection[];
   references: ManagementReportReference[];
   /** `anthropic` when Claude wrote the narrative, `template` when the fixed wording was used. */
-  provider: 'anthropic' | 'template';
+  provider: 'gemini' | 'template';
   draft: true;
   generatedAt: string;
   remainingToday: number;
@@ -289,8 +289,8 @@ export interface IntelligenceStats {
 }
 
 export interface IntelligenceCapabilities {
-  /** `anthropic` when an API key is set, otherwise the rule-based fallback. */
-  provider: 'anthropic' | 'rules';
+  /** `gemini` when an API key is set, otherwise the rule-based fallback. */
+  provider: 'gemini' | 'rules';
   dailyReportLimit: number;
   remainingReportsToday: number;
 }

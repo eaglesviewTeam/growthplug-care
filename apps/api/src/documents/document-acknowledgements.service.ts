@@ -96,6 +96,9 @@ export class DocumentAcknowledgementsService {
       acknowledgedAt: row.acknowledgedAt?.toISOString() ?? null,
       hasFile: !!row.version.evidenceId,
       fileName: row.version.fileName,
+      readToEnd: !!row.readToEndAt,
+      quizPassedAt: row.quizPassedAt?.toISOString() ?? null,
+      quizBestPercent: row.quizBestPercent,
     }));
     return Pagination.of(data, total, query) as unknown as Paginated<MyAcknowledgementView>;
   }
@@ -109,6 +112,7 @@ export class DocumentAcknowledgementsService {
       fileName: row.version.fileName,
       text: row.version.extractedText ? row.version.extractedText.slice(0, OPEN_TEXT_LIMIT) : null,
       openedAt: openedAt.toISOString(),
+      readToEnd: !!row.readToEndAt,
     };
   }
 

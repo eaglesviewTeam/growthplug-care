@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 import type { RequestUser } from '@growthplug-care/shared-types';
@@ -9,9 +10,12 @@ import { MAX_UPLOAD_BYTES } from '../evidence/constants/evidence.constants';
 import type { UploadedFileInput } from '../evidence/evidence.service';
 import { AddCommentDto } from '../tasks/dto/task.dto';
 import { DocumentAcknowledgementsService } from './document-acknowledgements.service';
+import { DocumentQuizService } from './document-quiz.service';
 import { DocumentCategoriesService } from './document-categories.service';
 import { DocumentVersionsService } from './document-versions.service';
 import { DocumentsService } from './documents.service';
+import { QUIZ_ATTEMPTS_PER_MINUTE } from './constants/policy-quiz.constants';
+import { SubmitPolicyQuizDto } from './dto/policy-quiz.dto';
 import { AddVersionDto, ArchiveDocumentDto, CreateDocumentDto, DecideVersionDto, ListDocumentsDto, ListMyAcknowledgementsDto, RejectVersionDto, SaveCategoryDto, UpdateDocumentDto } from './dto/document.dto';
 
 const upload = () => FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
@@ -24,6 +28,7 @@ export class DocumentsController {
     private readonly versions: DocumentVersionsService,
     private readonly categories: DocumentCategoriesService,
     private readonly acknowledgements: DocumentAcknowledgementsService,
+    private readonly quizzes: DocumentQuizService,
   ) {}
 
   // ── categories ────────────────────────────────────────────────────────────
@@ -73,6 +78,26 @@ export class DocumentsController {
   @HttpCode(200)
   acknowledge(@CurrentUser() user: RequestUser, @Param('id') id: string) {
     return this.acknowledgements.acknowledge(user, id);
+  }
+
+  @Post('my-acknowledgements/:id/finished-reading')
+  @HttpCode(200)
+  finishedReading(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.quizzes.finishedReading(user, id);
+  }
+
+  @Post('my-acknowledgements/:id/quiz')
+  @HttpCode(200)
+  @Throttle({ default: { limit: QUIZ_ATTEMPTS_PER_MINUTE, ttl: 60_000 } })
+  quiz(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.quizzes.quiz(user, id);
+  }
+
+  @Post('my-acknowledgements/:id/quiz/answers')
+  @HttpCode(200)
+  @Throttle({ default: { limit: QUIZ_ATTEMPTS_PER_MINUTE, ttl: 60_000 } })
+  submitQuiz(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: SubmitPolicyQuizDto) {
+    return this.quizzes.submit(user, id, dto);
   }
 
   // ── library ───────────────────────────────────────────────────────────────

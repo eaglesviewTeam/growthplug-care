@@ -172,6 +172,11 @@ export interface MyAcknowledgementView {
   acknowledgedAt: string | null;
   hasFile: boolean;
   fileName: string | null;
+  /** The person reached the end of the policy text, so the quiz is open to them. */
+  readToEnd: boolean;
+  /** When the person first passed the quiz: the "policy understood" badge. */
+  quizPassedAt: string | null;
+  quizBestPercent: number | null;
 }
 
 export interface OpenedAcknowledgement {
@@ -180,6 +185,7 @@ export interface OpenedAcknowledgement {
   /** The extracted text, shown when there is no file to download (and as a quick read otherwise). */
   text: string | null;
   openedAt: string;
+  readToEnd: boolean;
 }
 
 export interface DocumentStats {

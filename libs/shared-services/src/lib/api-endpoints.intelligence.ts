@@ -2,6 +2,7 @@
 export const INTELLIGENCE_ENDPOINTS = {
   stats: '/intelligence/stats',
   capabilities: '/intelligence/capabilities',
+  draft: '/ai/draft',
   evidence: {
     list: '/intelligence/evidence',
     classify: (evidenceId: string) => `/intelligence/evidence/classify/${evidenceId}`,

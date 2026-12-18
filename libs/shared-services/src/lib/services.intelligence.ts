@@ -1,5 +1,7 @@
 import type {
   AcceptClassificationInput,
+  AiDraftInput,
+  AiDraftResult,
   CreatePlanActionsInput,
   DraftManagementReportInput,
   EvidenceClassificationView,
@@ -27,6 +29,7 @@ export function createIntelligenceServices(api: ApiClient) {
   return {
     stats: () => api.get<IntelligenceStats>(E.stats),
     capabilities: () => api.get<IntelligenceCapabilities>(E.capabilities),
+    draft: (input: AiDraftInput) => api.post<AiDraftResult>(E.draft, input),
     evidence: {
       list: (query?: ListQuery) => api.get<Paginated<EvidenceClassificationView>>(E.evidence.list, query),
       classify: (evidenceId: string) => api.post<EvidenceClassificationView>(E.evidence.classify(evidenceId)),
