@@ -1,5 +1,5 @@
 /** Which engine wrote an answer. `local` is the keyword-based fallback used when no AI key is configured. */
-export const ASSISTANT_PROVIDERS = ['gemini', 'local'] as const;
+export const ASSISTANT_PROVIDERS = ['gemini', 'anthropic', 'local'] as const;
 export type AssistantProviderName = (typeof ASSISTANT_PROVIDERS)[number];
 
 export const ASSISTANT_REFERENCE_TYPES = ['DOCUMENT', 'REQUIREMENT', 'AUDIT', 'ACTION', 'REGISTER'] as const;
