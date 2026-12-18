@@ -1,3 +1,4 @@
+import type { ProductGuide } from '@growthplug-care/shared-types';
 import type { CSSProperties, ReactNode } from 'react';
 
 export type Tone = 'g' | 'a' | 'r' | 'b' | 'n';
@@ -216,4 +217,11 @@ export interface SelectMenuProps {
 export interface SelectProps extends Omit<SelectMenuProps, 'options' | 'onChange' | 'placeholder'> {
   onChange?: (event: { target: { value: string } }) => void;
   children?: ReactNode;
+}
+
+export interface ProductGuideViewerProps {
+  /** The guides this person may open, in the order to list them. One guide hides the guide switcher. */
+  guides: ProductGuide[];
+  /** Shown above the guide name, for example "GrowthPlug Care". */
+  title?: string;
 }
