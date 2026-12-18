@@ -66,6 +66,11 @@ export class ActionChecklistService {
     });
   }
 
+  /** The action plan steps still to be ticked. Evidence lines are ticked by the person who verifies, so they do not count. */
+  planStepsLeft(actionId: string): Promise<number> {
+    return this.prisma.actionChecklistItem.count({ where: { actionId, kind: 'PLAN', completed: false } });
+  }
+
   /** Percentage of steps ticked, or null when the action has no steps. */
   async progress(actionId: string): Promise<number | null> {
     const [total, done] = await Promise.all([

@@ -87,6 +87,7 @@ export class CreateCheckDto {
   @IsInt() @Min(1) @Max(1095) frequencyDays: number;
   @IsDateString() nextDueAt: string;
   @IsUUID() @IsOptional() assigneeId?: string;
+  @IsString() @IsOptional() @MaxLength(4000) steps?: string;
 }
 
 export class UpdateCheckDto {
@@ -94,6 +95,7 @@ export class UpdateCheckDto {
   @IsInt() @Min(1) @Max(1095) @IsOptional() frequencyDays?: number;
   @IsDateString() @IsOptional() nextDueAt?: string;
   @IsUUID() @IsOptional() assigneeId?: string;
+  @IsString() @IsOptional() @MaxLength(4000) steps?: string;
   @IsBoolean() @IsOptional() isActive?: boolean;
 }
 
@@ -108,6 +110,10 @@ export class RecordCheckDto {
   /** Staff expected who did not take part. */
   @IsArray() @ArrayMaxSize(500) @IsUUID('all', { each: true }) @IsOptional() absentIds?: string[];
   @IsBoolean() @IsOptional() raiseAction?: boolean;
+}
+
+export class MissedDrillsDto {
+  @IsUUID() @IsOptional() readonly careHomeId?: string;
 }
 
 export class ListChecksDto extends PaginationOptionsDto {

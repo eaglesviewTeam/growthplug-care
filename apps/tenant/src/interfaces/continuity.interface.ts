@@ -1,6 +1,6 @@
 import type { ContinuityContactView } from '@growthplug-care/shared-types';
 
-export type ContinuityTab = 'plans' | 'checks';
+export type ContinuityTab = 'plans' | 'checks' | 'missed';
 
 /** A contact as typed into the form, before it is saved. */
 export interface ContactFormRow {

@@ -48,6 +48,7 @@ export function toCheckSummary(row: any, assigneeNames: Map<string, string>, las
     checkType: row.checkType as PreparednessCheckType,
     title: row.title,
     frequencyDays: row.frequencyDays,
+    steps: row.steps ?? null,
     nextDueAt: row.nextDueAt.toISOString(),
     lastCompletedAt: row.lastCompletedAt?.toISOString() ?? null,
     lastOutcome,

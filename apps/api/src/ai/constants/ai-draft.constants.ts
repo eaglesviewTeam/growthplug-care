@@ -23,6 +23,7 @@ export const AI_DRAFT_BRIEFS: Record<AiDraftPurpose, string> = {
   HANDOVER_NOTE: 'Write a handover note for the next shift in short lines: how the person or home is, anything that changed, and what needs doing or watching. Use only the facts given.',
   DAILY_NOTE: 'Write a factual daily note of 2 to 4 sentences in the past tense, with no opinion, using only the facts given.',
   ACTIVITY_SUMMARY: 'Summarise the activities listed in 3 to 5 sentences: what took place, how people took part, and anything to follow up. Use only what is listed.',
+  DRILL_STEPS: 'Write 5 to 8 numbered steps a care home follows to carry out this drill or test and record it, in order, using general good practice for UK care homes. Include who to tell, what to check and what to write down afterwards.',
   LESSON_WHAT_HAPPENED: 'Write 2 to 4 factual sentences saying what happened, in order, without blame.',
   LESSON_WHAT_WE_LEARNED: 'Write 2 to 4 sentences saying what the team learned, focused on systems and practice, not individuals.',
   LESSON_WHAT_WE_WILL_CHANGE: 'Write 3 to 5 numbered changes to practice that follow from the lesson, each one specific enough to check.',

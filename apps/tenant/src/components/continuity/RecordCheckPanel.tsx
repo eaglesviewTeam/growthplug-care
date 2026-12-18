@@ -56,6 +56,7 @@ export function RecordCheckPanel({ check, onClose, onRecorded }: { check: Prepar
       footer={<><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Record the result'}</button></>}
     >
       <p className="muted small-text" style={{ marginTop: 0 }}>{check.careHomeName}</p>
+      {check.steps ? <details style={{ marginBottom: '1rem' }}><summary style={{ fontWeight: 600, cursor: 'pointer' }}>Steps to follow</summary><p style={{ whiteSpace: 'pre-wrap', margin: '.5rem 0 0' }}>{check.steps}</p></details> : null}
       <div className="form-grid">
         <TextField label="Date it was done" type="date" value={form.performedAt} onChange={set('performedAt')} />
         <SelectField label="How did it go?" value={form.outcome} onChange={set('outcome')} options={CHECK_OUTCOME_OPTIONS} />
