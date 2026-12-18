@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CQC_DOMAINS, type InspectionOutcomeView } from '@growthplug-care/shared-types';
-import { ConfirmDialog, SideSlider, StatusBadge, formatDate, toast } from '@growthplug-care/shared-ui';
+import { ConfirmDialog, PageHeader, StatusBadge, formatDate, toast } from '@growthplug-care/shared-ui';
 import { CQC_DOMAIN_LABELS } from '../../constants/cqc';
 import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
@@ -19,7 +20,8 @@ import { ReportReaderPanel } from './ReportReaderPanel';
  * One official inspection outcome: its five key-question ratings, the report files, the changes made to it, and the
  * actions raised from it. An outcome can be edited or archived, never deleted.
  */
-export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: InspectionOutcomeView; onClose: () => void; onChanged: () => void }) {
+export function OutcomeDetailView({ outcome }: { outcome: InspectionOutcomeView }) {
+  const router = useRouter();
   const canEdit = usePermission('compliance:edit', outcome.careHomeId);
   const canRaise = usePermission('correctiveAction:create', outcome.careHomeId);
   const [current, setCurrent] = useState(outcome);
@@ -29,7 +31,7 @@ export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: I
   const [trailKey, setTrailKey] = useState(0);
   const archived = !!current.archivedAt;
 
-  const refresh = (next: InspectionOutcomeView) => { setCurrent(next); setTrailKey((value) => value + 1); onChanged(); };
+  const refresh = (next: InspectionOutcomeView) => { setCurrent(next); setTrailKey((value) => value + 1); };
 
   async function toggleArchive() {
     try {
@@ -43,12 +45,20 @@ export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: I
   }
 
   return (
-    <SideSlider title={`${current.reference} · ${current.careHomeName}`} open onClose={onClose} footer={<>
-      {canEdit ? <button type="button" className="btn" onClick={() => (archived ? void toggleArchive() : setArchiving(true))}>{archived ? 'Restore' : 'Archive'}</button> : null}
-      {canEdit && !archived ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit</button> : null}
-      {canRaise && !archived ? <button type="button" className="btn primary" onClick={() => setRaising(true)}>＋ Create action</button> : null}
-    </>}>
+    <>
+      <PageHeader
+        title={`${current.reference} · ${current.careHomeName}`}
+        subtitle={`${current.inspectorBody} inspection on ${formatDate(current.inspectedAt)}`}
+        actions={<>
+          <button type="button" className="btn" onClick={() => router.push('/compliance/cqc/assessments/?group=EXTERNAL')}>← Back to inspections</button>
+          {canEdit ? <button type="button" className="btn" onClick={() => (archived ? void toggleArchive() : setArchiving(true))}>{archived ? 'Restore' : 'Archive'}</button> : null}
+          {canEdit && !archived ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit</button> : null}
+          {canRaise && !archived ? <button type="button" className="btn primary" onClick={() => setRaising(true)}>＋ Create action</button> : null}
+        </>}
+      />
+      <div className="stack">
       {archived ? <div className="alert a"><span>Archived on {formatDate(current.archivedAt as string)}. It stays on record but is left out of the overview.</span></div> : null}
+      <div className="card">
       <div className="grid auto" style={{ gap: '1rem' }}>
         <div><div className="muted small-text">Inspected by</div><strong>{current.inspectorBody}</strong></div>
         <div><div className="muted small-text">Inspected on</div><strong>{formatDate(current.inspectedAt)}</strong></div>
@@ -64,12 +74,14 @@ export function OutcomeDetailPanel({ outcome, onClose, onChanged }: { outcome: I
       {current.summary ? <><h3>Summary</h3><p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{current.summary}</p></> : null}
       {current.reportUrl ? <p><a href={current.reportUrl} target="_blank" rel="noopener noreferrer" className="btn small">Open the published report</a></p> : null}
       <p className="small-text"><Link href={`/actions/inspection/?sourceId=${current.id}`}>{current.openActionCount} open action{current.openActionCount === 1 ? '' : 's'} raised from this report</Link></p>
+      </div>
       {canEdit && !archived ? <ReportReaderPanel outcome={current} canRaise={canRaise} onRaised={() => refresh(current)} /> : null}
       <AttachmentsPanel entityType="InspectionOutcome" entityId={current.id} careHomeId={current.careHomeId} title="Report and evidence" canEdit={false} key={editing ? 'editing' : 'viewing'} />
       <AuditTrail entityType="InspectionOutcome" entityId={current.id} refreshKey={trailKey} />
       {editing ? <RecordOutcomePanel outcome={current} onClose={() => setEditing(false)} onSaved={refresh} /> : null}
       {raising ? <RaiseActionPanel seed={{ sourceType: 'INSPECTION', sourceId: current.id, careHomeId: current.careHomeId, title: `Put right: ${current.reference} finding`, sourceLabel: `${current.reference} (${current.inspectorBody}, ${formatDate(current.inspectedAt)})` }} onClose={() => setRaising(false)} onRaised={() => refresh(current)} /> : null}
       <ConfirmDialog open={archiving} title="Archive this outcome?" message="It is kept with its full history and can be restored, but no longer counts towards the overview." confirmLabel="Archive" onConfirm={toggleArchive} onCancel={() => setArchiving(false)} />
-    </SideSlider>
+      </div>
+    </>
   );
 }

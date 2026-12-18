@@ -26,13 +26,17 @@ export class InspectionOutcomesService {
   ) {}
 
   async list(user: RequestUser, query: InspectionOutcomeQueryDto): Promise<Paginated<InspectionOutcomeView>> {
+    const search = query.search?.trim();
+    // Outcomes keep only a home id, so a search by home name first finds the homes it matches.
+    const homesByName = search ? await this.prisma.careHome.findMany({ where: { organisationId: user.organisationId, name: { contains: search, mode: 'insensitive' } }, select: { id: true } }) : [];
+    const textMatch = searchFilter(search, ['reference', 'inspectorBody', 'summary']);
     const where = {
       ...scopeToOrganisation(user.organisationId),
       ...this.access.homeFilter(user, 'compliance:view', 'careHomeId'),
       deletedAt: null,
       archivedAt: query.archived === 'true' ? { not: null } : null,
       ...(query.careHomeId ? { careHomeId: query.careHomeId } : {}),
-      ...searchFilter(query.search, ['reference', 'inspectorBody', 'summary']),
+      ...(search ? { OR: [...(textMatch.OR ?? []), ...(homesByName.length ? [{ careHomeId: { in: homesByName.map((home) => home.id) } }] : [])] } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.inspectionOutcome.findMany({ where, orderBy: { inspectedAt: 'desc' }, skip: query.skip, take: query.limit }),

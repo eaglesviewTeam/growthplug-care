@@ -171,7 +171,7 @@ export class ActionSourcesService {
       const finding = await this.prisma.auditFinding.findFirst({ where: { id: action.sourceId }, select: { auditId: true } });
       return finding ? `/audits/detail/?id=${finding.auditId}` : null;
     }
-    if (action.sourceType === 'INSPECTION') return `/compliance/cqc/assessments/?outcome=${action.sourceId}`;
+    if (action.sourceType === 'INSPECTION') return `/compliance/cqc/assessments/outcome/?id=${action.sourceId}`;
     if (action.sourceType === 'COMPLIANCE_REVIEW') {
       const review = await this.prisma.complianceReview.findFirst({ where: { id: action.sourceId }, select: { assignmentId: true } });
       return review ? `/compliance/detail/?id=${review.assignmentId}` : null;
