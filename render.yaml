@@ -17,7 +17,9 @@ services:
     # wakes does not rebuild, so putting this in startCommand would re-run it on every
     # wake. DIRECT_URL (the schema's directUrl) is used for migrations automatically.
     # db:seed:prod only creates the platform admin when SEED_ADMIN_EMAIL is set.
-    buildCommand: npm install --include=dev --include=optional --legacy-peer-deps && npx prisma generate --schema=libs/db/src/prisma/schema.prisma && npx prisma migrate deploy --schema=libs/db/src/prisma/schema.prisma && npm run db:seed:prod && npx nx build api
+    # storage:sync-files puts any missing demo evidence file into Cloudinary or the bucket (STORAGE_PROVIDER); it does nothing
+    # for a database without demo data or without remote storage.
+    buildCommand: npm install --include=dev --include=optional --legacy-peer-deps && npx prisma generate --schema=libs/db/src/prisma/schema.prisma && npx prisma migrate deploy --schema=libs/db/src/prisma/schema.prisma && npm run db:seed:prod && (npm run storage:sync-files || true) && npx nx build api
     startCommand: node dist/apps/api/main.js
     envVars:
       - key: NODE_ENV
