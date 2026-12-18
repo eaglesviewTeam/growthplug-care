@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { SelectField, SideSlider, TextField, toast } from '@growthplug-care/shared-ui';
+import { SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
 import { PREPAREDNESS_CHECK_TYPE_LABELS, PREPAREDNESS_DEFAULT_FREQUENCY_DAYS, type PreparednessCheckSummary, type PreparednessCheckType } from '@growthplug-care/shared-types';
+import { AiDraftButton } from '../actions/AiDraftButton';
 import { CHECK_TYPE_OPTIONS } from '../../constants/continuity';
 import { services } from '../../lib/api';
 import { useUserChoices } from '../../lib/useUserChoices';
@@ -30,6 +31,7 @@ export function CheckFormPanel({ check, onClose, onSaved }: CheckFormPanelProps)
     frequencyDays: String(check?.frequencyDays ?? ''),
     nextDueAt: dateInput(check?.nextDueAt) || inAWeek(),
     assigneeId: check?.assigneeId ?? '',
+    steps: check?.steps ?? '',
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
@@ -53,8 +55,8 @@ export function CheckFormPanel({ check, onClose, onSaved }: CheckFormPanelProps)
     setBusy(true);
     try {
       const due = new Date(`${form.nextDueAt}T12:00:00Z`).toISOString();
-      if (check) await services.continuity.updateCheck(check.id, { title: form.title.trim(), frequencyDays: days, nextDueAt: due, assigneeId: form.assigneeId || undefined });
-      else await services.continuity.createCheck({ careHomeId: form.careHomeId, checkType: form.checkType, title: form.title.trim(), frequencyDays: days, nextDueAt: due, assigneeId: form.assigneeId || undefined });
+      if (check) await services.continuity.updateCheck(check.id, { title: form.title.trim(), frequencyDays: days, nextDueAt: due, assigneeId: form.assigneeId || undefined, steps: form.steps });
+      else await services.continuity.createCheck({ careHomeId: form.careHomeId, checkType: form.checkType, title: form.title.trim(), frequencyDays: days, nextDueAt: due, assigneeId: form.assigneeId || undefined, steps: form.steps.trim() || undefined });
       toast(check ? 'Check saved.' : 'Check set up.');
       onSaved();
       onClose();
@@ -80,6 +82,8 @@ export function CheckFormPanel({ check, onClose, onSaved }: CheckFormPanelProps)
         <TextField label="Next due on" type="date" value={form.nextDueAt} onChange={set('nextDueAt')} />
       </div>
       <SelectField label="Who carries it out?" value={form.assigneeId} onChange={set('assigneeId')} options={people} placeholder="The home manager" hint="They are sent a task a week before it is due." />
+      <TextAreaField label="Steps to follow" value={form.steps} onChange={set('steps')} rows={6} hint="One step per line. The person recording the result sees them." />
+      <AiDraftButton purpose="DRILL_STEPS" title={form.title} existing={form.steps} onDraft={set('steps')} />
     </SideSlider>
   );
 }

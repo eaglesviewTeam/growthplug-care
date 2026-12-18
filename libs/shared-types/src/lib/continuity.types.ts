@@ -115,6 +115,8 @@ export interface PreparednessCheckSummary {
   checkType: PreparednessCheckType;
   title: string;
   frequencyDays: number;
+  /** What to do during the drill or test, one step per line. */
+  steps: string | null;
   nextDueAt: string;
   lastCompletedAt: string | null;
   lastOutcome: CheckOutcome | null;

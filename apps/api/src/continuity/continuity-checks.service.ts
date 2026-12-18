@@ -79,6 +79,7 @@ export class ContinuityChecksService {
         careHomeId: home.id,
         checkType: dto.checkType as never,
         title: dto.title.trim(),
+        steps: dto.steps?.trim() || null,
         frequencyDays: dto.frequencyDays,
         nextDueAt: new Date(dto.nextDueAt),
         assigneeId: dto.assigneeId ?? null,
@@ -97,6 +98,7 @@ export class ContinuityChecksService {
       where: { id },
       data: {
         title: dto.title?.trim(),
+        steps: dto.steps === undefined ? undefined : dto.steps.trim() || null,
         frequencyDays: dto.frequencyDays,
         nextDueAt: dto.nextDueAt ? new Date(dto.nextDueAt) : undefined,
         assigneeId: dto.assigneeId,

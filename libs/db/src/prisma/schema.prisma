@@ -3367,6 +3367,8 @@ model PreparednessCheck {
   checkType       PreparednessCheckType @map("check_type")
   title           String
   frequencyDays   Int                   @map("frequency_days")
+  /// What to do during the drill or test, one step per line.
+  steps           String?
   nextDueAt       DateTime              @map("next_due_at")
   lastCompletedAt DateTime?             @map("last_completed_at")
   assigneeId      String?               @map("assignee_id")
