@@ -35,6 +35,7 @@
   "dependencies": {
     "@ai-sdk/google": "^4.0.145",
     "@google-cloud/storage": "^9.0.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@nestjs/common": "^11.0.15",
     "@nestjs/config": "^4.0.3",
     "@nestjs/core": "^11.0.15",
