@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import { startOfUtcDay } from '@growthplug-care/shared-utils';
-import { hasPermission, type DrillPerson, type Paginated, type PreparednessCheckDetail, type PreparednessCheckSummary, type RequestUser } from '@growthplug-care/shared-types';
+import { hasPermission, type DrillPerson, type MissedDrillRow, type Paginated, type PreparednessCheckDetail, type PreparednessCheckSummary, type RequestUser } from '@growthplug-care/shared-types';
 import { AccessService } from '../access/access.service';
 import { ActionsService } from '../actions/actions.service';
 import { ActivityService } from '../activity/activity.service';
@@ -115,6 +115,35 @@ export class ContinuityChecksService {
     await this.prisma.preparednessCheck.update({ where: { id }, data: { isActive: false, updatedBy: CreatorHelper.resolve(user) } });
     await this.tasks.completeForSource(PREPAREDNESS_CHECK_ENTITY, id, 'CONTINUITY');
     await this.auditLog.record(user, { action: 'continuity.check.deactivated', entityType: PREPAREDNESS_CHECK_ENTITY, entityId: id, careHomeId: row.careHomeId });
+  }
+
+  /** For each active drill, the people recorded as missing from its most recent session. Drills with no one missing are left out. */
+  async missedLastDrill(user: RequestUser, careHomeId?: string): Promise<MissedDrillRow[]> {
+    const checks = await this.prisma.preparednessCheck.findMany({
+      where: { ...this.visibleTo(user), isActive: true, deletedAt: null, ...(careHomeId ? { careHomeId } : {}) },
+      include: { careHome: { select: { name: true } } },
+      take: 500,
+    });
+    if (!checks.length) return [];
+    const latest = await this.prisma.preparednessRecord.findMany({
+      where: { checkId: { in: checks.map((check) => check.id) } },
+      orderBy: [{ checkId: 'asc' }, { performedAt: 'desc' }],
+      distinct: ['checkId'],
+      include: { attendance: true },
+    });
+    const people = await this.peopleById(latest.flatMap((record) => record.attendance.filter((entry) => !entry.attended).map((entry) => entry.userId)));
+    const byCheck = new Map(checks.map((check) => [check.id, check]));
+    return latest
+      .filter((record) => record.attendance.some((entry) => !entry.attended))
+      .map((record) => {
+        const check = byCheck.get(record.checkId)!;
+        return {
+          checkId: check.id, title: check.title, careHomeId: check.careHomeId, careHomeName: check.careHome.name, performedAt: record.performedAt.toISOString(),
+          attendedCount: record.attendance.filter((entry) => entry.attended).length,
+          absent: record.attendance.filter((entry) => !entry.attended).map((entry) => people.get(entry.userId) ?? { id: entry.userId, name: 'Former colleague', jobTitle: null }),
+        };
+      })
+      .sort((a, b) => b.absent.length - a.absent.length || a.title.localeCompare(b.title));
   }
 
   /** The staff who work at the check's home: who can be marked as having taken part in a drill. */

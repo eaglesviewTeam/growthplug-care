@@ -110,6 +110,10 @@ export class RecordCheckDto {
   @IsBoolean() @IsOptional() raiseAction?: boolean;
 }
 
+export class MissedDrillsDto {
+  @IsUUID() @IsOptional() readonly careHomeId?: string;
+}
+
 export class ListChecksDto extends PaginationOptionsDto {
   @IsUUID() @IsOptional() readonly careHomeId?: string;
   @IsIn(checkTypes) @IsOptional() readonly checkType?: string;

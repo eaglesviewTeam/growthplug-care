@@ -12,6 +12,7 @@ export const CONTINUITY_ENDPOINTS = {
   planActivity: (id: string) => `/continuity/plans/${id}/activity`,
   checks: '/continuity/checks',
   check: (id: string) => `/continuity/checks/${id}`,
+  missedDrills: '/continuity/checks/missed-last-drill',
   checkPeople: (id: string) => `/continuity/checks/${id}/people`,
   checkRecords: (id: string) => `/continuity/checks/${id}/records`,
 } as const;

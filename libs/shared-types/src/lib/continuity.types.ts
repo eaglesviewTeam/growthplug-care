@@ -143,6 +143,17 @@ export interface DrillPerson {
   jobTitle: string | null;
 }
 
+/** A drill whose latest recorded session was missed by some of the staff expected at it. */
+export interface MissedDrillRow {
+  checkId: string;
+  title: string;
+  careHomeId: string;
+  careHomeName: string;
+  performedAt: string;
+  attendedCount: number;
+  absent: DrillPerson[];
+}
+
 export interface PreparednessCheckDetail extends PreparednessCheckSummary {
   records: PreparednessRecordView[];
   permissions: { canRecord: boolean; canEdit: boolean };
