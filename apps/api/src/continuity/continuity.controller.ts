@@ -14,6 +14,7 @@ import {
   EmergencyQueryDto,
   ExercisePlanDto,
   ListChecksDto,
+  MissedDrillsDto,
   ListPlansDto,
   OverviewQueryDto,
   RecordCheckDto,
@@ -124,6 +125,13 @@ export class ContinuityController {
   @RequirePermission('continuity', 'create')
   createCheck(@CurrentUser() user: RequestUser, @Body() dto: CreateCheckDto) {
     return this.checks.create(user, dto);
+  }
+
+  /** Staff who missed the latest recorded session of each drill. It must stay above the ':id' route. */
+  @Get('checks/missed-last-drill')
+  @RequirePermission('continuity', 'view')
+  missedLastDrill(@CurrentUser() user: RequestUser, @Query() query: MissedDrillsDto) {
+    return this.checks.missedLastDrill(user, query.careHomeId);
   }
 
   @Get('checks/:id')

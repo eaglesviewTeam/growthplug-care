@@ -8,6 +8,7 @@ import { KpiCard, PageHeader, formatDate } from '@growthplug-care/shared-ui';
 import { CheckFormPanel } from '../../../components/continuity/CheckFormPanel';
 import { ChecksTab } from '../../../components/continuity/ChecksTab';
 import { PlanFormPanel } from '../../../components/continuity/PlanFormPanel';
+import { MissedDrillsTab } from '../../../components/continuity/MissedDrillsTab';
 import { PlansTab } from '../../../components/continuity/PlansTab';
 import type { ContinuityTab } from '../../../interfaces/continuity.interface';
 import { services } from '../../../lib/api';
@@ -20,7 +21,7 @@ function ContinuityView() {
   const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const homes = useCareHomeStore((state) => state.homes);
   const canCreate = usePermission('continuity:create');
-  const [tab, setTab] = useState<ContinuityTab>(params.get('tab') === 'checks' ? 'checks' : 'plans');
+  const [tab, setTab] = useState<ContinuityTab>(params.get('tab') === 'checks' ? 'checks' : params.get('tab') === 'missed' ? 'missed' : 'plans');
   const [overview, setOverview] = useState<ContinuityOverview | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [writing, setWriting] = useState(false);
@@ -57,8 +58,9 @@ function ContinuityView() {
       <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'plans'} className={tab === 'plans' ? 'on' : ''} onClick={() => setTab('plans')}>Plans</button>
         <button type="button" role="tab" aria-selected={tab === 'checks'} className={tab === 'checks' ? 'on' : ''} onClick={() => setTab('checks')}>Drills and checks</button>
+        <button type="button" role="tab" aria-selected={tab === 'missed'} className={tab === 'missed' ? 'on' : ''} onClick={() => setTab('missed')}>Missed the last drill</button>
       </div>
-      {tab === 'plans' ? <PlansTab reloadKey={reloadKey} /> : <ChecksTab reloadKey={reloadKey} onChanged={refresh} />}
+      {tab === 'plans' ? <PlansTab reloadKey={reloadKey} /> : tab === 'missed' ? <MissedDrillsTab reloadKey={reloadKey} /> : <ChecksTab reloadKey={reloadKey} onChanged={refresh} />}
       {writing ? <PlanFormPanel onClose={() => setWriting(false)} onSaved={(plan) => router.push(`/continuity/detail/?id=${plan.id}`)} /> : null}
       {settingUp ? <CheckFormPanel onClose={() => setSettingUp(false)} onSaved={() => { setTab('checks'); refresh(); }} /> : null}
     </>

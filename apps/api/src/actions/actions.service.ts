@@ -254,6 +254,9 @@ export class ActionsService {
 
   async submit(user: RequestUser, id: string, dto: SubmitActionDto): Promise<CorrectiveActionDetail> {
     const action = await this.requireWorkable(user, id);
+    // 100% has to mean the plan is done, so every step of it must be ticked first.
+    const stepsLeft = await this.checklist.planStepsLeft(id);
+    if (stepsLeft) throw new BadRequestException(`Tick off the ${stepsLeft === 1 ? 'last step' : `${stepsLeft} steps`} of the action plan before you submit it.`);
     await this.prisma.correctiveAction.update({ where: { id }, data: { status: 'SUBMITTED', progress: 100, submittedAt: new Date(), updatedBy: CreatorHelper.resolve(user) } });
     await this.tasks.completeForSource(ACTION_ENTITY, id, 'CORRECTIVE_ACTION');
     const verifiers = (await this.access.usersWithPermission(user.organisationId, 'correctiveAction:verify', action.careHomeId)).filter((verifier) => verifier !== action.ownerId);

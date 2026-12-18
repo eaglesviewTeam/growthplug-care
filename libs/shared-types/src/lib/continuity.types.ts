@@ -115,6 +115,8 @@ export interface PreparednessCheckSummary {
   checkType: PreparednessCheckType;
   title: string;
   frequencyDays: number;
+  /** What to do during the drill or test, one step per line. */
+  steps: string | null;
   nextDueAt: string;
   lastCompletedAt: string | null;
   lastOutcome: CheckOutcome | null;
@@ -141,6 +143,17 @@ export interface DrillPerson {
   id: string;
   name: string;
   jobTitle: string | null;
+}
+
+/** A drill whose latest recorded session was missed by some of the staff expected at it. */
+export interface MissedDrillRow {
+  checkId: string;
+  title: string;
+  careHomeId: string;
+  careHomeName: string;
+  performedAt: string;
+  attendedCount: number;
+  absent: DrillPerson[];
 }
 
 export interface PreparednessCheckDetail extends PreparednessCheckSummary {
