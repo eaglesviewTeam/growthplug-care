@@ -27,7 +27,7 @@ import { DEMO_PEOPLE_STAFF } from './seeds/demo-people.constants';
 import { seedTransport } from './seeds/transport.seed';
 import { seedComplaints } from './seeds/complaints.seed';
 import { seedComplianceFeedback } from './seeds/compliance-feedback.seed';
-import { seedDocuments } from './seeds/documents.seed';
+import { refreshDemoPolicyText, seedDocuments } from './seeds/documents.seed';
 import { seedIncidents } from './seeds/incidents.seed';
 import { seedDemoRisks } from './seeds/risks.seed';
 import { seedFollowThrough } from './seeds/follow-through.seed';
@@ -60,6 +60,7 @@ async function seedDemo(prisma: PrismaClient): Promise<void> {
   if (existing) {
     console.log('Demo organisation already exists — existing records are left as they are.');
     await topUpPeople(prisma, existing.id);
+    console.log(`Full wording given to ${await refreshDemoPolicyText(prisma, existing.id)} demo policy versions.`);
     return printLogins();
   }
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);

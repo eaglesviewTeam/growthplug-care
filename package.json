@@ -24,7 +24,7 @@
     "db:studio": "npx prisma studio",
     "migration:run": "npx prisma migrate deploy",
     "test:e2e": "bash scripts/e2e.sh",
-    "db:seed": "ts-node --transpile-only -P tsconfig.seed.json libs/db/src/seed.ts",
+    "db:seed": "ts-node --transpile-only -P tsconfig.seed.json -r ./scripts/register-seed-storage.ts libs/db/src/seed.ts",
     "db:reset": "bash scripts/db-reset.sh",
     "storage:sync-files": "ts-node --transpile-only -P tsconfig.seed.json scripts/sync-evidence-files.ts",
     "db:seed:prod": "ts-node --transpile-only -P tsconfig.seed.json libs/db/src/production-seed.ts",

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import type { MfaEnrolment, SessionView } from '@growthplug-care/shared-types';
 import { PageHeader, TextField, formatDateTime, toast } from '@growthplug-care/shared-ui';
+import { MyTrainingBadgesCard } from '../../../components/workforce/TrainingBadgesCard';
 import { PolicyBadgesCard } from '../../../components/documents/PolicyBadgesCard';
 import { PersonPhotoControls } from '../../../components/PersonPhotoControls';
 import { services } from '../../../lib/api';
@@ -124,6 +125,7 @@ export default function ProfilePage() {
     <>
       <PageHeader title="My profile and security" subtitle={`${profile?.displayName} · ${profile?.email}`} />
       {profile ? <PolicyBadgesCard /> : null}
+      {profile ? <MyTrainingBadgesCard /> : null}
       {profile ? <div className="card" style={{ marginBottom: '1rem' }}><h3 style={{ marginTop: 0 }}>Your photo</h3><PersonPhotoControls userId={profile.id} name={profile.displayName} size={80} canEdit /></div> : null}
       <div className="grid auto">
         <PasswordCard />

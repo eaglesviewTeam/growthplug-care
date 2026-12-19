@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { MyTraining } from '@growthplug-care/shared-types';
 import { DataTable, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
+import { TrainingBadgesCard } from '../../../../components/workforce/TrainingBadgesCard';
 import { RequirementsTable } from '../../../../components/workforce/RequirementsTable';
 import { DATED_STATE_TONES } from '../../../../constants/workforce';
 import { services } from '../../../../lib/api';
@@ -23,6 +24,7 @@ export default function MyTrainingPage() {
     <>
       <p className="muted" style={{ margin: '0 0 .75rem' }}>{todo ? `${todo} course${todo === 1 ? '' : 's'} need${todo === 1 ? 's' : ''} your attention. ${data.percent}% of what you need is in date.` : `Everything you need is in date (${data.percent}%).`}</p>
       <div className="stack">
+        <TrainingBadgesCard records={data.records} />
         <div className="card flush"><RequirementsTable requirements={data.requirements} /></div>
         <div className="card">
           <h3>Supervision and appraisal</h3>

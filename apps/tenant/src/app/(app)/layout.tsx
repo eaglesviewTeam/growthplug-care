@@ -17,6 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { status, profile, hydrate } = useAuthStore();
   const loadHomes = useCareHomeStore((state) => state.loadHomes);
+  const careHomeId = useCareHomeStore((state) => state.careHomeId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -51,7 +52,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="main">
         <Topbar onMenu={openSidebar} />
         <SectionTabs />
-        <main className="content" id="main-content" tabIndex={-1}>{children}</main>
+        <main className="content" id="main-content" tabIndex={-1} key={careHomeId || 'all'}>{children}</main>
       </div>
     </div>
   );
