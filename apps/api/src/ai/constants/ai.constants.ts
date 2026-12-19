@@ -3,8 +3,9 @@ export const AI_MODEL_DEFAULT = 'default';
 export const AI_MODEL_FAST = 'fast';
 
 /** Built-in choices, used when neither an administrator nor the environment names a model. */
-export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash';
-export const GEMINI_FAST_MODEL = 'gemini-3.5-flash';
+/** gemini-3.5-flash stopped answering in production (no reply within a minute); the lite model answers in about a second. */
+export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
 
 /** A Gemini model name: letters, digits, dots and dashes, starting "gemini-". Anything else is refused before it is saved or sent. */
 export const GEMINI_MODEL_NAME = /^gemini-[a-z0-9][a-z0-9.-]{1,60}$/;
