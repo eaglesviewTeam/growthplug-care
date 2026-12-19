@@ -37,6 +37,7 @@ export function createDocumentServices(api: ApiClient) {
     publish: (id: string, versionId: string) => api.post<DocumentDetail>(E.publish(id, versionId)),
     archive: (id: string, reason: string) => api.post<DocumentDetail>(E.archive(id), { reason }),
     download: (id: string, versionId: string) => api.download(E.download(id, versionId)),
+    readText: (id: string, versionId: string) => api.get<{ text: string | null; hasFile: boolean }>(E.text(id, versionId)),
     downloads: (id: string) => api.get<DocumentDownloadView[]>(E.downloads(id)),
     acknowledgementReport: (id: string) => api.get<AcknowledgementReport>(E.acknowledgementReport(id)),
     quizReview: (id: string) => api.get<PolicyQuizReview>(E.quizReview(id)),

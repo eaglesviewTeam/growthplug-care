@@ -174,6 +174,12 @@ export class DocumentsController {
     return this.documents.archive(user, id, dto);
   }
 
+  @Get(':id/versions/:versionId/text')
+  @RequirePermission('document', 'view')
+  readText(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string) {
+    return this.versions.readText(user, id, versionId);
+  }
+
   @Get(':id/versions/:versionId/download')
   @RequirePermission('document', 'view')
   async download(@CurrentUser() user: RequestUser, @Param('id') id: string, @Param('versionId') versionId: string, @Res() response: Response) {

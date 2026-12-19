@@ -27,6 +27,8 @@ import {
 } from './constants/document.constants';
 import { ListMyAcknowledgementsDto } from './dto/document.dto';
 import { completionPercent, homeForRecipient, resolveRecipients } from './helpers/acknowledgement-audience.helper';
+import { AiCompletionService } from '../ai/ai-completion.service';
+import { QUIZ_MINIMUM_TEXT_LENGTH } from './constants/policy-quiz.constants';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import type { AcknowledgementCandidate, AcknowledgementSubject } from './interfaces/document-row.interface';
 
@@ -40,6 +42,7 @@ export class DocumentAcknowledgementsService {
     private readonly tasks: TasksService,
     private readonly files: DocumentFilesService,
     private readonly documents: DocumentsService,
+    private readonly ai: AiCompletionService,
   ) {}
 
   // ── asking ────────────────────────────────────────────────────────────────
@@ -85,6 +88,8 @@ export class DocumentAcknowledgementsService {
     ]);
     // A policy with no readable text (a scan, say) cannot be scrolled to the end, so reading is never demanded of it.
     const withText = new Set((await this.prisma.documentVersion.findMany({ where: { id: { in: rows.map((row) => row.versionId) }, extractedText: { not: null } }, select: { id: true } })).map((version) => version.id));
+    // A quiz is only asked, and so only required, when AI can write one and there is enough text to ask about.
+    const withQuiz = new Set((await this.prisma.documentVersion.findMany({ where: { id: { in: rows.map((row) => row.versionId) }, extractedText: { not: null } }, select: { id: true, extractedText: true } })).filter((version) => this.quizAvailable(version.extractedText)).map((version) => version.id));
     const data: MyAcknowledgementView[] = rows.map((row) => ({
       id: row.id,
       documentId: row.version.document.id,
@@ -103,6 +108,7 @@ export class DocumentAcknowledgementsService {
       hasReadableText: withText.has(row.versionId),
       quizPassedAt: row.quizPassedAt?.toISOString() ?? null,
       quizBestPercent: row.quizBestPercent,
+      quizRequired: withQuiz.has(row.versionId),
     }));
     return Pagination.of(data, total, query) as unknown as Paginated<MyAcknowledgementView>;
   }
@@ -118,6 +124,7 @@ export class DocumentAcknowledgementsService {
       openedAt: openedAt.toISOString(),
       readToEnd: !!row.readToEndAt,
       readingRequired: !!row.version.extractedText && (await this.mustReadToEnd(row.documentId)),
+      quizRequired: this.quizAvailable(row.version.extractedText),
     };
   }
 
@@ -132,6 +139,7 @@ export class DocumentAcknowledgementsService {
     if (row.status === 'ACKNOWLEDGED') return this.viewOf(user, id);
     if (!row.openedAt) throw new BadRequestException('Please open and read the document first.');
     if (!row.readToEndAt && row.version.extractedText && (await this.mustReadToEnd(row.documentId))) throw new BadRequestException('Please read to the end of the policy before you acknowledge it.');
+    if (this.quizAvailable(row.version.extractedText) && !row.quizPassedAt) throw new BadRequestException('Pass the quiz first. You need 90% or more, and you can try as many times as you need.');
     await this.prisma.documentAcknowledgement.update({ where: { id }, data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() } });
     await this.tasks.completeForSource(ACKNOWLEDGEMENT_ENTITY, id, 'DOCUMENT');
     await this.auditLog.record(user, { action: 'document.acknowledged', entityType: 'Document', entityId: row.documentId, careHomeId: row.careHomeId, metadata: { versionId: row.versionId } });
@@ -192,6 +200,10 @@ export class DocumentAcknowledgementsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  private quizAvailable(text: string | null): boolean {
+    return this.ai.enabled && (text?.trim().length ?? 0) >= QUIZ_MINIMUM_TEXT_LENGTH;
+  }
+
   private async mustReadToEnd(documentId: string): Promise<boolean> {
     return !!(await this.prisma.document.findUnique({ where: { id: documentId }, select: { mustReadToEnd: true } }))?.mustReadToEnd;
   }
