@@ -56,6 +56,9 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
   const [navOpen, setNavOpen] = useState(false);
   const [active, setActive] = useState('');
   const pendingScroll = useRef<string | null>(null);
+  const documentRef = useRef<HTMLElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const jumpedAt = useRef(0);
   const guidesRef = useRef(guides);
   guidesRef.current = guides;
 
@@ -69,6 +72,7 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
     setNavOpen(false);
     setSearchOpen(false);
     pendingScroll.current = id ?? null;
+    jumpedAt.current = Date.now();
     if (id) {
       try { window.history.replaceState(null, '', `#${guideAnchor(key, id)}`); } catch { /* an embedded frame may forbid it */ }
     }
@@ -81,6 +85,7 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
       if (!anchor) return;
       setGuideKey(anchor.guideKey);
       pendingScroll.current = anchor.sectionId;
+      jumpedAt.current = Date.now();
       setActive(anchor.sectionId);
     };
     apply();
@@ -94,6 +99,30 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
     pendingScroll.current = null;
     document.getElementById(guideAnchor(guide.key, id))?.scrollIntoView?.({ block: 'start' });
   }, [active, guide]);
+
+  // As the reader scrolls, the contents list follows: the section at the top of the page is highlighted.
+  useEffect(() => {
+    const scroller = documentRef.current;
+    if (!scroller || !guide) return;
+    const follow = () => {
+      if (Date.now() - jumpedAt.current < 300) return;
+      const top = scroller.getBoundingClientRect().top + 24;
+      const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+      const found = Array.from(scroller.querySelectorAll<HTMLElement>('section.pg-section'));
+      let current = found[0];
+      for (const section of found) { if (section.getBoundingClientRect().top <= top) current = section; }
+      if (atEnd && found.length) current = found[found.length - 1];
+      const prefix = guideAnchor(guide.key, '');
+      const id = current?.id.startsWith(prefix) ? current.id.slice(prefix.length) : '';
+      if (id) setActive((previous) => (previous === id ? previous : id));
+    };
+    scroller.addEventListener('scroll', follow, { passive: true });
+    return () => scroller.removeEventListener('scroll', follow);
+  }, [guide]);
+
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('.pg-item[aria-current="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [active]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -126,7 +155,7 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
         </div>
       </div>
       <div className="pg-body">
-        <nav className="pg-nav" aria-label="Guide contents">
+        <nav className="pg-nav" aria-label="Guide contents" ref={navRef}>
           {guides.length > 1 ? (
             <div className="pg-switch" role="tablist" aria-label="Guides">
               {guides.map((candidate) => (
@@ -143,7 +172,7 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
             </div>
           ))}
         </nav>
-        <article className="pg-doc">
+        <article className="pg-doc" ref={documentRef}>
           <h1>{guide.name}</h1>
           <p className="pg-audience">{guide.audience}</p>
           {editing ? <p className="pg-edit-banner" role="status">Editing. Changes are saved for everyone as soon as you save a section or a screenshot.</p> : null}
