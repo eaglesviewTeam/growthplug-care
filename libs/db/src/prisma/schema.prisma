@@ -2104,7 +2104,7 @@ model DocumentVersion {
   document         Document                  @relation(fields: [documentId], references: [id], onDelete: Cascade)
   acknowledgements DocumentAcknowledgement[]
   downloads        DocumentDownload[]
-  quiz             DocumentQuiz?
+  quizzes          DocumentQuiz[]
 
   @@unique([documentId, versionNumber])
   @@index([organisationId, status])
@@ -2147,8 +2147,13 @@ model DocumentAcknowledgement {
 model DocumentQuiz {
   id             String   @id @default(uuid())
   organisationId String   @map("organisation_id")
-  versionId      String   @unique @map("version_id")
-  /// Array of { question, options, correctIndex, explanation }. Never sent to readers with the answers.
+  versionId      String   @map("version_id")
+  /// The acknowledgement and person this set of questions was written for. Empty on sets written before quizzes became personal.
+  acknowledgementId String? @map("acknowledgement_id")
+  userId         String?  @map("user_id")
+  /// The job title and roles the questions were tailored to, kept so a manager can see why they were asked.
+  audience       String   @default("")
+  /// Array of { question, type, options, correctIndexes, acceptedAnswers, explanation }. Never sent to readers with the answers.
   questions      Json
   /// For example "gemini:gemini-2.5-flash".
   provider       String
@@ -2157,6 +2162,8 @@ model DocumentQuiz {
   version  DocumentVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
   attempts DocumentQuizAttempt[]
 
+  @@index([versionId])
+  @@index([acknowledgementId, createdAt])
   @@map("document_quizzes")
 }
 
@@ -2171,7 +2178,9 @@ model DocumentQuizAttempt {
   totalQuestions    Int      @map("total_questions")
   percent           Int
   passed            Boolean
-  /// The option the person chose for each question, in order.
+  /// Which try this was for the policy, counting from 1.
+  attemptNumber     Int      @default(1) @map("attempt_number")
+  /// What the person answered for each question, in order: an option index, several indexes, typed words or null.
   answers           Json
   createdAt         DateTime @default(now()) @map("created_at")
 
