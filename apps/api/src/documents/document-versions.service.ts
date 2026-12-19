@@ -113,7 +113,7 @@ export class DocumentVersionsService {
   async approve(user: RequestUser, id: string, versionId: string, dto: DecideVersionDto): Promise<DocumentDetail> {
     const { row, version } = await this.load(user, id, versionId);
     this.assertHolds(user, 'document:approve', row.careHomeId);
-    const to = assertVersionTransition('approve', version, user.id);
+    const to = assertVersionTransition('approve', version, user.id, user.access.organisation.includes('user:create'));
     await this.prisma.documentVersion.update({ where: { id: versionId }, data: { status: to, approvedById: user.id, approvedAt: new Date(), decisionComments: dto.comments?.trim() || null } });
     await this.recomputeStatus(id);
     await this.tasks.completeForSource(DOCUMENT_ENTITY, id, 'DOCUMENT');
@@ -126,7 +126,7 @@ export class DocumentVersionsService {
   async reject(user: RequestUser, id: string, versionId: string, dto: RejectVersionDto): Promise<DocumentDetail> {
     const { row, version } = await this.load(user, id, versionId);
     this.assertHolds(user, 'document:reject', row.careHomeId);
-    const to = assertVersionTransition('reject', version, user.id);
+    const to = assertVersionTransition('reject', version, user.id, user.access.organisation.includes('user:create'));
     await this.prisma.documentVersion.update({ where: { id: versionId }, data: { status: to, decisionComments: dto.comments.trim(), submittedById: null, submittedAt: null } });
     await this.recomputeStatus(id);
     await this.tasks.completeForSource(DOCUMENT_ENTITY, id, 'DOCUMENT');

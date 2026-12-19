@@ -4,6 +4,9 @@ const today = new Date('2026-06-01T00:00:00Z');
 const d = (value: string) => new Date(value);
 
 describe('assertVersionTransition', () => {
+  it('lets an organisation administrator approve their own submission', () => {
+    expect(assertVersionTransition('approve', { status: 'SUBMITTED', submittedById: 'a' }, 'a', true)).toBe('APPROVED');
+  });
   it('moves a draft to submitted and onwards in order', () => {
     expect(assertVersionTransition('submit', { status: 'DRAFT', submittedById: null }, 'a')).toBe('SUBMITTED');
     expect(assertVersionTransition('approve', { status: 'SUBMITTED', submittedById: 'a' }, 'b')).toBe('APPROVED');
