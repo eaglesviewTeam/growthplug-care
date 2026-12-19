@@ -14,7 +14,7 @@ export class AiDraftService {
   async draft(dto: AiDraftDto): Promise<AiDraftResult> {
     if (!this.ai.enabled) throw new BadRequestException('AI is not switched on. Ask your administrator to add the Gemini key.');
     const purpose = dto.purpose as AiDraftPurpose;
-    const prompt = [`${AI_DRAFT_BRIEFS[purpose]}`, wrapUntrusted('what needs putting right', dto.title), dto.details?.trim() ? wrapUntrusted('what is already written', dto.details) : ''].filter(Boolean).join('\n\n');
+    const prompt = [`${AI_DRAFT_BRIEFS[purpose]}`, wrapUntrusted('what needs putting right', dto.title), dto.details?.trim() ? wrapUntrusted('what is already written', dto.details) : '', dto.instruction?.trim() ? wrapUntrusted('what the person asked for; follow its wording and focus', dto.instruction) : 'The person gave no instruction: write it fresh from the title.'].filter(Boolean).join('\n\n');
     const answer = await this.ai.text({ label: `draft-${purpose.toLowerCase()}`, instructions: AI_DRAFT_SYSTEM_PROMPT, prompt, maxOutputTokens: 800 });
     const text = answer?.value.trim();
     if (!answer || !text) throw new BadRequestException('A draft could not be written just now. Please try again in a few minutes.');

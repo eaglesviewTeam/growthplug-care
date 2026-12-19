@@ -10,6 +10,7 @@ import { services } from '../../lib/api';
 import { usePermission } from '../../lib/usePermission';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
+import { AiDraftButton } from '../actions/AiDraftButton';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -119,7 +120,9 @@ export function SchedulePanel({ auditType, onClose, onScheduled }: { auditType?:
         <SelectField label="Priority" value={form.priority} onChange={set('priority')} options={RISK_LEVEL_OPTIONS} />
       </div>
       <TextAreaField label="Scope" value={form.scope} onChange={set('scope')} rows={2} />
+      <AiDraftButton purpose="AUDIT_SCOPE" title={form.title} existing={form.scope} onDraft={set('scope')} />
       <TextAreaField label="Instructions for the auditor" value={form.instructions} onChange={set('instructions')} rows={3} />
+      <AiDraftButton purpose="AUDIT_INSTRUCTIONS" title={form.title} existing={form.instructions} onDraft={set('instructions')} />
     </SideSlider>
   );
 }

@@ -6,4 +6,5 @@ export class AiDraftDto {
   @IsIn(AI_DRAFT_PURPOSES as unknown as string[]) purpose: string;
   @IsString() @MinLength(3) @MaxLength(200) title: string;
   @IsString() @IsOptional() @MaxLength(AI_DRAFT_MAX_CHARACTERS) details?: string;
+  @IsString() @IsOptional() @MaxLength(1000) instruction?: string;
 }

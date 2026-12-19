@@ -18,6 +18,7 @@ import { useCareHomeStore } from '../../store/care-home.store';
 import { RiskCategoriesDialog } from './RiskCategoriesDialog';
 import { RiskRatingMatrix } from './RiskRatingMatrix';
 import { RiskScorePreview } from './RiskScorePreview';
+import { AiDraftButton } from '../actions/AiDraftButton';
 
 interface RiskFormPanelProps {
   /** Present when editing; the form then starts from this risk. */
@@ -118,11 +119,14 @@ export function RiskFormPanel({ risk, model, onClose, onSaved, seed }: RiskFormP
       <SelectField label="Category" value={form.category} onChange={text('category')} placeholder="Choose…" options={[...new Set([...(form.category ? [form.category] : []), ...categories.map((entry) => entry.name)])].map((name) => ({ value: name, label: name }))} hint={form.careHomeId ? undefined : 'Choose the care home to see any categories added for it.'} error={fieldErrors.errors['category']} required />
       {form.careHomeId ? <p style={{ margin: '-.4rem 0 .6rem' }}><button type="button" className="btn small ghost" onClick={() => setManagingCategories(true)}>Add or remove categories</button></p> : null}
       <TextAreaField label="What could go wrong, and why?" value={form.description} onChange={text('description')} rows={3} error={fieldErrors.errors['description']} required />
+      <AiDraftButton purpose="RISK_DESCRIPTION" title={form.title} existing={form.description} onDraft={text('description')} />
       <RiskRatingMatrix label="Before controls: how likely, and how bad?" model={model} likelihood={form.likelihood} impact={form.impact} onChange={(rating) => setForm((current) => ({ ...current, ...rating }))} />
       <TextAreaField label="Controls already in place" value={form.existingControls} onChange={text('existingControls')} rows={2} />
+      <AiDraftButton purpose="RISK_CONTROLS" title={form.title} existing={form.existingControls} onDraft={text('existingControls')} />
       <RiskRatingMatrix label="After controls: how likely, and how bad?" model={model} likelihood={form.residualLikelihood} impact={form.residualImpact} onChange={(rating) => setForm((current) => ({ ...current, residualLikelihood: rating.likelihood, residualImpact: rating.impact }))} />
       <RiskScorePreview model={model} likelihood={form.likelihood} impact={form.impact} controlEffectiveness={form.controlEffectiveness} residualLikelihood={form.residualLikelihood} residualImpact={form.residualImpact} />
       <TextAreaField label="Plan to reduce the risk" value={form.mitigationPlan} onChange={text('mitigationPlan')} rows={3} />
+      <AiDraftButton purpose="RISK_MITIGATION" title={form.title} existing={form.mitigationPlan} onDraft={text('mitigationPlan')} />
       {personOptions.length ? (
         <>
           <SelectField label="Risk owner" value={form.ownerId} onChange={text('ownerId')} placeholder="Choose…" options={personOptions} hint="Must be someone who can manage risks in this home." error={fieldErrors.errors['ownerId']} required />
