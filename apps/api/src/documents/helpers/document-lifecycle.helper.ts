@@ -22,14 +22,15 @@ const WORDS: Record<VersionAction, string> = {
 
 /**
  * Throws unless the step is allowed from the version's current status. Approval and rejection must come
- * from someone other than the person who submitted it.
+ * from someone other than the person who submitted it, unless the actor is an organisation administrator
+ * (a single-administrator organisation could otherwise never publish anything).
  */
-export function assertVersionTransition(action: VersionAction, version: VersionStateSubject, actorId: string): DocumentStatus {
+export function assertVersionTransition(action: VersionAction, version: VersionStateSubject, actorId: string, actorIsAdministrator = false): DocumentStatus {
   const rule = VERSION_TRANSITIONS[action];
   if (version.status !== rule.from) {
     throw new ConflictException(`Only a version that is ${rule.from.toLowerCase()} can be ${WORDS[action]}.`);
   }
-  if ((action === 'approve' || action === 'reject') && version.submittedById === actorId) {
+  if ((action === 'approve' || action === 'reject') && version.submittedById === actorId && !actorIsAdministrator) {
     throw new ForbiddenException('A document must be approved by someone other than the person who submitted it.');
   }
   return rule.to;

@@ -11,6 +11,7 @@ import { usePermission } from '../../lib/usePermission';
 import { messageOf, rules, validateFields, type FieldErrors } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { AudienceFields, audienceFromForm } from './AudienceFields';
+import { AiDraftButton } from '../actions/AiDraftButton';
 
 interface NewDocumentPanelProps {
   onClose: () => void;
@@ -94,6 +95,7 @@ export function NewDocumentPanel({ onClose, onCreated }: NewDocumentPanelProps) 
         {errors['file'] ? <span className="error" role="alert">{errors['file']}</span> : null}
       </div>
       <TextAreaField label="What is it for?" value={form.description} onChange={set('description')} rows={3} />
+      <AiDraftButton purpose="DOCUMENT_DESCRIPTION" title={form.title} existing={form.description} onDraft={set('description')} adminOnly />
       <SelectField label="Applies to" value={form.careHomeId} onChange={set('careHomeId')} options={[{ value: '', label: 'The whole organisation' }, ...homes.map((home) => ({ value: home.id, label: home.name }))]} hint="Choose one home for a document that only applies there." />
       {people.length ? <SelectField label="Owner" value={form.ownerId} onChange={set('ownerId')} placeholder="Me" options={people.map((person) => ({ value: person.id, label: person.displayName }))} hint="The person responsible for keeping it up to date." /> : null}
       <SelectField label="Who can open it" value={form.confidentiality} onChange={set('confidentiality')} options={CONFIDENTIALITY_OPTIONS} />
@@ -102,6 +104,7 @@ export function NewDocumentPanel({ onClose, onCreated }: NewDocumentPanelProps) 
         <TextField label="Review every (months)" type="number" value={form.reviewFrequencyMonths} onChange={set('reviewFrequencyMonths')} />
       </div>
       <TextField label="What this version covers" value={form.changeSummary} onChange={set('changeSummary')} />
+      <AiDraftButton purpose="DOCUMENT_CHANGE_SUMMARY" title={form.title} existing={form.changeSummary} onDraft={set('changeSummary')} adminOnly />
       <div className="form-grid">
         <TextField label="Comes into effect" type="date" value={form.effectiveDate} onChange={set('effectiveDate')} />
         <TextField label="Next review" type="date" value={form.reviewDate} onChange={set('reviewDate')} hint="Worked out from the review cycle if empty" />

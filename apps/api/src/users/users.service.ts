@@ -120,6 +120,19 @@ export class UsersService {
   async addAssignment(actor: RequestUser, userId: string, dto: AssignmentDto): Promise<UserView> {
     await this.requireVisible(actor, userId);
     await this.authoriseAssignment(actor, dto);
+    const existing = await this.prisma.userRoleAssignment.findFirst({
+      where: {
+        userId,
+        organisationId: actor.organisationId,
+        deletedAt: null,
+        roleId: dto.roleId,
+        scopeType: dto.scopeType,
+        regionId: dto.scopeType === 'REGION' ? dto.regionId : null,
+        careHomeId: dto.scopeType === 'CARE_HOME' ? dto.careHomeId : null,
+      },
+      select: { id: true },
+    });
+    if (existing) throw new ConflictException('This person already has that access.');
     await this.prisma.userRoleAssignment.create({
       data: {
         organisationId: actor.organisationId,
