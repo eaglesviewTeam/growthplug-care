@@ -1,6 +1,9 @@
 import { DEFAULT_DOCUMENT_CATEGORIES } from '@growthplug-care/shared-types';
 import type { PrismaClient } from '../generated-client';
+import { DEMO_POLICY_TEXTS } from './demo-policy-texts.constants';
 
+/** The one-line demo texts are well under this; anything longer was written by a person. */
+const SHORT_DEMO_TEXT_LENGTH = 400;
 const DAY = 86_400_000;
 const startOfToday = () => new Date(new Date().setUTCHours(0, 0, 0, 0));
 const daysFromNow = (days: number) => new Date(startOfToday().getTime() + days * DAY);
@@ -135,7 +138,7 @@ export async function seedDocuments(
           versionLabel: version.label,
           status: version.status,
           changeSummary: versionIndex === 0 ? 'First version' : 'Updated after the annual review',
-          extractedText: version.text,
+          extractedText: DEMO_POLICY_TEXTS[plan.title]?.[version.label] ?? version.text,
           effectiveDate: daysFromNow(-60 + versionIndex * 20),
           reviewDate: version.reviewInDays === undefined ? null : daysFromNow(version.reviewInDays),
           expiryDate: version.expiresInDays === undefined ? null : daysFromNow(version.expiresInDays),
@@ -194,4 +197,26 @@ export async function seedDocuments(
     }
   }
   return DEMO_DOCUMENTS.length;
+}
+
+/**
+ * Gives demonstration policies that were seeded earlier with a one-line text their full wording, so people can read
+ * them and the policy quiz can be written. Only versions whose text is still shorter than the full wording change.
+ */
+export async function refreshDemoPolicyText(prisma: PrismaClient, organisationId: string): Promise<number> {
+  let updated = 0;
+  for (const [title, versions] of Object.entries(DEMO_POLICY_TEXTS)) {
+    const document = await prisma.document.findFirst({ where: { organisationId, title, deletedAt: null }, select: { id: true } });
+    if (!document) continue;
+    for (const [label, text] of Object.entries(versions)) {
+      const rows = await prisma.documentVersion.findMany({ where: { documentId: document.id, versionLabel: label }, select: { id: true, extractedText: true } });
+      for (const row of rows) {
+        // Wording someone has written or edited since is never replaced.
+        if ((row.extractedText?.length ?? 0) >= SHORT_DEMO_TEXT_LENGTH) continue;
+        await prisma.documentVersion.update({ where: { id: row.id }, data: { extractedText: text } });
+        updated += 1;
+      }
+    }
+  }
+  return updated;
 }
