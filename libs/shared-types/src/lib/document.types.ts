@@ -183,6 +183,8 @@ export interface MyAcknowledgementView {
   /** When the person first passed the quiz: the "policy understood" badge. */
   quizPassedAt: string | null;
   quizBestPercent: number | null;
+  /** A quiz is available for this policy, and it must be passed before the policy can be acknowledged. */
+  quizRequired: boolean;
 }
 
 export interface OpenedAcknowledgement {
@@ -193,6 +195,7 @@ export interface OpenedAcknowledgement {
   openedAt: string;
   readToEnd: boolean;
   readingRequired: boolean;
+  quizRequired: boolean;
 }
 
 export interface DocumentStats {

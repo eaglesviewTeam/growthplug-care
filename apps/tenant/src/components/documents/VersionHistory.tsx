@@ -18,6 +18,7 @@ interface VersionHistoryProps {
 /** Every version, newest first. Older ones stay readable and are marked as replaced. */
 export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryProps) {
   const [busy, setBusy] = useState('');
+  const [reading, setReading] = useState<{ version: DocumentVersionView; text: string | null; hasFile: boolean } | null>(null);
   const { permissions } = detail;
 
   async function run(key: string, action: () => Promise<DocumentDetail>, done: string) {
@@ -25,6 +26,17 @@ export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryPr
     try {
       onChanged(await action());
       toast(done);
+    } catch (error) {
+      toast(messageOf(error), 'error');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function read(version: DocumentVersionView) {
+    setBusy(`read-${version.id}`);
+    try {
+      setReading({ version, ...(await services.documents.readText(detail.id, version.id)) });
     } catch (error) {
       toast(messageOf(error), 'error');
     } finally {
@@ -66,6 +78,7 @@ export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryPr
               </div>
               {version.decisionComments ? <div className="cell-sub">Note: {version.decisionComments}</div> : null}
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', marginTop: '.5rem' }}>
+                <button type="button" className="btn small" disabled={busy === `read-${version.id}`} onClick={() => read(version)}>{busy === `read-${version.id}` ? 'Opening…' : 'Read'}</button>
                 {version.hasFile ? <button type="button" className="btn small" disabled={busy === `download-${version.id}`} onClick={() => download(version)}>{busy === `download-${version.id}` ? 'Preparing…' : 'Download'}</button> : null}
                 {version.status === 'DRAFT' && permissions.canSubmit ? <button type="button" className="btn small primary" disabled={!!busy} onClick={() => run(`submit-${version.id}`, () => services.documents.submit(detail.id, version.id), 'Submitted for approval.')}>Submit for approval</button> : null}
                 {version.status === 'SUBMITTED' && permissions.canApprove ? <button type="button" className="btn small primary" onClick={() => onDecide(version.id, 'approve')}>Approve</button> : null}
@@ -76,6 +89,16 @@ export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryPr
           </li>
         ))}
       </ul>
+      {reading ? (
+        <div className="overlay center" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setReading(null)}>
+          <div className="dialog" role="dialog" aria-modal="true" aria-label={`${detail.title} version ${reading.version.versionLabel}`} style={{ width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}>
+            <h2>{detail.title} · version {reading.version.versionLabel}</h2>
+            {reading.text ? <div style={{ whiteSpace: 'pre-wrap', maxHeight: '60vh', overflowY: 'auto' }} tabIndex={0}>{reading.text}</div>
+              : <p className="muted">{reading.hasFile ? 'This version is a file with no text to show here. Use Download to open it.' : 'There is nothing to show for this version.'}</p>}
+            <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}><button type="button" className="btn" onClick={() => setReading(null)}>Close</button></div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
