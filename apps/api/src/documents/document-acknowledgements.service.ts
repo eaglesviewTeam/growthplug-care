@@ -28,8 +28,8 @@ import {
 import { ListMyAcknowledgementsDto } from './dto/document.dto';
 import { completionPercent, homeForRecipient, resolveRecipients } from './helpers/acknowledgement-audience.helper';
 import { AiCompletionService } from '../ai/ai-completion.service';
-import { QUIZ_MINIMUM_TEXT_LENGTH } from './constants/policy-quiz.constants';
-import { extractText } from './helpers/text-extraction.helper';
+import { QUIZ_MINIMUM_TEXT_LENGTH, TRANSCRIBABLE_MIME_TYPES, TRANSCRIBE_MAX_BYTES, TRANSCRIBE_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
+import { extractText, tidyText } from './helpers/text-extraction.helper';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import type { AcknowledgementCandidate, AcknowledgementSubject } from './interfaces/document-row.interface';
 
@@ -216,12 +216,29 @@ export class DocumentAcknowledgementsService {
       const file = await this.files.open(user.organisationId, evidenceId);
       const chunks: Buffer[] = [];
       for await (const chunk of file.stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      const text = await extractText(Buffer.concat(chunks), file.mimeType, file.fileName);
+      const buffer = Buffer.concat(chunks);
+      // A scan or photo has no text to pull out, so the AI reads it, as a person would.
+      const text = await extractText(buffer, file.mimeType, file.fileName) ?? await this.transcribe(buffer, file.mimeType);
       if (text) await this.prisma.documentVersion.update({ where: { id: versionId }, data: { extractedText: text } });
       return text;
     } catch {
       return null;
     }
+  }
+
+  /** Has Gemini read the words off a scanned PDF or a photo of a page. Returns null when AI is off, the file is unsuitable or nothing is readable. */
+  private async transcribe(buffer: Buffer, mimeType: string): Promise<string | null> {
+    if (!this.ai.enabled || !TRANSCRIBABLE_MIME_TYPES.includes(mimeType) || buffer.length > TRANSCRIBE_MAX_BYTES) return null;
+    const answer = await this.ai.text({
+      label: 'policy-transcribe',
+      model: 'default',
+      instructions: TRANSCRIBE_SYSTEM_PROMPT,
+      prompt: 'Write out all the text in the attached file, in reading order.',
+      files: [{ data: buffer, mediaType: mimeType }],
+      maxOutputTokens: 16_000,
+    });
+    const text = answer?.value.trim();
+    return text && text !== 'NONE' ? tidyText(text) || null : null;
   }
 
   private quizAvailable(text: string | null): boolean {
