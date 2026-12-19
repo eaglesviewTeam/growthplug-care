@@ -154,6 +154,13 @@ export class DocumentVersionsService {
   }
 
   /** The file of one version, after the document's own access rules. Every download is recorded. */
+  /** The words of a version, for reading on screen. Reading does not count as acknowledging, so nothing is recorded. */
+  async readText(user: RequestUser, id: string, versionId: string): Promise<{ text: string | null; hasFile: boolean }> {
+    const { version } = await this.load(user, id, versionId);
+    const stored = await this.prisma.documentVersion.findUnique({ where: { id: version.id }, select: { extractedText: true } });
+    return { text: stored?.extractedText ?? null, hasFile: !!version.evidenceId };
+  }
+
   async download(user: RequestUser, id: string, versionId: string) {
     const { row, version } = await this.load(user, id, versionId);
     const file = await this.files.open(user.organisationId, version.evidenceId);

@@ -19,6 +19,7 @@ export const DOCUMENT_ENDPOINTS = {
   publish: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/publish`,
   archive: (id: string) => `/documents/${id}/archive`,
   download: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/download`,
+  text: (id: string, versionId: string) => `/documents/${id}/versions/${versionId}/text`,
   downloads: (id: string) => `/documents/${id}/downloads`,
   acknowledgementReport: (id: string) => `/documents/${id}/acknowledgements`,
   quizReview: (id: string) => `/documents/${id}/quiz`,

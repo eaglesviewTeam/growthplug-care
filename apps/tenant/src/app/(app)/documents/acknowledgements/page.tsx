@@ -52,11 +52,6 @@ export default function MyAcknowledgementsPage() {
     try { saveDocumentFile(await services.documents.mine.file(item.id), opened.fileName ?? `${item.reference}-${item.versionLabel}`); } catch (error) { toast(messageOf(error), 'error'); }
   }
 
-  /** A file with no text on screen cannot be scrolled for the app to see, so the person says when they have finished it. */
-  async function finishedByHand(item: MyAcknowledgementView) {
-    try { await services.documents.mine.finishedReading(item.id); setReadToEnd(true); list.reload(); } catch (error) { toast(messageOf(error), 'error'); }
-  }
-
   /** The quiz opens only once the person has scrolled to the end of the policy text. */
   const checkReachedEnd = useCallback(() => {
     const box = textBox.current;
@@ -86,7 +81,7 @@ export default function MyAcknowledgementsPage() {
     <>
       <PageHeader
         title="Policies for me to read"
-        subtitle="Open each one, read it, then tell us you have understood it."
+        subtitle="Open each one, read it to the end, pass the short quiz, then confirm you have understood it."
         actions={canBrowse ? <Link href="/documents/" className="btn">All documents</Link> : undefined}
       />
       <div className="row" role="group" aria-label="Show" style={{ gap: '.5rem', marginBottom: '1rem' }}>
@@ -122,7 +117,7 @@ export default function MyAcknowledgementsPage() {
           <div className="dialog" role="dialog" aria-modal="true" aria-label={reading.item.title} style={{ width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}>
             <h2>{reading.item.title}</h2>
             {quizOpen ? (
-              <PolicyQuizPanel acknowledgementId={reading.item.id} onClose={() => setQuizOpen(false)} onBadgeEarned={list.reload} />
+              <PolicyQuizPanel acknowledgementId={reading.item.id} onClose={() => setQuizOpen(false)} onBadgeEarned={() => { setReading((current) => (current ? { ...current, item: { ...current.item, quizPassedAt: new Date().toISOString() } } : current)); list.reload(); }} />
             ) : (
               <>
                 {reading.opened.text ? (
@@ -132,18 +127,12 @@ export default function MyAcknowledgementsPage() {
                 ) : reading.opened.hasFile ? (
                   <p className="muted">This file cannot be shown here. Download it to read it, then come back.</p>
                 ) : <p className="muted">There is nothing to display for this version.</p>}
-                {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? 'You have reached the end. You can take the quiz and confirm now.' : 'Scroll to the end of the policy to continue. The quiz and the confirmation appear when you do.'}</p> : null}
-                {!reading.opened.text && reading.opened.hasFile && !readToEnd ? (
-                  <p className="row" style={{ marginTop: '.75rem', gap: '.5rem', flexWrap: 'wrap' }}>
-                    <button type="button" className="btn" onClick={() => void finishedByHand(reading.item)}>I have finished reading</button>
-                    <span className="muted small-text">The confirmation appears once you have.</span>
-                  </p>
-                ) : null}
+                {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? (reading.opened.quizRequired && !reading.item.quizPassedAt ? 'You have reached the end. Take the quiz and score 90% or more to confirm. You can try as many times as you need.' : 'You have reached the end. You can confirm now.') : 'Scroll to the end of the policy to continue. The quiz appears when you do, and the confirmation once you have passed it.'}</p> : null}
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn" onClick={closeReading}>Close</button>
                   {reading.opened.hasFile ? <button type="button" className="btn" onClick={() => void downloadOriginal(reading.item, reading.opened)}>Download the original</button> : null}
                   {reading.opened.text && readToEnd ? <button type="button" className="btn" style={{ minHeight: 48 }} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
-                  {reading.item.status === 'PENDING' && (readToEnd || (!reading.opened.text && !reading.opened.hasFile)) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
+                  {reading.item.status === 'PENDING' && (readToEnd || (!reading.opened.text && !reading.opened.hasFile)) && (!reading.opened.quizRequired || reading.item.quizPassedAt) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}
                 </div>
               </>
             )}
