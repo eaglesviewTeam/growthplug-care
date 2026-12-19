@@ -52,11 +52,6 @@ export default function MyAcknowledgementsPage() {
     try { saveDocumentFile(await services.documents.mine.file(item.id), opened.fileName ?? `${item.reference}-${item.versionLabel}`); } catch (error) { toast(messageOf(error), 'error'); }
   }
 
-  /** A file with no text on screen cannot be scrolled for the app to see, so the person says when they have finished it. */
-  async function finishedByHand(item: MyAcknowledgementView) {
-    try { await services.documents.mine.finishedReading(item.id); setReadToEnd(true); list.reload(); } catch (error) { toast(messageOf(error), 'error'); }
-  }
-
   /** The quiz opens only once the person has scrolled to the end of the policy text. */
   const checkReachedEnd = useCallback(() => {
     const box = textBox.current;
@@ -134,12 +129,6 @@ export default function MyAcknowledgementsPage() {
                   <p className="muted">This file cannot be shown here. Download it to read it, then come back.</p>
                 ) : <p className="muted">There is nothing to display for this version.</p>}
                 {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? (reading.opened.quizRequired && !reading.item.quizPassedAt ? 'You have reached the end. Take the quiz and score 90% or more to confirm. You can try as many times as you need.' : 'You have reached the end. You can confirm now.') : 'Scroll to the end of the policy to continue. The quiz appears when you do, and the confirmation once you have passed it.'}</p> : null}
-                {!reading.opened.text && reading.opened.hasFile && !readToEnd ? (
-                  <p className="row" style={{ marginTop: '.75rem', gap: '.5rem', flexWrap: 'wrap' }}>
-                    <button type="button" className="btn" onClick={() => void finishedByHand(reading.item)}>I have finished reading</button>
-                    <span className="muted small-text">The confirmation appears once you have.</span>
-                  </p>
-                ) : null}
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn" onClick={closeReading}>Close</button>
                   {reading.opened.hasFile ? <button type="button" className="btn" onClick={() => void downloadOriginal(reading.item, reading.opened)}>Download the original</button> : null}

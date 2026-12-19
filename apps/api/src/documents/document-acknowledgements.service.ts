@@ -29,6 +29,7 @@ import { ListMyAcknowledgementsDto } from './dto/document.dto';
 import { completionPercent, homeForRecipient, resolveRecipients } from './helpers/acknowledgement-audience.helper';
 import { AiCompletionService } from '../ai/ai-completion.service';
 import { QUIZ_MINIMUM_TEXT_LENGTH } from './constants/policy-quiz.constants';
+import { extractText } from './helpers/text-extraction.helper';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import type { AcknowledgementCandidate, AcknowledgementSubject } from './interfaces/document-row.interface';
 
@@ -117,14 +118,22 @@ export class DocumentAcknowledgementsService {
   async open(user: RequestUser, id: string): Promise<OpenedAcknowledgement> {
     const row = await this.requireOwn(user, id);
     const openedAt = await this.markOpened(user, row);
+    // A file uploaded before its words could be read is read now, so the policy can be shown and scrolled.
+    const extractedText = row.version.extractedText ?? await this.extractFromFile(user, row.versionId, row.version.evidenceId);
+    // A file with no words to show (a scan) cannot be scrolled to the end, so there is nothing to wait for.
+    let readToEndAt = row.readToEndAt;
+    if (!extractedText && row.version.evidenceId && !readToEndAt) {
+      readToEndAt = new Date();
+      await this.prisma.documentAcknowledgement.update({ where: { id: row.id }, data: { readToEndAt } });
+    }
     return {
       hasFile: !!row.version.evidenceId,
       fileName: row.version.fileName,
-      text: row.version.extractedText ? row.version.extractedText.slice(0, OPEN_TEXT_LIMIT) : null,
+      text: extractedText ? extractedText.slice(0, OPEN_TEXT_LIMIT) : null,
       openedAt: openedAt.toISOString(),
-      readToEnd: !!row.readToEndAt,
-      readingRequired: !!row.version.extractedText && (await this.mustReadToEnd(row.documentId)),
-      quizRequired: this.quizAvailable(row.version.extractedText),
+      readToEnd: !!readToEndAt,
+      readingRequired: !!extractedText && (await this.mustReadToEnd(row.documentId)),
+      quizRequired: this.quizAvailable(extractedText),
     };
   }
 
@@ -200,6 +209,21 @@ export class DocumentAcknowledgementsService {
   }
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  /** Reads the words out of a stored file and keeps them. Never fails: a file that cannot be read just has no text. */
+  private async extractFromFile(user: RequestUser, versionId: string, evidenceId: string | null): Promise<string | null> {
+    if (!evidenceId) return null;
+    try {
+      const file = await this.files.open(user.organisationId, evidenceId);
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      const text = await extractText(Buffer.concat(chunks), file.mimeType, file.fileName);
+      if (text) await this.prisma.documentVersion.update({ where: { id: versionId }, data: { extractedText: text } });
+      return text;
+    } catch {
+      return null;
+    }
+  }
+
   private quizAvailable(text: string | null): boolean {
     return this.ai.enabled && (text?.trim().length ?? 0) >= QUIZ_MINIMUM_TEXT_LENGTH;
   }
