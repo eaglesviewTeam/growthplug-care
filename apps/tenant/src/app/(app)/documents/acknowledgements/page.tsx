@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MyAcknowledgementView, OpenedAcknowledgement } from '@growthplug-care/shared-types';
 import { PageHeader, Paginator, StatusFrom, formatDate, toast, usePaginatedList } from '@growthplug-care/shared-ui';
 import { PolicyBadge } from '../../../../components/documents/PolicyBadge';
+import { PolicyTextView } from '../../../../components/documents/PolicyTextView';
 import { PolicyQuizPanel } from '../../../../components/documents/PolicyQuizPanel';
 import { ACKNOWLEDGEMENT_STATUS_OPTIONS, ACKNOWLEDGEMENT_TONES } from '../../../../constants/documents';
 import { services } from '../../../../lib/api';
@@ -21,6 +22,8 @@ export default function MyAcknowledgementsPage() {
   const [readToEnd, setReadToEnd] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
+  /** The text is the reading copy; the original file can be looked at beside it. */
+  const [showOriginal, setShowOriginal] = useState(false);
   const textBox = useRef<HTMLDivElement | null>(null);
   const list = usePaginatedList<MyAcknowledgementView>((query) => services.documents.mine.list(query), filters);
 
@@ -31,6 +34,7 @@ export default function MyAcknowledgementsPage() {
       setReadToEnd(opened.readToEnd);
       setQuizOpen(false);
       setFileUrl(null);
+      setShowOriginal(false);
       setReading({ item, opened });
       // A PDF with no text of its own is shown in place, so it is read here and not downloaded behind the person's back.
       if (opened.hasFile && !opened.text && isPdfFile(opened.fileName)) setFileUrl(URL.createObjectURL(await services.documents.mine.file(item.id)));
@@ -40,6 +44,15 @@ export default function MyAcknowledgementsPage() {
     } finally {
       setBusy('');
     }
+  }
+
+  /** Looks at the original PDF instead of the reading copy. Reaching the end is counted on the reading copy only. */
+  async function toggleOriginal(item: MyAcknowledgementView) {
+    if (showOriginal) { setShowOriginal(false); return; }
+    try {
+      if (!fileUrl) setFileUrl(URL.createObjectURL(await services.documents.mine.file(item.id)));
+      setShowOriginal(true);
+    } catch (error) { toast(messageOf(error), 'error'); }
   }
 
   function closeReading() {
@@ -120,8 +133,10 @@ export default function MyAcknowledgementsPage() {
               <PolicyQuizPanel acknowledgementId={reading.item.id} onClose={() => setQuizOpen(false)} onBadgeEarned={() => { setReading((current) => (current ? { ...current, item: { ...current.item, quizPassedAt: new Date().toISOString() } } : current)); list.reload(); }} />
             ) : (
               <>
-                {reading.opened.text ? (
-                  <div ref={textBox} onScroll={checkReachedEnd} style={{ whiteSpace: 'pre-wrap', maxHeight: '50vh', overflowY: 'auto' }} tabIndex={0}>{reading.opened.text}</div>
+                {reading.opened.text && showOriginal && fileUrl ? (
+                  <iframe src={fileUrl} title={`${reading.item.title} (original)`} style={{ width: '100%', height: '55vh', border: '1px solid var(--border)', borderRadius: 12 }} />
+                ) : reading.opened.text ? (
+                  <div ref={textBox} onScroll={checkReachedEnd} style={{ maxHeight: '55vh', overflowY: 'auto', paddingRight: '.5rem' }} tabIndex={0}><PolicyTextView text={reading.opened.text} /></div>
                 ) : fileUrl ? (
                   <iframe src={fileUrl} title={reading.item.title} style={{ width: '100%', height: '55vh', border: '1px solid var(--border)', borderRadius: 12 }} />
                 ) : reading.opened.hasFile ? (
@@ -130,6 +145,7 @@ export default function MyAcknowledgementsPage() {
                 {reading.opened.text ? <p className="muted small-text" role="status">{readToEnd ? (reading.opened.quizRequired && !reading.item.quizPassedAt ? 'You have reached the end. Take the quiz and score 90% or more to confirm. You can try as many times as you need.' : 'You have reached the end. You can confirm now.') : 'Scroll to the end of the policy to continue. The quiz appears when you do, and the confirmation once you have passed it.'}</p> : null}
                 <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem', flexWrap: 'wrap' }}>
                   <button type="button" className="btn" onClick={closeReading}>Close</button>
+                  {reading.opened.text && reading.opened.hasFile && isPdfFile(reading.opened.fileName) ? <button type="button" className="btn" onClick={() => void toggleOriginal(reading.item)}>{showOriginal ? 'Back to the reading copy' : 'See the original'}</button> : null}
                   {reading.opened.hasFile ? <button type="button" className="btn" onClick={() => void downloadOriginal(reading.item, reading.opened)}>Download the original</button> : null}
                   {reading.opened.text && readToEnd ? <button type="button" className="btn" style={{ minHeight: 48 }} onClick={() => setQuizOpen(true)}>{reading.item.quizPassedAt ? 'Take the quiz again' : 'Take the quiz'}</button> : null}
                   {reading.item.status === 'PENDING' && (readToEnd || (!reading.opened.text && !reading.opened.hasFile)) && (!reading.opened.quizRequired || reading.item.quizPassedAt) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === reading.item.id} onClick={() => confirm(reading.item)}>I have read and understood</button> : null}

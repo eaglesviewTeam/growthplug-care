@@ -19,10 +19,11 @@ export function questionMix(questionCount: number): Record<PolicyQuizQuestionTyp
  * The request for one person's quiz. The reader's job title and roles shape which situations the questions use, and
  * questions they have already been asked are listed so the new set does not repeat them.
  */
-export function quizUserMessage(title: string, text: string, questionCount: number, audience = '', alreadyAsked: string[] = []): string {
+export function quizUserMessage(title: string, text: string, questionCount: number, audience = '', alreadyAsked: string[] = [], focus?: { part: number; parts: number }): string {
   const mix = questionMix(questionCount);
   return [
     `Write exactly ${questionCount} questions for the policy "${title.replace(/["\n\r]/g, ' ').slice(0, 200)}": ${mix.SINGLE} SINGLE, ${mix.MULTIPLE} MULTIPLE, ${mix.YES_NO} YES_NO and ${mix.TEXT} TEXT. Mix the kinds through the quiz.`,
+    focus && focus.parts > 1 ? `Several writers share this quiz. Take your questions from part ${focus.part} of ${focus.parts} of the policy, counting by position in the text, so the parts are all covered.` : '',
     audience ? `Tailor the situations in the questions to this reader, while still covering the whole policy:\n${wrapUntrusted('reader', audience.slice(0, 300))}` : '',
     alreadyAsked.length ? `Do not repeat or lightly reword these questions the reader has already seen:\n${wrapUntrusted('already asked', alreadyAsked.join('\n'))}` : '',
     wrapUntrusted('policy', text.slice(0, QUIZ_SOURCE_TEXT_LIMIT)),
