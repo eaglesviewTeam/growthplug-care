@@ -1,6 +1,8 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import {
+  ALL_PERMISSION_KEYS,
+  ORGANISATION_ADMINISTRATOR_KEY,
   hasPermission,
   homeScopeFor,
   type HomeScope,
@@ -28,7 +30,7 @@ export class AccessService {
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
           role: { deletedAt: null },
         },
-        include: { role: { select: { permissions: true } } },
+        include: { role: { select: { key: true, permissions: true } } },
       }),
       this.prisma.careHome.findMany({
         where: { organisationId },
@@ -41,7 +43,9 @@ export class AccessService {
     let organisationWide = false;
 
     for (const assignment of assignments) {
-      const keys = (assignment.role.permissions as PermissionKey[]).filter(
+      // The Organisation Administrator always holds every permission, including ones added after the role was created.
+      const granted = assignment.role.key === ORGANISATION_ADMINISTRATOR_KEY ? ALL_PERMISSION_KEYS : (assignment.role.permissions as PermissionKey[]);
+      const keys = granted.filter(
         (key) => !assignment.readOnly || key.endsWith(':view'),
       );
       if (assignment.scopeType === 'ORGANISATION') {
