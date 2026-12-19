@@ -1,3 +1,5 @@
+import { createRequire } from 'module';
+import { join } from 'path';
 import { EXTRACTED_TEXT_LIMIT } from '../constants/document.constants';
 
 const WORD_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -6,11 +8,14 @@ const SPREADSHEET_MIME = 'application/vnd.openxmlformats-officedocument.spreadsh
 
 type OptionalParser<Result> = (buffer: Buffer) => Promise<Result>;
 
-/** Loads an optional parser by name so the build never depends on it being installed. */
+/**
+ * Loads an optional parser by name so the build never depends on it being installed. A plain `require(name)` with a
+ * variable would be rewritten by webpack into a lookup that always fails in the built API, so the package is loaded
+ * through Node's own resolver, from the folder the API runs in.
+ */
 function loadOptional(name: string): unknown {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require(name);
+    return createRequire(join(process.cwd(), 'noop.js'))(name);
   } catch {
     return null;
   }
