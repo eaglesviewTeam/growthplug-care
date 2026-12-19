@@ -38,3 +38,12 @@ export function TrainingBadgesCard({ records }: { records: TrainingRecordView[] 
     </div>
   );
 }
+
+/** The same card for the profile page: it loads this person's training itself and stays out of the way when it cannot. */
+export function MyTrainingBadgesCard() {
+  const [records, setRecords] = useState<TrainingRecordView[] | null>(null);
+  useEffect(() => {
+    services.workforce.me().then((result) => setRecords(result.records)).catch(() => setRecords(null));
+  }, []);
+  return records ? <TrainingBadgesCard records={records} /> : null;
+}
