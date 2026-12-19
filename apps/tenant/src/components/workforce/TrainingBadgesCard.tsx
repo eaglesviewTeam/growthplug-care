@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { TrainingRecordView } from '@growthplug-care/shared-types';
 import { formatDate } from '@growthplug-care/shared-ui';
 import { PolicyBadge, metalForScore } from '../documents/PolicyBadge';
+import { services } from '../../lib/api';
 
 const METAL_WORDS = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' } as const;
 
