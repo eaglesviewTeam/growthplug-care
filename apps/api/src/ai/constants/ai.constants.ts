@@ -13,9 +13,9 @@ export const GEMINI_MODEL_NAME = /^gemini-[a-z0-9][a-z0-9.-]{1,60}$/;
 export const AI_SETTINGS_CACHE_MS = 15_000;
 export const AI_MODEL_TEST_TIMEOUT_MS = 20_000;
 
-/** One attempt may take this long; a failed attempt is tried again until the attempts run out. */
-export const AI_TIMEOUT_MS = 60_000;
-export const AI_ATTEMPTS = 3;
+/** The whole AI request, retries included, must end inside this time. Cloud Run cuts a request off at 60 seconds, so this stays under it and the caller gets a clear error instead of a spinner. */
+export const AI_REQUEST_BUDGET_MS = 50_000;
+export const AI_ATTEMPTS = 2;
 export const AI_MAX_OUTPUT_TOKENS = 4096;
 
 /** Shown beside anything the model wrote. */
