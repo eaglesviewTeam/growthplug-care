@@ -5,6 +5,7 @@ import type { ProductGuideBlock, ProductGuideImageView, ProductGuideMedia } from
 import type { ProductGuideViewerProps } from '../interfaces/ui.interface';
 import { applyGuideEdits, guideAnchor, guideSectionKey, parseGuideAnchor, searchGuides, splitBold } from '../lib/product-guide.helpers';
 import { ProductGuideImages } from './ProductGuideImages';
+import { ProductGuideSampleImage } from './ProductGuideSampleImage';
 import { ProductGuideSectionEditor } from './ProductGuideSectionEditor';
 
 function Inline({ text }: { text: string }) {
@@ -103,6 +104,7 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
 
   if (!guide) return <p className="muted">No guides are available for your account.</p>;
   const sections = guide.groups.flatMap((group) => group.sections);
+  const sectionImages = (sectionId: string) => media.images.filter((image) => image.guideKey === guide.key && image.sectionId === sectionId).sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <div className={`pg${navOpen ? ' pg-open' : ''}`}>
       <div className="pg-bar">
@@ -175,10 +177,11 @@ export function ProductGuideViewer({ guides: builtInGuides, title = 'Product Gui
                     {section.blocks.map((block, index) => <Block key={index} block={block} />)}
                   </>
                 )}
+                {sectionImages(section.id).length ? null : <div className="pg-shots"><ProductGuideSampleImage section={section} /></div>}
                 <ProductGuideImages
                   guideKey={guide.key}
                   sectionId={section.id}
-                  images={media.images.filter((image) => image.guideKey === guide.key && image.sectionId === section.id).sort((a, b) => a.sortOrder - b.sortOrder)}
+                  images={sectionImages(section.id)}
                   loadImage={loadImage}
                   editor={editor}
                   editing={editing}
