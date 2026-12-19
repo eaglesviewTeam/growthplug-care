@@ -40,6 +40,11 @@ export function UserPanel({ initial, onClose, onChanged }: { initial: UserView; 
   async function addAssignment() {
     const problem = assignmentProblem(assignment);
     if (problem) return toast(problem, 'error');
+    const payload = toAssignmentPayload(assignment);
+    const alreadyHeld = (user.assignments ?? []).some((entry) => entry.roleId === payload.roleId && entry.scopeType === payload.scopeType
+      && (entry.regionId ?? null) === (payload.scopeType === 'REGION' ? payload.regionId ?? null : null)
+      && (entry.careHomeId ?? null) === (payload.scopeType === 'CARE_HOME' ? payload.careHomeId ?? null : null));
+    if (alreadyHeld) return toast('This person already has that access.', 'error');
     await run(() => services.users.addAssignment(user.id, toAssignmentPayload(assignment)), 'Access added.');
     setAdding(false);
     setAssignment(EMPTY_ASSIGNMENT);

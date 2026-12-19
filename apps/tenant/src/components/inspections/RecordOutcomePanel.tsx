@@ -12,6 +12,7 @@ import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { StagedAttachmentsField } from '../attachments/StagedAttachmentsField';
+import { AiDraftButton } from '../actions/AiDraftButton';
 
 /**
  * Records the published result of an official inspection, such as a CQC visit, with a rating for each key question, or
@@ -70,6 +71,7 @@ export function RecordOutcomePanel({ outcome, onClose, onSaved }: { outcome?: In
         {CQC_DOMAINS.map((domain) => <SelectField key={domain} label={CQC_DOMAIN_LABELS[domain]} value={domainRatings[domain] ?? ''} onChange={(value) => setDomainRatings((current) => ({ ...current, [domain]: value }))} options={CQC_RATING_OPTIONS} placeholder="Not given" />)}
       </div>
       <TextAreaField label="Summary" value={form.summary} onChange={set('summary')} rows={3} />
+      <AiDraftButton purpose="INSPECTION_SUMMARY" title="Inspection outcome summary" existing={form.summary} onDraft={set('summary')} />
       <TextField label="Link to the report" value={form.reportUrl} onChange={set('reportUrl')} placeholder="https://" error={fieldErrors.errors['reportUrl']} />
       {outcome ? <AttachmentsPanel entityType="InspectionOutcome" entityId={outcome.id} careHomeId={outcome.careHomeId} title="Report and evidence" canEdit /> : <StagedAttachmentsField label="Report and supporting files" value={staged} onChange={setStaged} careHomeId={form.careHomeId || undefined} />}
     </SideSlider>

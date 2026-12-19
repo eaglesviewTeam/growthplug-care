@@ -8,6 +8,7 @@ import type { NewFormPanelProps } from '../../../interfaces/care-form.interface'
 import { services } from '../../../lib/api';
 import { messageOf } from '../../../lib/validation';
 import { FormSettingsFields } from './FormSettingsFields';
+import { AiDraftButton } from '../../actions/AiDraftButton';
 
 export function NewFormPanel({ careHomeId, categories, onClose }: NewFormPanelProps) {
   const router = useRouter();
@@ -36,6 +37,7 @@ export function NewFormPanel({ careHomeId, categories, onClose }: NewFormPanelPr
       <SelectField label="Who is it for?" value={form.applicability} onChange={set('applicability')} options={FORM_APPLICABILITY_OPTIONS} />
       <FormSettingsFields value={form} onChange={(next) => setForm({ ...form, ...next })} />
       <TextAreaField label="Description (optional)" value={form.description} onChange={set('description')} rows={3} />
+      <AiDraftButton purpose="FORM_DESCRIPTION" title={form.name} existing={form.description} onDraft={set('description')} adminOnly />
     </SideSlider>
   );
 }

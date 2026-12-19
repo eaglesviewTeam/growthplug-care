@@ -1,35 +1,64 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { PolicyQuizReview, PolicyQuizReviewAttempt, PolicyQuizReviewQuestion } from '@growthplug-care/shared-types';
+import { POLICY_QUIZ_OPTION_LETTERS, type PolicyQuizReview, PolicyQuizReviewAttempt, PolicyQuizReviewQuestion, PolicyQuizReviewSet, PolicyQuizAnswer } from '@growthplug-care/shared-types';
 import { StatusBadge, formatDate } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
 
-/** One attempt, question by question: what the person chose, what was right, and why. */
-function AttemptDetail({ questions, attempt }: { questions: PolicyQuizReviewQuestion[]; attempt: PolicyQuizReviewAttempt }) {
+const KIND_LABEL = { SINGLE: 'one answer', MULTIPLE: 'choose all that apply', YES_NO: 'yes or no', TEXT: 'typed answer' } as const;
+
+const answerText = (entry: PolicyQuizReviewQuestion, answer: PolicyQuizAnswer | undefined): string => {
+  if (entry.type === 'TEXT') return typeof answer === 'string' && answer.trim() ? answer : 'No answer';
+  const picked = Array.isArray(answer) ? answer : typeof answer === 'number' ? [answer] : [];
+  return picked.length ? picked.map((index) => `${POLICY_QUIZ_OPTION_LETTERS[index] ?? '?'}. ${entry.options[index] ?? ''}`).join('; ') : 'No answer';
+};
+
+const rightText = (entry: PolicyQuizReviewQuestion): string =>
+  entry.type === 'TEXT' ? entry.acceptedAnswers.join(' / ') : entry.correctIndexes.map((index) => `${POLICY_QUIZ_OPTION_LETTERS[index]}. ${entry.options[index]}`).join('; ');
+
+/** One person's questions, with what they answered, what was right, and why. */
+function SetDetail({ questions, attempt }: { questions: PolicyQuizReviewQuestion[]; attempt: PolicyQuizReviewAttempt | null }) {
   return (
     <ol className="stack" style={{ paddingLeft: '1.2rem', margin: '.5rem 0 0' }}>
-      {questions.map((entry, index) => {
-        const chosen = attempt.answers[index];
-        const right = chosen === entry.correctIndex;
-        return (
-          <li key={entry.question}>
-            <strong>{entry.question}</strong>
-            <div className="small-text">
-              {right ? '✓ ' : '✗ '}Chose: {entry.options[chosen] ?? 'No answer'}
-              {right ? '' : <> · <span className="muted">Right answer: {entry.options[entry.correctIndex]}</span></>}
-            </div>
-            {right ? null : <div className="cell-sub">{entry.explanation}</div>}
-          </li>
-        );
-      })}
+      {questions.map((entry, index) => (
+        <li key={entry.question}>
+          <strong>{entry.question}</strong> <span className="cell-sub">({KIND_LABEL[entry.type]})</span>
+          {entry.type === 'TEXT' ? null : (
+            <ul className="plain-list" style={{ margin: '.2rem 0 0' }}>
+              {entry.options.map((option, optionIndex) => (
+                <li key={option} className="small-text">{entry.correctIndexes.includes(optionIndex) ? '✓ ' : '• '}{entry.type === 'YES_NO' ? '' : `${POLICY_QUIZ_OPTION_LETTERS[optionIndex]}. `}{option}</li>
+              ))}
+            </ul>
+          )}
+          <div className="small-text">Right answer: {rightText(entry)}</div>
+          {attempt ? <div className="small-text">Answered: {answerText(entry, attempt.answers[index])}</div> : null}
+          <div className="cell-sub">{entry.explanation}</div>
+        </li>
+      ))}
     </ol>
   );
 }
 
+function SetRow({ set }: { set: PolicyQuizReviewSet }) {
+  return (
+    <details>
+      <summary>
+        {set.userName}{' '}
+        {set.attempt
+          ? <>· attempt {set.attempt.attemptNumber}: {set.attempt.correctCount} of {set.attempt.totalQuestions} ({set.attempt.percent}%) <StatusBadge tone={set.attempt.passed ? 'g' : 'a'}>{set.attempt.passed ? 'Passed' : 'Not passed'}</StatusBadge></>
+          : <>· <span className="muted">not answered yet</span></>}{' '}
+        <span className="cell-sub">{formatDate(set.createdAt)} · {set.questions.length} questions · {set.provider}</span>
+      </summary>
+      {set.audience ? <p className="cell-sub" style={{ margin: '.3rem 0 0' }}>Written for: {set.audience}</p> : null}
+      <SetDetail questions={set.questions} attempt={set.attempt} />
+    </details>
+  );
+}
+
 /**
- * For a manager: the quiz written for each version of a policy, with the right answers, and every attempt made on it
- * with what each person chose. Staff never get this, because it carries the answers.
+ * For a manager: the questions AI wrote for each person who opened the quiz, with the right answers and what that
+ * person chose. Each person gets their own set, so two people on the same policy see different questions.
+ * Staff never get this, because it carries the answers.
  */
 export function PolicyQuizReviewPanel({ documentId, refreshKey }: { documentId: string; refreshKey: number }) {
   const [review, setReview] = useState<PolicyQuizReview | null>(null);
@@ -39,7 +68,7 @@ export function PolicyQuizReviewPanel({ documentId, refreshKey }: { documentId: 
   }, [documentId, refreshKey]);
 
   if (!review) return null;
-  if (!review.versions.length) return <div className="card"><h3>Policy quiz</h3><p className="muted" style={{ marginBottom: 0 }}>No quiz has been written yet. It is written the first time someone reaches the end of the policy and opens the quiz.</p></div>;
+  if (!review.versions.length) return <div className="card"><h3>Policy quiz</h3><p className="muted" style={{ marginBottom: 0 }}>No quiz has been written yet. Each person gets their own set of questions when they reach the end of the policy and open the quiz.</p></div>;
 
   return (
     <div className="card">
@@ -47,39 +76,10 @@ export function PolicyQuizReviewPanel({ documentId, refreshKey }: { documentId: 
       <div className="stack">
         {review.versions.map((version) => (
           <section key={version.versionId} aria-label={`Quiz for version ${version.versionLabel}`}>
-            <div className="row between" style={{ flexWrap: 'wrap', gap: '.4rem' }}>
-              <strong>Version {version.versionLabel}{version.isCurrent ? ' (current)' : ''}</strong>
-              <span className="cell-sub">{version.questions.length} questions · written {formatDate(version.createdAt)} · {version.provider}</span>
-            </div>
-            <details style={{ marginTop: '.4rem' }}>
-              <summary>Questions and right answers</summary>
-              <ol className="stack" style={{ paddingLeft: '1.2rem', margin: '.5rem 0 0' }}>
-                {version.questions.map((entry) => (
-                  <li key={entry.question}>
-                    <strong>{entry.question}</strong>
-                    <ul className="plain-list" style={{ margin: '.2rem 0 0' }}>
-                      {entry.options.map((option, optionIndex) => <li key={option} className="small-text">{optionIndex === entry.correctIndex ? '✓ ' : '• '}{option}</li>)}
-                    </ul>
-                    <div className="cell-sub">{entry.explanation}</div>
-                  </li>
-                ))}
-              </ol>
-            </details>
-            <h4 style={{ margin: '.9rem 0 .3rem' }}>Attempts ({version.attempts.length})</h4>
-            {!version.attempts.length ? <p className="muted small-text" style={{ margin: 0 }}>Nobody has taken this quiz yet.</p> : (
-              <ul className="plain-list" style={{ margin: 0 }}>
-                {version.attempts.map((attempt) => (
-                  <li key={attempt.id}>
-                    <details>
-                      <summary>
-                        {attempt.userName} · {attempt.correctCount} of {attempt.totalQuestions} ({attempt.percent}%) <StatusBadge tone={attempt.passed ? 'g' : 'a'}>{attempt.passed ? 'Passed' : 'Not passed'}</StatusBadge> <span className="cell-sub">{formatDate(attempt.takenAt)}</span>
-                      </summary>
-                      <AttemptDetail questions={version.questions} attempt={attempt} />
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <strong>Version {version.versionLabel}{version.isCurrent ? ' (current)' : ''} · {version.sets.length} {version.sets.length === 1 ? 'set' : 'sets'} of questions</strong>
+            <ul className="plain-list" style={{ margin: '.4rem 0 0' }}>
+              {version.sets.map((set) => <li key={set.id}><SetRow set={set} /></li>)}
+            </ul>
           </section>
         ))}
       </div>
