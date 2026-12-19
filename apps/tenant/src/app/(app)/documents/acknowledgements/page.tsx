@@ -111,7 +111,6 @@ export default function MyAcknowledgementsPage() {
               </div>
               <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => open(item)}>{busy === item.id ? 'Opening…' : item.status === 'PENDING' ? 'Open and read' : 'Read again'}</button>
-                {item.status === 'PENDING' && item.openedAt && (item.readToEnd || (!item.hasReadableText && !item.hasFile)) ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy === item.id} onClick={() => confirm(item)}>I have read and understood</button> : null}
               </div>
             </div>
           </div>
