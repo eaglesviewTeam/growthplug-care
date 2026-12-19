@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type * as z from 'zod';
 import { AiModelSettingsService } from './ai-model-settings.service';
 import { GEMINI_CLIENT } from './ai.tokens';
-import { AI_ATTEMPTS, AI_MAX_OUTPUT_TOKENS, AI_MODEL_DEFAULT, AI_MODEL_FAST, AI_REQUEST_BUDGET_MS } from './constants/ai.constants';
+import { GEMINI_FALLBACK_MODEL, AI_ATTEMPTS, AI_MAX_OUTPUT_TOKENS, AI_MODEL_DEFAULT, AI_MODEL_FAST, AI_REQUEST_BUDGET_MS } from './constants/ai.constants';
 import type { AiFileInput, AiModelName, AiObjectRequest, AiResult, AiTextRequest, AiToolRequest, GeminiClient } from './interfaces/ai.interfaces';
 
 /** One user message: the text, with the files beside it when there are any. */
@@ -110,14 +110,16 @@ export class AiCompletionService {
     // One time limit covers every attempt and every model, so the caller always gets an answer before the host cuts the request off.
     const signal = AbortSignal.timeout(AI_REQUEST_BUDGET_MS);
     const tried = new Set<string>();
-    for (const name of order) {
-      if (signal.aborted || tried.has(names[name])) continue;
-      tried.add(names[name]);
+    // A model that was retired or never existed must not switch every AI feature off, so one known model is the last resort.
+    const candidates = [...order.map((name) => names[name]), GEMINI_FALLBACK_MODEL];
+    for (const name of candidates) {
+      if (signal.aborted || tried.has(name)) continue;
+      tried.add(name);
       try {
-        const value = await call(this.client.google(names[name]), signal);
-        return { value, provider: `gemini:${names[name]}` };
+        const value = await call(this.client.google(name), signal);
+        return { value, provider: `gemini:${name}` };
       } catch (error) {
-        this.logger.warn(`AI request "${request.label}" failed on the ${name} model (${error instanceof Error ? error.constructor.name : 'unknown'}).`);
+        this.logger.warn(`AI request "${request.label}" failed on ${name} (${error instanceof Error ? `${error.constructor.name}: ${error.message.slice(0, 160)}` : 'unknown'}).`);
       }
     }
     return null;

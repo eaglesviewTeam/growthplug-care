@@ -74,7 +74,7 @@ export function PolicyQuizPanel({ acknowledgementId, onClose, onBadgeEarned }: P
     setAttemptNumber((current) => current + 1);
   }
 
-  if (problem) return <><div className="alert a" role="alert">{problem}</div><div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}><button type="button" className="btn" onClick={onClose}>Back to the policy</button></div></>;
+  if (problem) return <><div className="alert a" role="alert">{problem}</div><div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem', gap: '.5rem' }}><button type="button" className="btn" onClick={onClose}>Back to the policy</button><button type="button" className="btn primary" onClick={() => { setProblem(''); setQuiz(null); setAttemptNumber((current) => current + 1); }}>Try again</button></div></>;
   if (!quiz) return <div className="stack" aria-busy="true"><div className="skeleton" style={{ height: 48 }} /><div className="skeleton" style={{ height: 160 }} /><p className="muted small-text">Writing your own questions from the policy…</p></div>;
 
   return (

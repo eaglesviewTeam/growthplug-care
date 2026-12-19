@@ -120,18 +120,16 @@ export class DocumentAcknowledgementsService {
     const openedAt = await this.markOpened(user, row);
     // A file uploaded before its words could be read is read now, so the policy can be shown and scrolled.
     const extractedText = row.version.extractedText ?? await this.extractFromFile(user, row.versionId, row.version.evidenceId);
-    // A file with no words to show (a scan) cannot be scrolled to the end, so there is nothing to wait for.
-    let readToEndAt = row.readToEndAt;
-    if (!extractedText && row.version.evidenceId && !readToEndAt) {
-      readToEndAt = new Date();
-      await this.prisma.documentAcknowledgement.update({ where: { id: row.id }, data: { readToEndAt } });
-    }
+    // A file with no words to show cannot be scrolled to the end, so there is nothing to wait for and nothing is stored.
+    // A policy with words must be scrolled to the end each time it is opened until it is acknowledged.
+    const noWords = !extractedText && !!row.version.evidenceId;
+    if (extractedText && row.status === 'PENDING' && row.readToEndAt) await this.prisma.documentAcknowledgement.update({ where: { id: row.id }, data: { readToEndAt: null } });
     return {
       hasFile: !!row.version.evidenceId,
       fileName: row.version.fileName,
       text: extractedText ? extractedText.slice(0, OPEN_TEXT_LIMIT) : null,
       openedAt: openedAt.toISOString(),
-      readToEnd: !!readToEndAt,
+      readToEnd: noWords || (!!extractedText && row.status === 'ACKNOWLEDGED') || (!extractedText && !!row.readToEndAt),
       readingRequired: !!extractedText && (await this.mustReadToEnd(row.documentId)),
       quizRequired: this.quizAvailable(extractedText),
     };

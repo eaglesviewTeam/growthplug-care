@@ -3,7 +3,7 @@ import { PrismaService } from '@growthplug-care/db';
 import { POLICY_QUIZ_MIN_QUESTIONS, POLICY_QUIZ_PASS_PERCENT, policyQuizQuestionCount, type PolicyQuizAnswer, type PolicyQuizResult, type PolicyQuizReview, type PolicyQuizView, type RequestUser } from '@growthplug-care/shared-types';
 import { AiCompletionService } from '../ai/ai-completion.service';
 import { AuditService } from '../audit/audit.service';
-import { QUIZ_MAX_OUTPUT_TOKENS, QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_SOURCE_TEXT_LIMIT, QUIZ_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
+import { QUIZ_BATCH_SIZE, QUIZ_EXTRA_QUESTIONS, QUIZ_MAX_OUTPUT_TOKENS, QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_SOURCE_TEXT_LIMIT, QUIZ_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
 import type { SubmitPolicyQuizDto } from './dto/policy-quiz.dto';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import { asStoredQuestion, cleanAnswers, gradeQuiz, questionViews, quizUserMessage, usableQuestions } from './helpers/policy-quiz.helper';
@@ -38,7 +38,7 @@ export class DocumentQuizService {
     const row = await this.requireOwn(user, id);
     if (!row.readToEndAt) throw new BadRequestException('Read to the end of the policy first. The quiz opens then.');
     const stored = await this.openQuiz(id) ?? (await this.writeQuiz(row, user));
-    if (!stored) throw new BadRequestException('A quiz is not available for this policy. You can still confirm that you have read it.');
+    if (!stored) throw new BadRequestException(this.ai.enabled && (row.version.extractedText?.trim().length ?? 0) >= QUIZ_MINIMUM_TEXT_LENGTH ? 'The quiz could not be written just now. Please try again in a minute.' : 'A quiz is not available for this policy. You can still confirm that you have read it.');
     return { questions: questionViews(stored.questions), passPercent: POLICY_QUIZ_PASS_PERCENT, provider: stored.provider };
   }
 
@@ -126,8 +126,20 @@ export class DocumentQuizService {
     // The longer the policy, the more questions: at least 20, up to 50.
     const questionCount = policyQuizQuestionCount(Math.min(text.length, QUIZ_SOURCE_TEXT_LIMIT));
     const [audience, seen] = await Promise.all([this.audienceOf(user), this.seenBefore(row.id)]);
-    const answer = await this.ai.object({ label: 'policy-quiz', schema: policyQuizSchema(questionCount), instructions: QUIZ_SYSTEM_PROMPT, prompt: quizUserMessage(row.version.document.title, text, questionCount, audience, seen), maxOutputTokens: QUIZ_MAX_OUTPUT_TOKENS });
-    const questions = answer ? usableQuestions(answer.value, Math.min(questionCount, POLICY_QUIZ_MIN_QUESTIONS)) : null;
+    // The quiz is written in parallel batches, each short enough to finish well inside the request time limit.
+    const parts = Math.ceil(questionCount / QUIZ_BATCH_SIZE);
+    const batchSize = Math.ceil((questionCount + QUIZ_EXTRA_QUESTIONS) / parts);
+    const batches = await Promise.all(Array.from({ length: parts }, (_, index) => this.ai.object({
+      label: 'policy-quiz',
+      schema: policyQuizSchema(batchSize),
+      instructions: QUIZ_SYSTEM_PROMPT,
+      prompt: quizUserMessage(row.version.document.title, text, batchSize, audience, seen, { part: index + 1, parts }),
+      maxOutputTokens: QUIZ_MAX_OUTPUT_TOKENS,
+    })));
+    const written = batches.filter((batch): batch is NonNullable<typeof batch> => !!batch);
+    const usable = written.length ? usableQuestions({ questions: written.flatMap((batch) => batch.value.questions) }, Math.min(questionCount, POLICY_QUIZ_MIN_QUESTIONS)) : null;
+    const questions = usable?.slice(0, questionCount) ?? null;
+    const answer = written[0];
     if (!answer || !questions) return null;
     await this.prisma.documentQuiz.create({ data: { organisationId: row.organisationId, versionId: row.versionId, acknowledgementId: row.id, userId: user.id, audience, questions: questions as never, provider: answer.provider } });
     return { questions, provider: answer.provider };

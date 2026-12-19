@@ -83,3 +83,4 @@ export * from './lib/care-daily-records.types';
 export * from './lib/attachments.types';
 export * from './lib/action-follow-up.types';
 export * from './lib/product-guide.types';
+export * from './lib/policy-text';

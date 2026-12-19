@@ -21,3 +21,6 @@ export const AI_MAX_OUTPUT_TOKENS = 4096;
 
 /** Shown beside anything the model wrote. */
 export const AI_REVIEW_NOTICE = 'AI can be wrong. Check every figure against the linked records before you use this.';
+
+/** The last model tried when the chosen ones fail, so a wrong model name does not switch the AI features off. */
+export const GEMINI_FALLBACK_MODEL = 'gemini-2.5-flash';
