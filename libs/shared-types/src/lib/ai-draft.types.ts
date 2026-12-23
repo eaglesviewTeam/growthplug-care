@@ -6,6 +6,8 @@ export const AI_DRAFT_PURPOSES = [
   'DRILL_STEPS', 'LESSON_WHAT_HAPPENED', 'LESSON_WHAT_WE_LEARNED', 'LESSON_WHAT_WE_WILL_CHANGE',
   'DOCUMENT_DESCRIPTION', 'DOCUMENT_CHANGE_SUMMARY', 'FORM_DESCRIPTION',
   'RISK_DESCRIPTION', 'RISK_CONTROLS', 'RISK_MITIGATION', 'AUDIT_SCOPE', 'AUDIT_INSTRUCTIONS', 'INSPECTION_SUMMARY',
+  /** Any other box where a person writes. The server is told the name of the box. */
+  'GENERAL',
 ] as const;
 export type AiDraftPurpose = (typeof AI_DRAFT_PURPOSES)[number];
 
@@ -35,6 +37,7 @@ export const AI_DRAFT_PURPOSE_LABELS: Record<AiDraftPurpose, string> = {
   AUDIT_SCOPE: 'scope',
   AUDIT_INSTRUCTIONS: 'instructions',
   INSPECTION_SUMMARY: 'summary',
+  GENERAL: 'text',
 };
 
 export interface AiDraftInput {
@@ -45,6 +48,8 @@ export interface AiDraftInput {
   details?: string;
   /** What the person asked for in their own words. Empty means write it fresh from the title. */
   instruction?: string;
+  /** The name of the box being written in. Used with the GENERAL purpose. */
+  fieldLabel?: string;
 }
 
 export interface AiDraftResult {
