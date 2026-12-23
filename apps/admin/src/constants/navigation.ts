@@ -13,4 +13,6 @@ export const PLATFORM_NAVIGATION: PlatformNavigationItem[] = [
   { href: '/ai-models/', label: 'AI models' },
   { href: '/audit/', label: 'Audit log' },
   { href: '/guides/', label: 'Product guide' },
+  { href: '/whats-new/', label: 'What’s new' },
+  { href: '/support-links/', label: 'Support links' },
 ];

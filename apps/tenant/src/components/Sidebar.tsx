@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BrandLogo } from '@growthplug-care/shared-ui';
-import { NAV_HELP_ITEM } from '../constants/nav';
+import { NAV_HELP_ITEM, NAV_SUPPORT_ITEM } from '../constants/nav';
 import { activeChild, activeTabHref, findActiveSection, openMenuEntry, sectionChildren, visibleMenuEntries, visibleNavSections, type VisibleNavSection } from '../lib/navigation';
 import { SidebarSectionMenu } from './SidebarSectionMenu';
 import { services } from '../lib/api';
@@ -53,6 +53,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
 
   if (!profile) return null;
   const HelpIcon = NAV_HELP_ITEM.icon;
+  const SupportIcon = NAV_SUPPORT_ITEM.icon;
 
   return (
     <aside className={'sidebar ' + (open ? 'open' : '')} aria-label="Main navigation">
@@ -121,6 +122,7 @@ export function Sidebar({ open, onNavigate, onClose }: { open: boolean; onNaviga
         })}
       </nav>
       <div className="sidebar-bottom">
+        <Link href={`${NAV_SUPPORT_ITEM.href}/`} className={'sidebar-help' + (pathname.startsWith(NAV_SUPPORT_ITEM.href ?? '') ? ' on' : '')} onClick={onNavigate}><SupportIcon size={21} />{NAV_SUPPORT_ITEM.label}</Link>
         <Link href={`${NAV_HELP_ITEM.href}/`} className={'sidebar-help' + (pathname.startsWith(NAV_HELP_ITEM.href ?? '') ? ' on' : '')} onClick={onNavigate}><HelpIcon size={21} />{NAV_HELP_ITEM.label}</Link>
         <div className="sidebar-user">
           <PersonAvatar userId={profile.id} name={profile.displayName} size={38} />

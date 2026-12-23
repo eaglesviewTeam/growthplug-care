@@ -1,4 +1,4 @@
-import { FolderOpen, Activity, AlertTriangle, Bell, Brain, CheckSquare, ClipboardCheck, FileText, Home, LifeBuoy, MessageSquare, Settings, ShieldAlert, ShieldCheck, Target, BarChart3, GraduationCap, Users, HeartPulse, Building2, Wrench, Droplets, UtensilsCrossed, ShoppingCart, Siren, Truck, Landmark, Lightbulb, CalendarDays } from 'lucide-react';
+import { Headset, FolderOpen, Activity, AlertTriangle, Bell, Brain, CheckSquare, ClipboardCheck, FileText, Home, LifeBuoy, MessageSquare, Settings, ShieldAlert, ShieldCheck, Target, BarChart3, GraduationCap, Users, HeartPulse, Building2, Wrench, Droplets, UtensilsCrossed, ShoppingCart, Siren, Truck, Landmark, Lightbulb, CalendarDays } from 'lucide-react';
 import type { NavItem, NavSection } from '../interfaces/navigation.interface';
 import { ADMINISTRATION_TABS } from './administration';
 import { CARE_PAGES } from './care-pages';
@@ -10,6 +10,9 @@ const CARE_PAGE_ICONS: Record<string, NavItem['icon']> = { 'Care overview': Hear
 
 /** Pinned to the bottom of the sidebar for everyone; the guide itself decides which parts a person sees. */
 export const NAV_HELP_ITEM: NavItem = { label: 'Product Guide', href: '/guides', icon: LifeBuoy, module: 'home' };
+
+/** Links and documents the platform keeps up to date for everyone, such as guidance that changes often. */
+export const NAV_SUPPORT_ITEM: NavItem = { label: 'Support', href: '/support', icon: Headset, module: 'home' };
 
 /**
  * The product map. The sidebar lists only these sections; each section's items are the tabs across the top
