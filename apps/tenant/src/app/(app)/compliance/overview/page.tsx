@@ -90,7 +90,7 @@ export default function ComplianceOverviewPage() {
 
       {tab === 'summary' ? <>
       <h2 className="section-title">General compliance</h2>
-      {score ? <GeneralComplianceMetrics score={score.score} applicable={score.applicable} metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
+      {score ? <GeneralComplianceMetrics metrics={metrics} /> : failed ? null : <div className="skeleton" style={{ height: 120 }} />}
       <div className="stack" style={{ marginTop: '1.4rem', marginBottom: '1.4rem' }}>
         <LatestMockRatingCard approved={cqc?.latestApproved ?? null} loading={!cqcLoaded} showDetailsLink />
       </div>
