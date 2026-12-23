@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { SelectMenu } from './SelectMenu';
 import type {
   CheckboxFieldProps,
@@ -11,6 +11,10 @@ import type {
   TextAreaFieldProps,
   TextFieldProps,
 } from '../interfaces/ui.interface';
+
+/** What a writing box can add beside itself, such as help from AI. An app supplies it once and every writing box gets it. */
+export interface TextAreaAssistProps { label: string; value: string; onChange: (value: string) => void; fieldId: string }
+export const TextAreaAssistContext = createContext<((props: TextAreaAssistProps) => ReactNode) | null>(null);
 
 function FieldShell({ label, hint, error, htmlFor, children }: FieldShellProps) {
   return (
@@ -57,8 +61,9 @@ export function SelectField({ label, value, onChange, options, placeholder, hint
   );
 }
 
-export function TextAreaField({ label, value, onChange, hint, error, required, maxLength, rows }: TextAreaFieldProps) {
+export function TextAreaField({ label, value, onChange, hint, error, required, maxLength, rows, noAssist }: TextAreaFieldProps) {
   const id = useId();
+  const assist = useContext(TextAreaAssistContext);
   return (
     <FieldShell label={required ? `${label} *` : label} hint={hint} error={error} htmlFor={id}>
       <textarea
@@ -70,6 +75,7 @@ export function TextAreaField({ label, value, onChange, hint, error, required, m
         aria-invalid={!!error}
         aria-describedby={describedBy(id, hint, error)}
       />
+      {assist && !noAssist ? assist({ label, value, onChange, fieldId: id }) : null}
     </FieldShell>
   );
 }
