@@ -7,6 +7,7 @@ import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { enumFilter, scopeToOrganisation, searchFilter } from '../common/helpers/organisation-scope.helper';
 import { assertUsersBelongToOrganisation } from '../common/helpers/user-reference.helper';
+import type { CareHomeLinkDto } from './dto/care-home-extras.dto';
 import { CreateCareHomeDto, ListCareHomesDto, UpdateCareHomeDto } from './dto/care-home.dto';
 import { CARE_HOME_INCLUDE, toCareHomeView } from './helpers/care-home.mapper';
 
@@ -38,16 +39,24 @@ export class CareHomesService {
     return toCareHomeView(await this.require(user.organisationId, id));
   }
 
+  /** The name and CQC location ID of a home the person may see compliance for, for reading its CQC reports. */
+  async forCqcTimeline(user: RequestUser, id: string): Promise<{ name: string; locationRegistration: string | null }> {
+    this.access.assertHome(user, 'compliance:view', id);
+    const row = await this.require(user.organisationId, id);
+    return { name: row.name, locationRegistration: row.locationRegistration };
+  }
+
   async create(user: RequestUser, dto: CreateCareHomeDto): Promise<CareHomeView> {
     await this.validateReferences(user.organisationId, dto);
     const code = dto.code.toUpperCase();
     if (await this.prisma.careHome.findFirst({ where: scopeToOrganisation(user.organisationId, { code }) })) {
       throw new ConflictException('A care home with this code already exists.');
     }
-    const row = await this.prisma.careHome.create({
+    const created = await this.prisma.careHome.create({
       data: { ...this.toData(dto), name: dto.name, code, organisationId: user.organisationId, createdBy: CreatorHelper.resolve(user) },
-      include: CARE_HOME_INCLUDE,
     });
+    await this.replaceLinks(user.organisationId, created.id, dto.links);
+    const row = await this.require(user.organisationId, created.id);
     await this.audit.record(user, { action: 'care-home.created', entityType: 'CareHome', entityId: row.id, careHomeId: row.id });
     return toCareHomeView(row);
   }
@@ -56,11 +65,12 @@ export class CareHomesService {
     this.access.assertHome(user, 'careHome:edit', id);
     await this.require(user.organisationId, id);
     await this.validateReferences(user.organisationId, dto);
-    const row = await this.prisma.careHome.update({
+    await this.prisma.careHome.update({
       where: { id },
       data: { ...this.toData(dto), ...(dto.name ? { name: dto.name } : {}), updatedBy: CreatorHelper.resolve(user) },
-      include: CARE_HOME_INCLUDE,
     });
+    await this.replaceLinks(user.organisationId, id, dto.links);
+    const row = await this.require(user.organisationId, id);
     await this.audit.record(user, { action: 'care-home.updated', entityType: 'CareHome', entityId: id, careHomeId: id });
     return toCareHomeView(row);
   }
@@ -74,10 +84,24 @@ export class CareHomesService {
     await this.audit.record(user, { action: 'care-home.closed', entityType: 'CareHome', entityId: id, careHomeId: id });
   }
 
+  /** Makes the home's links exactly the list sent: old ones are retired and the new list is saved in order. Nothing sent leaves them as they are. */
+  private async replaceLinks(organisationId: string, careHomeId: string, links: CareHomeLinkDto[] | undefined): Promise<void> {
+    if (!links) return;
+    await this.prisma.$transaction([
+      this.prisma.careHomeLink.updateMany({ where: { careHomeId, deletedAt: null }, data: { deletedAt: new Date() } }),
+      ...(links.length ? [this.prisma.careHomeLink.createMany({ data: links.map((link, index) => ({ organisationId, careHomeId, label: link.label, url: link.url, sortOrder: index })) })] : []),
+    ]);
+  }
+
   private toData(dto: UpdateCareHomeDto) {
-    const { name: _name, registrationDate, openingDate, ...rest } = dto;
+    const { name: _name, registrationDate, openingDate, links: _links, inspectionBuddyName, inspectionBuddyPhone, inspectionBuddyEmail, ...rest } = dto;
+    // An empty buddy field clears it; leaving it out keeps what is saved.
+    const blankToNull = (value: string | undefined) => (value === undefined ? undefined : value.trim() || null);
     return {
       ...rest,
+      inspectionBuddyName: blankToNull(inspectionBuddyName),
+      inspectionBuddyPhone: blankToNull(inspectionBuddyPhone),
+      inspectionBuddyEmail: blankToNull(inspectionBuddyEmail),
       ...(registrationDate ? { registrationDate: new Date(registrationDate) } : {}),
       ...(openingDate ? { openingDate: new Date(openingDate) } : {}),
     };

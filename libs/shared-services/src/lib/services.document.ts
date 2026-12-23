@@ -11,9 +11,12 @@ import type {
   MyAcknowledgementView,
   OpenedAcknowledgement,
   Paginated,
+  PolicyQuizHistoryEntry,
   PolicyQuizResult,
+  PolicyQuizSettingsView,
   PolicyQuizView,
   SubmitPolicyQuizInput,
+  UpdatePolicyQuizSettingsInput,
 } from '@growthplug-care/shared-types';
 import type { ApiClient } from './api-client.types';
 import { DOCUMENT_ENDPOINTS as E } from './api-endpoints.document';
@@ -41,6 +44,11 @@ export function createDocumentServices(api: ApiClient) {
     downloads: (id: string) => api.get<DocumentDownloadView[]>(E.downloads(id)),
     acknowledgementReport: (id: string) => api.get<AcknowledgementReport>(E.acknowledgementReport(id)),
     quizReview: (id: string) => api.get<PolicyQuizReview>(E.quizReview(id)),
+    quizSettings: {
+      get: () => api.get<PolicyQuizSettingsView>(E.quizSettings),
+      update: (input: UpdatePolicyQuizSettingsInput) => api.patch<PolicyQuizSettingsView>(E.quizSettings, input),
+      reset: () => api.post<PolicyQuizSettingsView>(E.resetQuizSettings),
+    },
     activity: (id: string) => api.get<ActivityView[]>(E.activity(id)),
     comment: (id: string, body: string) => api.post<ActivityView[]>(E.activity(id), { body }),
     categories: {
@@ -57,6 +65,7 @@ export function createDocumentServices(api: ApiClient) {
       finishedReading: (id: string) => api.post<{ readToEnd: boolean }>(E.finishedReading(id)),
       quiz: (id: string) => api.post<PolicyQuizView>(E.policyQuiz(id)),
       submitQuiz: (id: string, input: SubmitPolicyQuizInput) => api.post<PolicyQuizResult>(E.policyQuizAnswers(id), input),
+      quizHistory: () => api.get<PolicyQuizHistoryEntry[]>(E.myQuizHistory),
     },
   };
 }

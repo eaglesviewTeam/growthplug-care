@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { ActionPersonView, CorrectiveActionDetail, RiskDetail, RiskScoringModelView } from '@growthplug-care/shared-types';
 import { MultiSelectField, SelectField, SideSlider, TextAreaField, TextField, toast } from '@growthplug-care/shared-ui';
+import { ACTION_SOURCES_WITH_REFERENCE } from '../../constants/actions';
 import { RAISE_SOURCE_OPTIONS } from '../../constants/cqc-ui';
 import { RISK_LEVEL_OPTIONS } from '../../constants/list-filters';
 import type { ActionSeed } from '../../interfaces/action.interface';
@@ -11,6 +12,7 @@ import { FIX_FIELDS_MESSAGE, useFieldErrors } from '../../lib/useFieldErrors';
 import { messageOf } from '../../lib/validation';
 import { useCareHomeStore } from '../../store/care-home.store';
 import { RiskFormPanel } from '../risks/RiskFormPanel';
+import { ActionReferenceField } from './ActionReferenceField';
 import { AiDraftButton } from './AiDraftButton';
 
 interface RaiseActionPanelProps {
@@ -30,6 +32,7 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
   const [riskModel, setRiskModel] = useState<RiskScoringModelView | null>(null);
   const [addingRisk, setAddingRisk] = useState(false);
   const [form, setForm] = useState({ careHomeId: seed?.careHomeId ?? '', title: seed?.title ?? '', description: '', priority: seed?.priority ?? 'MEDIUM', dueDate: '', ownerId: '', managerId: '', actionPlan: '', rootCause: '', sourceType: seed?.sourceType ?? 'MANUAL', sourceReference: '', verificationRequirements: '' });
+  const [referencedId, setReferencedId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const fieldErrors = useFieldErrors();
   const [busy, setBusy] = useState(false);
@@ -65,7 +68,7 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
     setError('');
     setBusy(true);
     try {
-      const payload: Record<string, unknown> = { ...form, sourceId: seed?.sourceId, riskId: risk?.id, trainingStaffIds: trainingStaffIds.length ? trainingStaffIds : undefined };
+      const payload: Record<string, unknown> = { ...form, sourceId: seed?.sourceId ?? referencedId ?? undefined, riskId: risk?.id, trainingStaffIds: trainingStaffIds.length ? trainingStaffIds : undefined };
       for (const key of Object.keys(payload)) if (payload[key] === '' || payload[key] === undefined) delete payload[key];
       if (fromSource) delete payload['careHomeId'];
       const created = await services.actions.create(payload);
@@ -84,8 +87,16 @@ export function RaiseActionPanel({ seed, onClose, onRaised }: RaiseActionPanelPr
       {error ? <div className="alert r" role="alert">{error}</div> : null}
       {seed?.sourceLabel ? <div className="alert b"><span>Raised from <strong>{seed.sourceLabel}</strong>. The care home is taken from it.</span></div> : null}
       {!fromSource ? <SelectField label="Care home" value={form.careHomeId} onChange={set('careHomeId')} placeholder="Choose…" options={homes.map((home) => ({ value: home.id, label: home.name }))} error={fieldErrors.errors['careHomeId']} required /> : null}
-      {!fromSource ? <SelectField label="Where did this come from?" value={form.sourceType} onChange={set('sourceType')} options={RAISE_SOURCE_OPTIONS} /> : null}
-      {!fromSource && ['INSPECTION', 'REGULATORY_BREACH'].includes(form.sourceType) ? <TextField label="Report or notice reference" value={form.sourceReference} onChange={set('sourceReference')} placeholder="e.g. the inspection report reference" /> : null}
+      {!fromSource ? <SelectField label="Where did this come from?" value={form.sourceType} onChange={(value) => { setReferencedId(null); setForm((current) => ({ ...current, sourceType: value as typeof current.sourceType, sourceReference: '' })); }} options={RAISE_SOURCE_OPTIONS} /> : null}
+      {!fromSource && (ACTION_SOURCES_WITH_REFERENCE as readonly string[]).includes(form.sourceType) ? (
+        <ActionReferenceField
+          label="Report or notice reference"
+          careHomeId={form.careHomeId}
+          sourceType={form.sourceType as 'INSPECTION' | 'CQC_ASSESSMENT' | 'AUDIT_FINDING' | 'REGULATORY_BREACH'}
+          reference={form.sourceReference}
+          onChange={(reference, sourceId) => { setReferencedId(sourceId); set('sourceReference')(reference); }}
+        />
+      ) : null}
       <TextField label="What needs to be put right?" value={form.title} onChange={set('title')} error={fieldErrors.errors['title']} required />
       <TextAreaField label="Details" value={form.description} onChange={set('description')} rows={3} />
       <AiDraftButton purpose="ACTION_DESCRIPTION" title={form.title} existing={form.description} onDraft={set('description')} />

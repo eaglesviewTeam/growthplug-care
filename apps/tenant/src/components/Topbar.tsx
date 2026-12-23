@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, Home, PanelLeft } from 'lucide-react';
+import { Bell, ChevronDown, Home, PanelLeft, Sparkles } from 'lucide-react';
 import { BrandLogo, ThemeButton } from '@growthplug-care/shared-ui';
 import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useCareHomeStore } from '../store/care-home.store';
 import { CareHomeSwitcher } from './CareHomeSwitcher';
+import { GlobalSearch } from './GlobalSearch';
 import { PersonAvatar } from './PersonAvatar';
 
 function useDismissOnOutsideClick(open: boolean, close: () => void) {
@@ -34,6 +35,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { homes, careHomeId } = useCareHomeStore();
   const [userOpen, setUserOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [unreadNews, setUnreadNews] = useState(0);
   const userRef = useDismissOnOutsideClick(userOpen, () => setUserOpen(false));
 
   useEffect(() => {
@@ -48,6 +50,14 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       clearInterval(timer);
     };
   }, [pathname, careHomeId]);
+
+  // Platform announcements the person has not read yet; opening What's new clears the dot.
+  useEffect(() => {
+    if (pathname === '/whats-new') { setUnreadNews(0); return; }
+    let active = true;
+    services.platformContent.whatsNew().then((result) => { if (active) setUnreadNews(result.unreadCount); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [pathname]);
 
   async function leave() {
     await signOut();
@@ -70,8 +80,13 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <strong>{homes[0].name}</strong>
       ) : null}
       {pathname === '/overview' ? <span className="connection-state"><span aria-hidden="true" />Connected</span> : null}
+      <GlobalSearch />
       <span className="grow" />
       <ThemeButton />
+      <Link href="/whats-new/" className="notification-link" aria-label={'What’s new' + (unreadNews ? ', ' + unreadNews + ' new' : '')} title="What’s new">
+        <Sparkles aria-hidden="true" size={20} />
+        {unreadNews > 0 ? <span className="notification-badge">{unreadNews > 99 ? '99+' : unreadNews}</span> : null}
+      </Link>
       <Link href="/notifications/" className="notification-link" aria-label={'Notifications' + (unread ? ', ' + unread + ' unread' : '')}>
         <Bell aria-hidden="true" size={20} />
         {unread > 0 ? <span className="notification-badge">{unread > 99 ? '99+' : unread}</span> : null}

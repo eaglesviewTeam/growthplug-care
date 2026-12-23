@@ -10,11 +10,14 @@ import { MAX_UPLOAD_BYTES } from '../evidence/constants/evidence.constants';
 import type { UploadedFileInput } from '../evidence/evidence.service';
 import { AddCommentDto } from '../tasks/dto/task.dto';
 import { DocumentAcknowledgementsService } from './document-acknowledgements.service';
+import { DocumentQuizHistoryService } from './document-quiz-history.service';
+import { DocumentQuizSettingsService } from './document-quiz-settings.service';
 import { DocumentQuizService } from './document-quiz.service';
 import { DocumentCategoriesService } from './document-categories.service';
 import { DocumentVersionsService } from './document-versions.service';
 import { DocumentsService } from './documents.service';
 import { QUIZ_ATTEMPTS_PER_MINUTE } from './constants/policy-quiz.constants';
+import { UpdatePolicyQuizSettingsDto } from './dto/policy-quiz-settings.dto';
 import { SubmitPolicyQuizDto } from './dto/policy-quiz.dto';
 import { AddVersionDto, ArchiveDocumentDto, CreateDocumentDto, DecideVersionDto, ListDocumentsDto, ListMyAcknowledgementsDto, RejectVersionDto, SaveCategoryDto, UpdateDocumentDto } from './dto/document.dto';
 
@@ -29,6 +32,8 @@ export class DocumentsController {
     private readonly categories: DocumentCategoriesService,
     private readonly acknowledgements: DocumentAcknowledgementsService,
     private readonly quizzes: DocumentQuizService,
+    private readonly quizSettings: DocumentQuizSettingsService,
+    private readonly quizHistory: DocumentQuizHistoryService,
   ) {}
 
   // ── categories ────────────────────────────────────────────────────────────
@@ -98,6 +103,31 @@ export class DocumentsController {
   @Throttle({ default: { limit: QUIZ_ATTEMPTS_PER_MINUTE, ttl: 60_000 } })
   submitQuiz(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: SubmitPolicyQuizDto) {
     return this.quizzes.submit(user, id, dto);
+  }
+
+  @Get('my-quiz-history')
+  myQuizHistory(@CurrentUser() user: RequestUser) {
+    return this.quizHistory.mine(user);
+  }
+
+  // ── how this organisation's quizzes are set up: the number of questions, the pass mark and the wording ──
+  @Get('quiz-settings')
+  @RequirePermission('document', 'view')
+  quizSettingsView(@CurrentUser() user: RequestUser) {
+    return this.quizSettings.view(user.organisationId);
+  }
+
+  @Patch('quiz-settings')
+  @RequirePermission('document', 'configure', 'organisation')
+  updateQuizSettings(@CurrentUser() user: RequestUser, @Body() dto: UpdatePolicyQuizSettingsDto) {
+    return this.quizSettings.update(user, dto);
+  }
+
+  @Post('quiz-settings/reset')
+  @HttpCode(200)
+  @RequirePermission('document', 'configure', 'organisation')
+  resetQuizSettings(@CurrentUser() user: RequestUser) {
+    return this.quizSettings.reset(user);
   }
 
   // ── library ───────────────────────────────────────────────────────────────

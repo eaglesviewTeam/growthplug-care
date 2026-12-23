@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import type { RequestUser } from '@growthplug-care/shared-types';
+import type { ActionReferenceSourceType, RequestUser } from '@growthplug-care/shared-types';
+import { ActionReferenceOptionsService } from './action-reference-options.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { AddCommentDto } from '../tasks/dto/task.dto';
@@ -10,6 +11,7 @@ import { SaveActionSlaDto } from './dto/action-sla.dto';
 import {
   ActionPeopleQueryDto,
   AssignActionDto,
+  ActionReferenceOptionsQueryDto,
   CancelActionDto,
   CloseActionDto,
   CreateActionDto,
@@ -33,6 +35,7 @@ export class ActionsController {
     private readonly actions: ActionsService,
     private readonly people: ActionPeopleService,
     private readonly sla: ActionSlaService,
+    private readonly referenceOptionsFor: ActionReferenceOptionsService,
   ) {}
 
   // Fixed paths are declared first so they are never read as an action id.
@@ -40,6 +43,13 @@ export class ActionsController {
   @RequirePermission('correctiveAction', 'view')
   peopleFor(@CurrentUser() user: RequestUser, @Query() query: ActionPeopleQueryDto) {
     return this.people.forHome(user, query.careHomeId, query.role as 'owner' | 'manager' | 'staff');
+  }
+
+  /** Existing reports, mock inspections or audits for a home, offered when raising an action by hand. */
+  @Get('reference-options')
+  @RequirePermission('correctiveAction', 'create')
+  referenceOptions(@CurrentUser() user: RequestUser, @Query() query: ActionReferenceOptionsQueryDto) {
+    return this.referenceOptionsFor.list(user, query.careHomeId, query.sourceType as ActionReferenceSourceType);
   }
 
   @Get('sla')
