@@ -13,19 +13,24 @@ import { messageOf } from '../../lib/validation';
 
 interface AiDraftButtonProps {
   purpose: AiDraftPurpose;
-  title: string;
+  /** What it is about. A function is read only when the person asks for a draft. */
+  title: string | (() => string);
   /** What is already written in the field, so the draft builds on it. */
   existing: string;
   onDraft: (text: string) => void;
   /** Only organisation administrators see it. Used where staff create forms and documents. */
   adminOnly?: boolean;
+  /** Use for the GENERAL purpose: the name of the box, sent so the draft suits it. */
+  fieldLabel?: string;
+  /** The id of the writing box this belongs to, when this sits inside the box's own field instead of just after it. */
+  hostId?: string;
 }
 
 /**
  * Fills a field with a first draft written by AI. The person can describe what they want, or leave it empty
  * and have it written fresh from the title. It shows only when AI is switched on, and the person edits what it wrote.
  */
-export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = false }: AiDraftButtonProps) {
+export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = false, fieldLabel, hostId }: AiDraftButtonProps) {
   const enabled = useAiEnabled();
   const isAdministrator = useOrganisationPermission('user:create');
   const [open, setOpen] = useState(false);
@@ -36,12 +41,14 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   // The field this button belongs to is the one written just above it. The chip is placed in that field's label row.
   const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
   useLayoutEffect(() => {
-    const field = marker.current?.previousElementSibling;
+    const field = hostId ? document.getElementById(hostId)?.closest('.field') : marker.current?.previousElementSibling;
     const found = field instanceof HTMLElement && field.classList.contains('field') ? field : null;
     found?.classList.add('has-ai-draft');
+    // A box with its own, specific draft button is marked so the general one leaves it alone.
+    if (!hostId && found) found.dataset.aiDraftSpecific = 'true';
     setHost(found);
-    return () => found?.classList.remove('has-ai-draft');
-  }, [enabled, isAdministrator]);
+    return () => { found?.classList.remove('has-ai-draft'); if (!hostId && found) delete found.dataset.aiDraftSpecific; };
+  }, [enabled, isAdministrator, hostId]);
   // The empty-field hint sits inside the box, at its bottom left, and follows the box if the person resizes it.
   useLayoutEffect(() => {
     const box = host?.querySelector('textarea');
@@ -54,7 +61,8 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   }, [host]);
   if (!enabled || (adminOnly && !isAdministrator)) return null;
 
-  const subject = title.trim() || instruction.trim().slice(0, 200);
+  const resolvedTitle = typeof title === 'function' ? (typeof document === 'undefined' ? '' : title()) : title;
+  const subject = resolvedTitle.trim() || instruction.trim().slice(0, 200);
 
   /** One tap writes it fresh from the title. With no title yet, the card opens so the person can say what they want. */
   function quickDraft() {
@@ -70,6 +78,7 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
         title: subject,
         details: existing.trim() || undefined,
         instruction: instruction.trim() || undefined,
+        fieldLabel,
       });
       onDraft(result.text);
       setOpen(false);
@@ -82,17 +91,13 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
     }
   }
 
-  const label = AI_DRAFT_PURPOSE_LABELS[purpose];
+  const label = fieldLabel?.trim().toLowerCase() || AI_DRAFT_PURPOSE_LABELS[purpose];
   const empty = existing.trim().length === 0;
 
   const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
-  // Resting state: one quiet sparkle icon in the label row. While the person is in the box: the full bar inside it.
-  const chip = host ? (
-    <button type="button" className="ai-draft-chip" disabled={busy} onClick={quickDraft} aria-label={`Draft the ${label} with AI`} title="Draft with AI">
-      <Sparkles size={15} aria-hidden="true" />
-    </button>
-  ) : (
+  // Nothing shows until the person is in the box. Then a small bar sits inside it. If there is no box to put it in, a plain button is used.
+  const chip = (
     <span className="ai-draft-inline">
       <button type="button" className="ai-draft-go" disabled={busy} onClick={quickDraft}>
         <Sparkles size={14} aria-hidden="true" /> <span>{busy ? 'Drafting…' : 'Draft with AI'}</span>
@@ -104,7 +109,6 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   return (
     <>
       <span ref={marker} hidden />
-      {host && !open ? createPortal(chip, host) : null}
       {host && !open && hintTop !== null
         ? createPortal(
           <span className="ai-draft-hint" style={{ top: hintTop }}>
@@ -121,6 +125,7 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
             value={instruction}
             onChange={setInstruction}
             rows={2}
+            noAssist
             hint="Describe it in your own words, or leave this empty and we will write it fresh."
           />
           <div className="row">

@@ -2,12 +2,17 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { TextAreaAssistContext } from '@growthplug-care/shared-ui';
+import { AutomaticTextAreaAssist } from '../../components/AutomaticTextAreaAssist';
 import { SectionTabs } from '../../components/SectionTabs';
 import { Sidebar } from '../../components/Sidebar';
 import { Topbar } from '../../components/Topbar';
 import { useAuthStore } from '../../store/auth.store';
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from '../../constants/storage';
 import { useCareHomeStore } from '../../store/care-home.store';
+
+/** Every writing box in the app gets the "Draft with AI" bar through this. */
+const renderTextAreaAssist = (props: { label: string; value: string; onChange: (value: string) => void; fieldId: string }) => <AutomaticTextAreaAssist {...props} />;
 
 /** Matches the phone breakpoint in shell.css: above it the sidebar collapses, at or below it it is a drawer. */
 const isDesktop = () => window.matchMedia('(min-width: 901px)').matches;
@@ -46,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return <div className="auth-page" aria-busy="true"><div className="skeleton" style={{ width: 240, height: 26 }} /></div>;
   }
   return (
+    <TextAreaAssistContext.Provider value={renderTextAreaAssist}>
     <div className={'shell' + (collapsed ? ' collapsed' : '')}>
       <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} onClose={closeSidebar} />
       <div className={`scrim ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true" />
@@ -55,5 +61,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="content" id="main-content" tabIndex={-1} key={careHomeId || 'all'}>{children}</main>
       </div>
     </div>
+    </TextAreaAssistContext.Provider>
   );
 }

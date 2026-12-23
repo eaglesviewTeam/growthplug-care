@@ -67,6 +67,8 @@ export interface TextAreaFieldProps {
   required?: boolean;
   maxLength?: number;
   rows?: number;
+  /** Leave out the help the app adds to writing boxes, for boxes where it makes no sense. */
+  noAssist?: boolean;
 }
 
 export interface CheckboxFieldProps {

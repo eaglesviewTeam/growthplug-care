@@ -35,5 +35,6 @@ export const AI_DRAFT_BRIEFS: Record<AiDraftPurpose, string> = {
   RISK_MITIGATION: 'Write 3 to 5 numbered steps that would reduce this risk further, each one a single job.',
   AUDIT_SCOPE: 'Write 2 sentences saying what this audit covers and what it leaves out.',
   AUDIT_INSTRUCTIONS: 'Write 3 to 6 short numbered instructions telling the auditor how to carry out the audit and record findings.',
+  GENERAL: 'Write the text for the box named below, in 2 to 5 short sentences or a short list, whichever suits the box. Use only the facts given and keep to general good practice otherwise.',
   INSPECTION_SUMMARY: 'Write 3 to 4 sentences summarising the inspection outcome: the result, the main strengths and the main areas to improve. Use only the facts given.',
 };
