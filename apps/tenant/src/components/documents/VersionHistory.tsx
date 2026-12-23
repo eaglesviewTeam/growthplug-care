@@ -5,6 +5,7 @@ import type { DocumentDetail, DocumentVersionView } from '@growthplug-care/share
 import { StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { DOCUMENT_STATUS_TONES } from '../../constants/documents';
 import type { DocumentDecisionMode } from '../../interfaces/document.interface';
+import { Paged } from '../Paged';
 import { services } from '../../lib/api';
 import { saveDocumentFile } from '../../lib/document-download';
 import { messageOf } from '../../lib/validation';
@@ -58,8 +59,9 @@ export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryPr
   return (
     <div className="card">
       <h3>Versions</h3>
+      <Paged items={detail.versions}>{(page) => (
       <ul className="timeline">
-        {detail.versions.map((version) => (
+        {page.map((version) => (
           <li key={version.id}>
             <time>{formatDate(version.createdAt)}</time>
             <div>
@@ -89,6 +91,7 @@ export function VersionHistory({ detail, onChanged, onDecide }: VersionHistoryPr
           </li>
         ))}
       </ul>
+      )}</Paged>
       {reading ? (
         <div className="overlay center" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setReading(null)}>
           <div className="dialog" role="dialog" aria-modal="true" aria-label={`${detail.title} version ${reading.version.versionLabel}`} style={{ width: 'min(720px, 100%)', maxHeight: '90vh', overflowY: 'auto' }}>

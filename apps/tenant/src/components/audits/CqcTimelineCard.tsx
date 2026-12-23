@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { CqcTimelineView } from '@growthplug-care/shared-types';
 import { formatDate } from '@growthplug-care/shared-ui';
 import { usePermission } from '../../lib/usePermission';
+import { Paged } from '../Paged';
 import { services } from '../../lib/api';
 import { useCareHomeStore } from '../../store/care-home.store';
 
@@ -38,8 +39,9 @@ export function CqcTimelineCard() {
         <>
           {timeline.overallRating ? <p style={{ marginTop: 0 }}>Latest overall rating on the CQC register: <strong>{timeline.overallRating}</strong></p> : null}
           {timeline.reports.length ? (
+            <Paged items={timeline.reports}>{(page) => (
             <ul className="timeline">
-              {timeline.reports.map((report) => (
+              {page.map((report) => (
                 <li key={report.id}>
                   <time>{report.reportDate ? formatDate(report.reportDate) : 'Date not given'}</time>
                   <div>
@@ -50,6 +52,7 @@ export function CqcTimelineCard() {
                 </li>
               ))}
             </ul>
+            )}</Paged>
           ) : <p className="muted">The register lists no reports for this home yet.</p>}
           <p className="cell-sub" style={{ marginBottom: 0 }}>From the CQC register{timeline.fetchedAt ? `, checked ${formatDate(timeline.fetchedAt)}` : ''}. It is refreshed every few hours.</p>
         </>

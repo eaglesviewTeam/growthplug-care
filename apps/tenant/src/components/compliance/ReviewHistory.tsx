@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ComplianceReviewView } from '@growthplug-care/shared-types';
 import { ACTION_STATUS_TONES, APPROVAL_STATUS_TONES, COMPLIANCE_STATUS_TONES, StatusFrom, formatDate } from '@growthplug-care/shared-ui';
+import { Paged } from '../Paged';
 import { EvidenceList } from './EvidenceList';
 
 /** Every past assessment, newest first. Earlier reviews are never overwritten. */
@@ -11,8 +12,9 @@ export function ReviewHistory({ reviews, onRaiseAction }: { reviews: ComplianceR
   const [openId, setOpenId] = useState<string | null>(null);
   if (!reviews.length) return <p className="muted" style={{ margin: 0 }}>No reviews yet. The first one will appear here once submitted.</p>;
   return (
+    <Paged items={reviews}>{(page) => (
     <ul className="timeline">
-      {reviews.map((review) => (
+      {page.map((review) => (
         <li key={review.id} style={{ flexDirection: 'column', gap: '.4rem' }}>
           <div className="row between">
             <div className="row">
@@ -51,5 +53,6 @@ export function ReviewHistory({ reviews, onRaiseAction }: { reviews: ComplianceR
         </li>
       ))}
     </ul>
+    )}</Paged>
   );
 }

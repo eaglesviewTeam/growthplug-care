@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { AcknowledgementReport } from '@growthplug-care/shared-types';
 import { StatusFrom, formatDate } from '@growthplug-care/shared-ui';
+import { Paged } from '../Paged';
 import { ACKNOWLEDGEMENT_TONES } from '../../constants/documents';
 import { services } from '../../lib/api';
 
@@ -34,16 +35,20 @@ export function AcknowledgementReportPanel({ documentId, refreshKey }: { documen
         <button type="button" className="btn small" onClick={() => setShowAll((value) => !value)}>{showAll ? 'Show only outstanding' : 'Show everyone'}</button>
       </div>
       {!rows.length ? <p className="muted">Everyone has read it.</p> : (
-        <ul className="timeline">
-          {rows.map((person) => (
-            <li key={person.id}>
-              <div>
-                <strong>{person.userName}</strong> <StatusFrom map={ACKNOWLEDGEMENT_TONES} value={person.status} />{person.isOverdue ? <span className="badge r"> Overdue</span> : null}
-                <div className="cell-sub">{[person.jobTitle, person.careHomeName].filter(Boolean).join(' · ')}{person.status === 'PENDING' ? ` · due ${formatDate(person.dueDate)}` : person.acknowledgedAt ? ` · done ${formatDate(person.acknowledgedAt)}` : ''}</div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Paged key={showAll ? 'all' : 'pending'} items={rows}>
+          {(page) => (
+            <ul className="timeline">
+              {page.map((person) => (
+                <li key={person.id}>
+                  <div>
+                    <strong>{person.userName}</strong> <StatusFrom map={ACKNOWLEDGEMENT_TONES} value={person.status} />{person.isOverdue ? <span className="badge r"> Overdue</span> : null}
+                    <div className="cell-sub">{[person.jobTitle, person.careHomeName].filter(Boolean).join(' · ')}{person.status === 'PENDING' ? ` · due ${formatDate(person.dueDate)}` : person.acknowledgedAt ? ` · done ${formatDate(person.acknowledgedAt)}` : ''}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
     </div>
   );
