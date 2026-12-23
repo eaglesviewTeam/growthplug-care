@@ -90,3 +90,6 @@ export const EVIDENCE_SOURCE_OPTIONS = ['Upload', 'Policies', 'Audits', 'Trainin
 export const EVIDENCE_STATUS_OPTIONS = Object.entries(EVIDENCE_STATUS_TONES).map(([value, entry]) => ({ value, label: entry.label }));
 
 export const EVIDENCE_ADD_MODE_OPTIONS = [{ value: 'upload', label: 'Upload a document' }, { value: 'record', label: 'Use an existing audit, policy, incident, complaint or course' }];
+
+/** The longest description the server accepts for a piece of evidence. */
+export const EVIDENCE_DESCRIPTION_MAX_CHARACTERS = 500;
