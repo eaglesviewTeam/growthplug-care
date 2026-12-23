@@ -1,5 +1,7 @@
 import type {
   ActionPersonRole,
+  ActionReferenceOption,
+  ActionReferenceSourceType,
   ActionPersonView,
   ActionSlaView,
   ActivityView,
@@ -233,6 +235,7 @@ export function createServices(api: ApiClient) {
       activity: (id: string) => api.get<ActivityView[]>(E.actions.activity(id)),
       comment: (id: string, body: string) => api.post<ActivityView[]>(E.actions.activity(id), { body }),
       tickChecklist: (id: string, itemId: string, completed: boolean) => api.post<CorrectiveActionDetail>(E.actions.checklist(id, itemId), { completed }),
+      referenceOptions: (careHomeId: string, sourceType: ActionReferenceSourceType) => api.get<ActionReferenceOption[]>(E.actions.referenceOptions, { careHomeId, sourceType }),
       people: (careHomeId: string, role: ActionPersonRole) => api.get<ActionPersonView[]>(E.actions.people, { careHomeId, role }),
       sla: () => api.get<ActionSlaView>(E.actions.sla),
       saveSla: (rules: Array<{ riskLevel: string; days: number }>) => api.put<ActionSlaView>(E.actions.sla, { rules }),

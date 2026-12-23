@@ -141,6 +141,7 @@ export const API_ENDPOINTS = {
     activity: (id: string) => `/actions/${id}/activity`,
     checklist: (id: string, itemId: string) => `/actions/${id}/checklist/${itemId}`,
     people: '/actions/people',
+    referenceOptions: '/actions/reference-options',
     sla: '/actions/sla',
   },
   incidents: INCIDENT_ENDPOINTS,

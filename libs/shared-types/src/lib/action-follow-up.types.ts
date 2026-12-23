@@ -31,3 +31,16 @@ export interface ActionSlaRuleView {
 export interface ActionSlaView {
   rules: ActionSlaRuleView[];
 }
+
+/** Where an action can say it came from: a report the care home already holds. */
+export const ACTION_REFERENCE_SOURCE_TYPES = ['INSPECTION', 'CQC_ASSESSMENT', 'AUDIT_FINDING'] as const;
+export type ActionReferenceSourceType = (typeof ACTION_REFERENCE_SOURCE_TYPES)[number];
+
+/** One existing report, mock inspection or audit that can be picked as an action's reference. */
+export interface ActionReferenceOption {
+  /** The record's id when the action can be linked to it; null when only its reference is kept. */
+  id: string | null;
+  reference: string;
+  /** What the person sees in the list, for example "INS-0003 · CQC inspection, 2026-03-02". */
+  label: string;
+}
