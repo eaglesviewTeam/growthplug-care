@@ -53,6 +53,7 @@ import { OrganisationsModule } from './organisations/organisations.module';
 import { PlatformContentModule } from './platform-content/platform-content.module';
 import { PlatformModule } from './platform/platform.module';
 import { ProductGuideModule } from './product-guide/product-guide.module';
+import { SearchModule } from './search/search.module';
 import { ReferenceModule } from './reference/reference.module';
 import { RegionsModule } from './regions/regions.module';
 import { RolesModule } from './roles/roles.module';
@@ -80,6 +81,7 @@ import { UsersModule } from './users/users.module';
     PlatformModule,
     PlatformContentModule,
     ProductGuideModule,
+    SearchModule,
     RegionsModule,
     CareHomesModule,
     DepartmentsModule,

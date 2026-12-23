@@ -1,5 +1,6 @@
 import type {
   ActionPersonRole,
+  SearchResults,
   CareHomeBuddyNoteView,
   CqcTimelineView,
   ActionReferenceOption,
@@ -284,6 +285,7 @@ export function createServices(api: ApiClient) {
     documents: createDocumentServices(api),
     productGuide: createProductGuideServices(api),
     platformContent: createPlatformContentServices(api),
+    search: { find: (q: string) => api.get<SearchResults>(E.search, { q }) },
     workforce: createWorkforceServices(api),
     reports: createReportServices(api),
     assistant: createAssistantServices(api),

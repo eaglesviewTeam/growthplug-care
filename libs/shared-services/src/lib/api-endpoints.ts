@@ -159,6 +159,7 @@ export const API_ENDPOINTS = {
   documents: DOCUMENT_ENDPOINTS,
   productGuide: PRODUCT_GUIDE_ENDPOINTS,
   platformContent: PLATFORM_CONTENT_ENDPOINTS,
+  search: '/search',
   workforce: WORKFORCE_ENDPOINTS,
   reports: REPORT_ENDPOINTS,
   assistant: ASSISTANT_ENDPOINTS,

@@ -9,6 +9,7 @@ import { services } from '../lib/api';
 import { useAuthStore } from '../store/auth.store';
 import { useCareHomeStore } from '../store/care-home.store';
 import { CareHomeSwitcher } from './CareHomeSwitcher';
+import { GlobalSearch } from './GlobalSearch';
 import { PersonAvatar } from './PersonAvatar';
 
 function useDismissOnOutsideClick(open: boolean, close: () => void) {
@@ -79,6 +80,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <strong>{homes[0].name}</strong>
       ) : null}
       {pathname === '/overview' ? <span className="connection-state"><span aria-hidden="true" />Connected</span> : null}
+      <GlobalSearch />
       <span className="grow" />
       <ThemeButton />
       <Link href="/whats-new/" className="notification-link" aria-label={'What’s new' + (unreadNews ? ', ' + unreadNews + ' new' : '')} title="What’s new">
