@@ -75,6 +75,10 @@ services:
       - key: GEMINI_API_KEY
         sync: false
 
+      # ── CQC register (optional). Shows each home's published CQC reports; without a key the page links to the CQC site.
+      - key: CQC_API_SUBSCRIPTION_KEY
+        sync: false
+
       # ── Email (SMTP) ──────────────────────────────────────────────────────
       - key: SMTP_HOST
         sync: false

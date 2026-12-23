@@ -6,6 +6,7 @@ import type {
   SubscriptionPackage,
 } from './enums.types';
 
+import type { CareHomeLinkView } from './care-home-extras.types';
 export interface OrganisationView {
   id: string;
   legalName: string;
@@ -73,6 +74,11 @@ export interface CareHomeView {
   openingDate: string | null;
   operatingStatus: HomeOperatingStatus;
   timezone: string | null;
+  /** The person the CQC sends to work with the home on an inspection. */
+  inspectionBuddyName: string | null;
+  inspectionBuddyPhone: string | null;
+  inspectionBuddyEmail: string | null;
+  links: CareHomeLinkView[];
   createdAt: string;
 }
 

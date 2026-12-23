@@ -5,6 +5,7 @@ export const CARE_HOME_INCLUDE = {
   region: { select: { id: true, name: true } },
   homeManager: { select: PERSON_SELECT },
   deputyManager: { select: PERSON_SELECT },
+  links: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] as Array<{ sortOrder?: 'asc'; createdAt?: 'asc' }>, select: { id: true, label: true, url: true } },
 } as const;
 
 const iso = (value: Date | null) => value?.toISOString() ?? null;
@@ -37,6 +38,10 @@ export function toCareHomeView(row: any): CareHomeView {
     openingDate: iso(row.openingDate),
     operatingStatus: row.operatingStatus,
     timezone: row.timezone,
+    inspectionBuddyName: row.inspectionBuddyName ?? null,
+    inspectionBuddyPhone: row.inspectionBuddyPhone ?? null,
+    inspectionBuddyEmail: row.inspectionBuddyEmail ?? null,
+    links: (row.links ?? []).map((link: { id: string; label: string; url: string }) => ({ id: link.id, label: link.label, url: link.url })),
     createdAt: row.createdAt.toISOString(),
   };
 }

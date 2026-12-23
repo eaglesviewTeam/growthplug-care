@@ -62,7 +62,13 @@ export const API_ENDPOINTS = {
   },
   organisation: '/organisation',
   regions: { list: '/regions', one: (id: string) => `/regions/${id}` },
-  careHomes: { list: '/care-homes', one: (id: string) => `/care-homes/${id}` },
+  careHomes: {
+    list: '/care-homes',
+    one: (id: string) => `/care-homes/${id}`,
+    cqcReports: (id: string) => `/care-homes/${id}/cqc-reports`,
+    buddyNotes: (id: string) => `/care-homes/${id}/buddy-notes`,
+    buddyNote: (id: string, noteId: string) => `/care-homes/${id}/buddy-notes/${noteId}`,
+  },
   departments: { list: '/departments', one: (id: string) => `/departments/${id}` },
   roles: { list: '/roles', catalogue: '/roles/catalogue', one: (id: string) => `/roles/${id}` },
   users: {

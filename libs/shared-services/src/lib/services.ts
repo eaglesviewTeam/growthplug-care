@@ -1,5 +1,7 @@
 import type {
   ActionPersonRole,
+  CareHomeBuddyNoteView,
+  CqcTimelineView,
   ActionReferenceOption,
   ActionReferenceSourceType,
   ActionPersonView,
@@ -149,6 +151,12 @@ export function createServices(api: ApiClient) {
       create: (data: Payload) => api.post<CareHomeView>(E.careHomes.list, data),
       update: (id: string, data: Payload) => api.patch<CareHomeView>(E.careHomes.one(id), data),
       close: (id: string) => api.delete(E.careHomes.one(id)),
+      cqcReports: (id: string) => api.get<CqcTimelineView>(E.careHomes.cqcReports(id)),
+      buddyNotes: {
+        list: (id: string) => api.get<CareHomeBuddyNoteView[]>(E.careHomes.buddyNotes(id)),
+        add: (id: string, data: Payload) => api.post<CareHomeBuddyNoteView>(E.careHomes.buddyNotes(id), data),
+        remove: (id: string, noteId: string) => api.delete(E.careHomes.buddyNote(id, noteId)),
+      },
     },
     departments: {
       list: (query?: ListQuery) => api.get<Paginated<DepartmentView>>(E.departments.list, query),
