@@ -58,6 +58,7 @@ import { createFollowUpServices } from './services.follow-up';
 import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
+import { createPlatformContentServices } from './services.platform-content';
 import { createProductGuideServices } from './services.product-guide';
 import { createWorkforceServices } from './services.workforce';
 import { createReportServices } from './services.report';
@@ -282,6 +283,7 @@ export function createServices(api: ApiClient) {
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
     productGuide: createProductGuideServices(api),
+    platformContent: createPlatformContentServices(api),
     workforce: createWorkforceServices(api),
     reports: createReportServices(api),
     assistant: createAssistantServices(api),

@@ -16,6 +16,7 @@ import { ASSISTANT_ENDPOINTS } from './api-endpoints.assistant';
 import { REPORT_ENDPOINTS } from './api-endpoints.report';
 import { WORKFORCE_ENDPOINTS } from './api-endpoints.workforce';
 import { DOCUMENT_ENDPOINTS } from './api-endpoints.document';
+import { PLATFORM_CONTENT_ENDPOINTS } from './api-endpoints.platform-content';
 import { PRODUCT_GUIDE_ENDPOINTS } from './api-endpoints.product-guide';
 import { COMPLAINT_ENDPOINTS } from './api-endpoints.complaint';
 import { RISK_ENDPOINTS } from './api-endpoints.risk';
@@ -157,6 +158,7 @@ export const API_ENDPOINTS = {
   complaints: COMPLAINT_ENDPOINTS,
   documents: DOCUMENT_ENDPOINTS,
   productGuide: PRODUCT_GUIDE_ENDPOINTS,
+  platformContent: PLATFORM_CONTENT_ENDPOINTS,
   workforce: WORKFORCE_ENDPOINTS,
   reports: REPORT_ENDPOINTS,
   assistant: ASSISTANT_ENDPOINTS,

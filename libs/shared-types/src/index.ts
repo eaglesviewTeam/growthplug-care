@@ -11,6 +11,7 @@ export * from './lib/pagination.types';
 export * from './lib/organisation.types';
 export * from './lib/care-home-extras.types';
 export * from './lib/platform-admin.types';
+export * from './lib/platform-content.types';
 export * from './lib/people.types';
 export * from './lib/identity.types';
 export * from './lib/platform-services.types';

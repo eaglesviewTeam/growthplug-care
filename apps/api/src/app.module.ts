@@ -50,6 +50,7 @@ import { HealthController } from './health.controller';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrganisationsModule } from './organisations/organisations.module';
+import { PlatformContentModule } from './platform-content/platform-content.module';
 import { PlatformModule } from './platform/platform.module';
 import { ProductGuideModule } from './product-guide/product-guide.module';
 import { ReferenceModule } from './reference/reference.module';
@@ -77,6 +78,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     OrganisationsModule,
     PlatformModule,
+    PlatformContentModule,
     ProductGuideModule,
     RegionsModule,
     CareHomesModule,
