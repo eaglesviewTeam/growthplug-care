@@ -85,9 +85,16 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   const label = AI_DRAFT_PURPOSE_LABELS[purpose];
   const empty = existing.trim().length === 0;
 
-  const chip = (
-    <span className={host ? 'ai-draft-chip' : 'ai-draft-inline'}>
-      <button type="button" className="ai-draft-go" disabled={busy} onClick={quickDraft} aria-label={`Draft the ${label} with AI`}>
+  const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
+
+  // Resting state: one quiet sparkle icon in the label row. While the person is in the box: the full bar inside it.
+  const chip = host ? (
+    <button type="button" className="ai-draft-chip" disabled={busy} onClick={quickDraft} aria-label={`Draft the ${label} with AI`} title="Draft with AI">
+      <Sparkles size={15} aria-hidden="true" />
+    </button>
+  ) : (
+    <span className="ai-draft-inline">
+      <button type="button" className="ai-draft-go" disabled={busy} onClick={quickDraft}>
         <Sparkles size={14} aria-hidden="true" /> <span>{busy ? 'Drafting…' : 'Draft with AI'}</span>
       </button>
       <button type="button" className="ai-draft-more" disabled={busy} onClick={() => setOpen(true)}>Add instructions</button>
@@ -98,11 +105,14 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
     <>
       <span ref={marker} hidden />
       {host && !open ? createPortal(chip, host) : null}
-      {host && !open && empty && !busy && hintTop !== null
+      {host && !open && hintTop !== null
         ? createPortal(
-          <button type="button" className="ai-draft-hint" style={{ top: hintTop }} onClick={quickDraft}>
-            <Sparkles size={13} aria-hidden="true" /> Tap to draft this with AI
-          </button>, host)
+          <span className="ai-draft-hint" style={{ top: hintTop }}>
+            <button type="button" className="ai-draft-go" disabled={busy} onMouseDown={keepFocus} onClick={quickDraft}>
+              <Sparkles size={13} aria-hidden="true" /> {busy ? 'Drafting…' : empty ? 'Draft with AI' : 'Redraft with AI'}
+            </button>
+            <button type="button" className="ai-draft-more" disabled={busy} onMouseDown={keepFocus} onClick={() => setOpen(true)}>Add instructions</button>
+          </span>, host)
         : null}
       {open ? (
         <div className="card ai-draft-card" style={{ marginBottom: '.9rem' }}>
