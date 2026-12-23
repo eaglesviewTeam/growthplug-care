@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsBooleanString, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsBooleanString, IsDateString, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { DOCUMENT_CONFIDENTIALITIES, DOCUMENT_KINDS } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
@@ -50,6 +50,10 @@ export class UpdateDocumentDto {
   @IsBoolean() @IsOptional() mustReadToEnd?: boolean;
   @Type(() => Number) @IsInt() @Min(1) @Max(180) @IsOptional() acknowledgementDueDays?: number;
   @IsObject() @IsOptional() audience?: Record<string, unknown>;
+  /** The three dates belong to the version people read now, so they can be corrected without uploading again. An empty string clears one. */
+  @ValidateIf((_, value) => value !== '') @IsDateString() @IsOptional() effectiveDate?: string;
+  @ValidateIf((_, value) => value !== '') @IsDateString() @IsOptional() reviewDate?: string;
+  @ValidateIf((_, value) => value !== '') @IsDateString() @IsOptional() expiryDate?: string;
 }
 
 export class AddVersionDto {

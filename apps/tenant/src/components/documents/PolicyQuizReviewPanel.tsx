@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 import { POLICY_QUIZ_OPTION_LETTERS, type PolicyQuizReview, PolicyQuizReviewAttempt, PolicyQuizReviewQuestion, PolicyQuizReviewSet, PolicyQuizAnswer } from '@growthplug-care/shared-types';
 import { StatusBadge, formatDate } from '@growthplug-care/shared-ui';
+import { VERY_FAST_SECONDS_PER_QUESTION } from '../../constants/documents';
 import { services } from '../../lib/api';
+import { formatDuration } from '../../lib/format-duration';
+import { PolicyQuizReportCard } from './PolicyQuizReportCard';
 
 const KIND_LABEL = { SINGLE: 'one answer', MULTIPLE: 'choose all that apply', YES_NO: 'yes or no', TEXT: 'typed answer' } as const;
 
@@ -39,6 +42,9 @@ function SetDetail({ questions, attempt }: { questions: PolicyQuizReviewQuestion
   );
 }
 
+/** Under five seconds a question is faster than most people can read it; shown as a prompt to look closer, not as a finding. */
+const isVeryFast = (set: PolicyQuizReviewSet): boolean => set.attempt?.durationSeconds != null && set.attempt.durationSeconds < set.questions.length * VERY_FAST_SECONDS_PER_QUESTION;
+
 function SetRow({ set }: { set: PolicyQuizReviewSet }) {
   return (
     <details>
@@ -50,6 +56,8 @@ function SetRow({ set }: { set: PolicyQuizReviewSet }) {
         <span className="cell-sub">{formatDate(set.createdAt)} · {set.questions.length} questions · {set.provider}</span>
       </summary>
       {set.audience ? <p className="cell-sub" style={{ margin: '.3rem 0 0' }}>Written for: {set.audience}</p> : null}
+      {set.attempt ? <p className="cell-sub" style={{ margin: '.3rem 0 0' }}>Time taken: {formatDuration(set.attempt.durationSeconds)}{isVeryFast(set) ? ' (very quick for this many questions)' : ''}</p> : null}
+      {set.attempt?.report ? <PolicyQuizReportCard report={set.attempt.report} /> : null}
       <SetDetail questions={set.questions} attempt={set.attempt} />
     </details>
   );

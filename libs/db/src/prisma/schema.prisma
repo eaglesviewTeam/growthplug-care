@@ -902,6 +902,10 @@ model CareHome {
   allowCarePlanSelfApproval Boolean                @default(false) @map("allow_care_plan_self_approval")
   logoUrl                   String?                @map("logo_url")
   timezone                  String?
+  /// The person the Care Quality Commission sends to work with the home on an inspection. All optional.
+  inspectionBuddyName       String?                @map("inspection_buddy_name")
+  inspectionBuddyPhone      String?                @map("inspection_buddy_phone")
+  inspectionBuddyEmail      String?                @map("inspection_buddy_email")
   createdAt                 DateTime               @default(now()) @map("created_at")
   updatedAt                 DateTime               @updatedAt @map("updated_at")
   deletedAt                 DateTime?              @map("deleted_at")
@@ -950,6 +954,8 @@ model CareHome {
   insights              Insight[]
   benchmarkSnapshots    BenchmarkSnapshot[]
   improvementPlans      ImprovementPlan[]
+  links                 CareHomeLink[]
+  inspectionBuddyNotes  CareHomeInspectionBuddyNote[]
 
   @@unique([organisationId, code])
   @@index([organisationId, regionId])
@@ -1005,6 +1011,8 @@ model User {
   mustChangePassword Boolean          @default(false) @map("must_change_password")
   profileImageUrl    String?          @map("profile_image_url")
   mfaEnabled         Boolean          @default(false) @map("mfa_enabled")
+  /// When the person last opened What's new; announcements published after this are unread.
+  whatsNewSeenAt     DateTime?        @map("whats_new_seen_at")
   mfaSecret          String?          @map("mfa_secret")
   mfaPendingSecret   String?          @map("mfa_pending_secret")
   failedLoginCount   Int              @default(0) @map("failed_login_count")
@@ -2157,6 +2165,8 @@ model DocumentQuiz {
   questions      Json
   /// For example "gemini:gemini-2.5-flash".
   provider       String
+  /// When the person was first shown these questions; the quiz timer runs from here to the moment they send their answers.
+  startedAt      DateTime? @map("started_at")
   createdAt      DateTime @default(now()) @map("created_at")
 
   version  DocumentVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
@@ -2182,6 +2192,13 @@ model DocumentQuizAttempt {
   attemptNumber     Int      @default(1) @map("attempt_number")
   /// What the person answered for each question, in order: an option index, several indexes, typed words or null.
   answers           Json
+  /// The pass mark in force at the time, kept because the organisation can change it later.
+  passPercent       Int      @default(90) @map("pass_percent")
+  startedAt         DateTime? @map("started_at")
+  /// Seconds from first seeing the questions to sending the answers. A very short time can mean the answers were not the person's own.
+  durationSeconds   Int?     @map("duration_seconds")
+  /// { summary, sections: [{ heading, reason }] }: what the person should read again, written by AI or worked out from the wrong answers.
+  report            Json?
   createdAt         DateTime @default(now()) @map("created_at")
 
   quiz            DocumentQuiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
@@ -5011,4 +5028,94 @@ model ProductGuideSectionText {
 
   @@unique([guideKey, sectionId])
   @@map("product_guide_section_texts")
+}
+
+/// How an organisation wants its policy quizzes set up. Without a row the built-in defaults apply.
+model DocumentQuizSettings {
+  id             String   @id @default(uuid())
+  organisationId String   @unique @map("organisation_id")
+  /// Null means the number follows the length of the policy (20 to 50).
+  questionCount  Int?     @map("question_count")
+  passPercent    Int      @default(90) @map("pass_percent")
+  /// Null means GrowthPlug's own instructions are used.
+  customPrompt   String?  @map("custom_prompt")
+  updatedById    String?  @map("updated_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("document_quiz_settings")
+}
+
+/// A page about a care home, such as its CQC page, carehomes.co.uk page, website or social media.
+model CareHomeLink {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  label          String
+  url            String
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@index([careHomeId])
+  @@map("care_home_links")
+}
+
+/// What was sent to or agreed with the home's CQC inspection buddy, one line per contact.
+model CareHomeInspectionBuddyNote {
+  id             String    @id @default(uuid())
+  organisationId String    @map("organisation_id")
+  careHomeId     String    @map("care_home_id")
+  occurredOn     DateTime  @map("occurred_on") @db.Date
+  /// EMAIL, PHONE, MEETING, LETTER or OTHER.
+  channel        String
+  note           String
+  authorId       String    @map("author_id")
+  authorName     String    @map("author_name")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  careHome CareHome @relation(fields: [careHomeId], references: [id])
+
+  @@index([careHomeId, occurredOn])
+  @@map("care_home_inspection_buddy_notes")
+}
+
+/// A "What's new" entry written by a platform administrator for every organisation. Visible once publishedAt has passed.
+model PlatformAnnouncement {
+  id            String    @id @default(uuid())
+  title         String
+  body          String
+  /// NEW_FEATURE, IMPROVEMENT, FIX or NOTICE.
+  category      String    @default("NEW_FEATURE")
+  publishedAt   DateTime? @map("published_at")
+  createdById   String?   @map("created_by_id")
+  createdByName String?   @map("created_by_name")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  @@index([publishedAt])
+  @@map("platform_announcements")
+}
+
+/// A link or document every organisation can open from the Support page, such as a regulation guide.
+model PlatformSupportResource {
+  id            String    @id @default(uuid())
+  title         String
+  description   String?
+  url           String
+  /// LINK opens a web page; DOCUMENT opens a file.
+  kind          String    @default("LINK")
+  sortOrder     Int       @default(0) @map("sort_order")
+  isPublished   Boolean   @default(true) @map("is_published")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  @@index([isPublished, sortOrder])
+  @@map("platform_support_resources")
 }

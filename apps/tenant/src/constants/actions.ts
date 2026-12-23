@@ -52,3 +52,9 @@ export const ACTION_LIST_COPY: Record<'ALL' | 'INSPECTION' | 'AUDIT' | 'FEEDBACK
   AUDIT: { title: 'Audit actions', empty: 'Actions raised from audit findings appear here.' },
   FEEDBACK: { title: 'Feedback actions', empty: 'Actions raised from complaints, incidents and safeguarding appear here.' },
 };
+
+/** The list choice that switches the reference field to typing. */
+export const ACTION_REFERENCE_NOT_LISTED = '__not-listed__';
+
+/** The kinds of source that name a report, mock inspection, audit or notice, so the panel asks for its reference. */
+export const ACTION_SOURCES_WITH_REFERENCE = ['INSPECTION', 'CQC_ASSESSMENT', 'AUDIT_FINDING', 'REGULATORY_BREACH'] as const;

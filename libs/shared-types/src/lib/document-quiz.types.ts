@@ -34,6 +34,8 @@ export interface PolicyQuizView {
   passPercent: number;
   /** Which model wrote the questions, for example `gemini:gemini-2.5-flash`. */
   provider: string;
+  /** Seconds already used when the questions were sent, so a reopened quiz carries on timing from where it was. */
+  elapsedSeconds: number;
 }
 
 export interface PolicyQuizFeedback {
@@ -53,6 +55,27 @@ export interface PolicyQuizResult {
   badgeEarned: boolean;
   /** Which try this was for this policy, counting from 1. */
   attemptNumber: number;
+  /** How long the quiz took, from first seeing the questions to sending the answers. */
+  durationSeconds: number;
+  /** What to read again, based on the answers. */
+  report: PolicyQuizReport;
+}
+
+/** One part of the policy a person should go back to. */
+export interface PolicyQuizReportSection {
+  /** The section or topic of the policy, for example "Hand hygiene". */
+  topic: string;
+  /** Why: what was missed in this part. */
+  reason: string;
+}
+
+/** The short report at the end of a quiz: how it went and which parts of the policy to read again. */
+export interface PolicyQuizReport {
+  summary: string;
+  /** Empty when everything was right. */
+  sections: PolicyQuizReportSection[];
+  /** "ai" when the model wrote it; "answers" when it was worked out from the wrong answers alone. */
+  source: 'ai' | 'answers';
 }
 
 /** How many questions a policy of this many characters gets. */
@@ -81,8 +104,11 @@ export interface PolicyQuizReviewAttempt {
   totalQuestions: number;
   percent: number;
   passed: boolean;
+  /** Seconds from first seeing the questions to sending the answers; null for tries made before timing began. */
+  durationSeconds: number | null;
   /** What was answered for each question, in order. */
   answers: PolicyQuizAnswer[];
+  report: PolicyQuizReport | null;
 }
 
 /** The questions AI wrote for one person, and how they answered. */
@@ -114,4 +140,59 @@ export interface PolicyQuizReview {
 export interface SubmitPolicyQuizInput {
   /** The answer to each question, in order. */
   answers: PolicyQuizAnswer[];
+}
+
+/** One question a person got wrong, in their quiz history. */
+export interface PolicyQuizHistoryMiss {
+  question: string;
+  /** What the person answered, in words; "No answer" when left empty. */
+  yourAnswer: string;
+  /** Why the right answer is right. */
+  explanation: string | null;
+}
+
+/** One of a person's tries at a policy quiz. */
+export interface PolicyQuizHistoryEntry {
+  id: string;
+  documentId: string;
+  documentTitle: string;
+  versionLabel: string;
+  attemptNumber: number;
+  takenAt: string;
+  correctCount: number;
+  totalQuestions: number;
+  percent: number;
+  passed: boolean;
+  /** The pass mark that applied on the day. */
+  passPercent: number;
+  durationSeconds: number | null;
+  misses: PolicyQuizHistoryMiss[];
+  report: PolicyQuizReport | null;
+}
+
+/** How an organisation sets up its policy quizzes. */
+export const POLICY_QUIZ_SETTINGS_MIN_QUESTIONS = 5;
+export const POLICY_QUIZ_SETTINGS_MIN_PASS_PERCENT = 50;
+export const POLICY_QUIZ_PROMPT_MIN_LENGTH = 40;
+export const POLICY_QUIZ_PROMPT_MAX_LENGTH = 4000;
+
+export interface PolicyQuizSettingsView {
+  /** Null means the number follows the length of each policy, from 20 to 50. */
+  questionCount: number | null;
+  passPercent: number;
+  /** What the quiz writer is told. The organisation's own wording, or GrowthPlug's when it has not changed it. */
+  prompt: string;
+  /** True when the organisation has written its own wording. */
+  isCustomPrompt: boolean;
+  /** GrowthPlug's own wording, so it can be shown and restored. */
+  defaultPrompt: string;
+  defaultPassPercent: number;
+}
+
+export interface UpdatePolicyQuizSettingsInput {
+  /** Null to follow the length of each policy. */
+  questionCount: number | null;
+  passPercent: number;
+  /** Null (or the default wording) to use GrowthPlug's wording. */
+  prompt: string | null;
 }

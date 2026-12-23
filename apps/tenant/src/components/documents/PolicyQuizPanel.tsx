@@ -1,11 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { POLICY_QUIZ_OPTION_LETTERS, POLICY_QUIZ_TEXT_ANSWER_MAX_LENGTH, type PolicyQuizAnswer, type PolicyQuizQuestionView, type PolicyQuizResult, type PolicyQuizView } from '@growthplug-care/shared-types';
 import { toast } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
-import { PolicyBadge } from './PolicyBadge';
+import { formatDuration } from '../../lib/format-duration';
 import { messageOf } from '../../lib/validation';
+import { PolicyBadge } from './PolicyBadge';
+import { PolicyQuizReportCard } from './PolicyQuizReportCard';
+import { PolicyQuizTimer } from './PolicyQuizTimer';
 
 interface PolicyQuizPanelProps {
   acknowledgementId: string;
@@ -86,9 +90,19 @@ export function PolicyQuizPanel({ acknowledgementId, onClose, onBadgeEarned }: P
             <strong>{result.passed ? 'Well done. You passed.' : 'Not quite yet.'}</strong> Attempt {result.attemptNumber}.{' '}
             You got {result.correctCount} of {result.totalQuestions} right ({result.percent}%). You need {result.passPercent}% to pass.
             {result.badgeEarned ? ' You have earned the “Policy understood” badge.' : result.passed ? ' Your “Policy understood” badge is on your profile.' : ''}
+            {' '}It took you {formatDuration(result.durationSeconds)}.
           </span>
         </div>
-      ) : <p className="muted">Answer all {quiz.questions.length} questions. You need {quiz.passPercent}% to earn the “Policy understood” badge, and you keep trying, with new questions each time, until you pass.</p>}
+      ) : (
+        <>
+          <div className="row between" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+            <p className="muted" style={{ margin: 0 }}>Answer all {quiz.questions.length} questions. You need {quiz.passPercent}% to earn the “Policy understood” badge, and you keep trying, with new questions each time, until you pass.</p>
+            <PolicyQuizTimer startSeconds={quiz.elapsedSeconds} running={!result} />
+          </div>
+          <p className="cell-sub" style={{ marginTop: '.2rem' }}>The quiz is timed from when you first see the questions. Take the time you need.</p>
+        </>
+      )}
+      {result ? <PolicyQuizReportCard report={result.report} /> : null}
       <ol className="stack" style={{ paddingLeft: '1.2rem' }}>
         {quiz.questions.map((entry, index) => (
           <li key={entry.question}>
@@ -121,6 +135,7 @@ export function PolicyQuizPanel({ acknowledgementId, onClose, onBadgeEarned }: P
       <p className="muted small-text">Your questions are written by AI from the policy text, to suit your role. Your manager can see them and your answers. If one looks wrong, tell your manager.</p>
       <div className="row" style={{ justifyContent: 'flex-end', gap: '.5rem', flexWrap: 'wrap' }}>
         <button type="button" className="btn" onClick={onClose}>Back to the policy</button>
+        <Link href="/documents/quiz-history/" className="btn">My quiz history</Link>
         {result && !result.passed ? <button type="button" className="btn primary" style={{ minHeight: 48 }} onClick={retry}>Try again</button> : null}
         {!result ? <button type="button" className="btn primary" style={{ minHeight: 48 }} disabled={busy || answers.some((value) => !isAnswered(value))} onClick={submit}>{busy ? 'Marking…' : 'Send my answers'}</button> : null}
       </div>

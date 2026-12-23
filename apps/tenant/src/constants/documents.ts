@@ -84,3 +84,6 @@ export const DECISION_COPY: Record<DocumentDecisionMode, DecisionCopy> = {
   reject: { title: 'Send this version back', label: 'What needs to change?', button: 'Send back', required: true, danger: true, done: 'Sent back to the author.' },
   archive: { title: 'Archive this document', label: 'Why is it being archived?', button: 'Archive', required: true, danger: true, done: 'Document archived.' },
 };
+
+/** A quiz answered in less than this many seconds a question is flagged to the manager as very quick. */
+export const VERY_FAST_SECONDS_PER_QUESTION = 5;

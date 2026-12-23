@@ -1,5 +1,10 @@
 import type {
   ActionPersonRole,
+  SearchResults,
+  CareHomeBuddyNoteView,
+  CqcTimelineView,
+  ActionReferenceOption,
+  ActionReferenceSourceType,
   ActionPersonView,
   ActionSlaView,
   ActivityView,
@@ -54,6 +59,7 @@ import { createFollowUpServices } from './services.follow-up';
 import { createComplimentServices, createCqcServices, createLessonServices } from './services.cqc';
 import { createComplaintServices } from './services.complaint';
 import { createDocumentServices } from './services.document';
+import { createPlatformContentServices } from './services.platform-content';
 import { createProductGuideServices } from './services.product-guide';
 import { createWorkforceServices } from './services.workforce';
 import { createReportServices } from './services.report';
@@ -147,6 +153,12 @@ export function createServices(api: ApiClient) {
       create: (data: Payload) => api.post<CareHomeView>(E.careHomes.list, data),
       update: (id: string, data: Payload) => api.patch<CareHomeView>(E.careHomes.one(id), data),
       close: (id: string) => api.delete(E.careHomes.one(id)),
+      cqcReports: (id: string) => api.get<CqcTimelineView>(E.careHomes.cqcReports(id)),
+      buddyNotes: {
+        list: (id: string) => api.get<CareHomeBuddyNoteView[]>(E.careHomes.buddyNotes(id)),
+        add: (id: string, data: Payload) => api.post<CareHomeBuddyNoteView>(E.careHomes.buddyNotes(id), data),
+        remove: (id: string, noteId: string) => api.delete(E.careHomes.buddyNote(id, noteId)),
+      },
     },
     departments: {
       list: (query?: ListQuery) => api.get<Paginated<DepartmentView>>(E.departments.list, query),
@@ -233,6 +245,7 @@ export function createServices(api: ApiClient) {
       activity: (id: string) => api.get<ActivityView[]>(E.actions.activity(id)),
       comment: (id: string, body: string) => api.post<ActivityView[]>(E.actions.activity(id), { body }),
       tickChecklist: (id: string, itemId: string, completed: boolean) => api.post<CorrectiveActionDetail>(E.actions.checklist(id, itemId), { completed }),
+      referenceOptions: (careHomeId: string, sourceType: ActionReferenceSourceType) => api.get<ActionReferenceOption[]>(E.actions.referenceOptions, { careHomeId, sourceType }),
       people: (careHomeId: string, role: ActionPersonRole) => api.get<ActionPersonView[]>(E.actions.people, { careHomeId, role }),
       sla: () => api.get<ActionSlaView>(E.actions.sla),
       saveSla: (rules: Array<{ riskLevel: string; days: number }>) => api.put<ActionSlaView>(E.actions.sla, { rules }),
@@ -271,6 +284,8 @@ export function createServices(api: ApiClient) {
     complaints: createComplaintServices(api),
     documents: createDocumentServices(api),
     productGuide: createProductGuideServices(api),
+    platformContent: createPlatformContentServices(api),
+    search: { find: (q: string) => api.get<SearchResults>(E.search, { q }) },
     workforce: createWorkforceServices(api),
     reports: createReportServices(api),
     assistant: createAssistantServices(api),

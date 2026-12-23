@@ -5,11 +5,12 @@ import { useCallback, useEffect, useState } from 'react';
 import type { DocumentCategoryView } from '@growthplug-care/shared-types';
 import { CheckboxField, PageHeader, toast } from '@growthplug-care/shared-ui';
 import { AddCategoryDialog } from '../../../../components/AddCategoryDialog';
+import { QuizSettingsCard } from '../../../../components/documents/QuizSettingsCard';
 import { services } from '../../../../lib/api';
 import { useOrganisationPermission } from '../../../../lib/usePermission';
 import { messageOf } from '../../../../lib/validation';
 
-/** The categories documents are filed under. */
+/** The categories documents are filed under, and how policy quizzes are set up. */
 export default function DocumentSettingsPage() {
   const canConfigure = useOrganisationPermission('document:configure');
   const [categories, setCategories] = useState<DocumentCategoryView[]>([]);
@@ -38,7 +39,7 @@ export default function DocumentSettingsPage() {
 
   return (
     <>
-      <PageHeader title="Document categories" subtitle="How documents are grouped in the library." actions={<><Link href="/documents/" className="btn">Back</Link><button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add category</button></>} />
+      <PageHeader title="Document settings" subtitle="How documents are grouped in the library, and how policy quizzes are set up." actions={<><Link href="/documents/" className="btn">Back</Link><button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add category</button></>} />
       <div className="card flush">
         <ul className="timeline" style={{ margin: '1rem' }}>
           {categories.map((category) => (
@@ -54,6 +55,7 @@ export default function DocumentSettingsPage() {
           ))}
         </ul>
       </div>
+      <QuizSettingsCard />
       <AddCategoryDialog
         open={adding}
         onClose={() => setAdding(false)}

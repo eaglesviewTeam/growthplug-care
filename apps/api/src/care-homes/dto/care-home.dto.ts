@@ -1,7 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { HOME_OPERATING_STATUSES, HOME_REGISTRATION_STATUSES } from '@growthplug-care/shared-types';
+import { ArrayMaxSize, IsArray, IsDateString, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { CARE_HOME_LINK_LIMIT, HOME_OPERATING_STATUSES, HOME_REGISTRATION_STATUSES } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
+import { CareHomeLinkDto } from './care-home-extras.dto';
 
 export class CareHomeDetailsDto {
   @IsUUID() @IsOptional() regionId?: string | null;
@@ -23,6 +24,12 @@ export class CareHomeDetailsDto {
   @IsDateString() @IsOptional() openingDate?: string;
   @IsIn(HOME_OPERATING_STATUSES as unknown as string[]) @IsOptional() operatingStatus?: (typeof HOME_OPERATING_STATUSES)[number];
   @IsString() @IsOptional() @MaxLength(60) timezone?: string;
+  /** The person the CQC sends to work with the home on an inspection. An empty value clears it. */
+  @IsString() @IsOptional() @MaxLength(160) inspectionBuddyName?: string;
+  @IsString() @IsOptional() @MaxLength(40) inspectionBuddyPhone?: string;
+  @ValidateIf((_, value) => value !== '' && value !== undefined) @IsEmail() @MaxLength(200) @IsOptional() inspectionBuddyEmail?: string;
+  /** The home's web pages. When sent, this list replaces the existing one. */
+  @IsArray() @ArrayMaxSize(CARE_HOME_LINK_LIMIT) @ValidateNested({ each: true }) @Type(() => CareHomeLinkDto) @IsOptional() links?: CareHomeLinkDto[];
 }
 
 export class CreateCareHomeDto extends CareHomeDetailsDto {

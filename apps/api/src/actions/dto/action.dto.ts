@@ -15,7 +15,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { ACTION_SOURCE_GROUPS, CORRECTIVE_ACTION_SOURCES, RISK_LEVELS } from '@growthplug-care/shared-types';
+import { ACTION_REFERENCE_SOURCE_TYPES, ACTION_SOURCE_GROUPS, CORRECTIVE_ACTION_SOURCES, RISK_LEVELS } from '@growthplug-care/shared-types';
 import { PaginationOptionsDto } from '../../common/dto/pagination.dto';
 
 const risk = RISK_LEVELS as unknown as string[];
@@ -66,6 +66,11 @@ export class TickChecklistDto {
 export class ActionPeopleQueryDto {
   @IsUUID() careHomeId: string;
   @IsIn(['owner', 'manager', 'staff']) role: string;
+}
+
+export class ActionReferenceOptionsQueryDto {
+  @IsUUID() careHomeId: string;
+  @IsIn(ACTION_REFERENCE_SOURCE_TYPES as unknown as string[]) sourceType: string;
 }
 
 export class AssignActionDto {

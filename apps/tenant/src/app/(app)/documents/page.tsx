@@ -51,7 +51,8 @@ function LibraryView() {
         actions={
           <>
             <Link href="/documents/acknowledgements/" className="btn">Policies for me to read</Link>
-            {canConfigure ? <Link href="/documents/settings/" className="btn">Categories</Link> : null}
+            <Link href="/documents/quiz-history/" className="btn">My quiz history</Link>
+            {canConfigure ? <Link href="/documents/settings/" className="btn">Settings and quiz</Link> : null}
             {canCreate ? <button type="button" className="btn primary" onClick={() => setAdding(true)}>＋ Add a document</button> : null}
           </>
         }
