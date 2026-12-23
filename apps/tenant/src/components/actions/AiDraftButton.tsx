@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { AI_DRAFT_PURPOSE_LABELS, type AiDraftPurpose } from '@growthplug-care/shared-types';
 import { TextAreaField, toast } from '@growthplug-care/shared-ui';
+import { AI_HINT_HEIGHT_PIXELS } from '../../constants/ai-draft';
 import { services } from '../../lib/api';
 import { useAiEnabled } from '../../lib/useAiEnabled';
 import { useOrganisationPermission } from '../../lib/usePermission';
@@ -31,6 +32,7 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   const [instruction, setInstruction] = useState('');
   const [busy, setBusy] = useState(false);
   const marker = useRef<HTMLSpanElement>(null);
+  const [hintTop, setHintTop] = useState<number | null>(null);
   // The field this button belongs to is the one written just above it. The chip is placed in that field's label row.
   const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
   useLayoutEffect(() => {
@@ -40,9 +42,25 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
     setHost(found);
     return () => found?.classList.remove('has-ai-draft');
   }, [enabled, isAdministrator]);
+  // The empty-field hint sits inside the box, at its bottom left, and follows the box if the person resizes it.
+  useLayoutEffect(() => {
+    const box = host?.querySelector('textarea');
+    if (!box) { setHintTop(null); return; }
+    const place = () => setHintTop(box.offsetTop + box.offsetHeight - AI_HINT_HEIGHT_PIXELS);
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [host]);
   if (!enabled || (adminOnly && !isAdministrator)) return null;
 
   const subject = title.trim() || instruction.trim().slice(0, 200);
+
+  /** One tap writes it fresh from the title. With no title yet, the card opens so the person can say what they want. */
+  function quickDraft() {
+    if (subject.length < 3) { setOpen(true); return; }
+    void draft();
+  }
 
   async function draft() {
     setBusy(true);
@@ -65,17 +83,27 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   }
 
   const label = AI_DRAFT_PURPOSE_LABELS[purpose];
+  const empty = existing.trim().length === 0;
 
   const chip = (
-    <button type="button" className={host ? 'ai-draft-chip' : 'btn small'} onClick={() => setOpen(true)} aria-label={`Draft the ${label} with AI`}>
-      <Sparkles size={14} aria-hidden="true" /> <span>Draft with AI</span>
-    </button>
+    <span className={host ? 'ai-draft-chip' : 'ai-draft-inline'}>
+      <button type="button" className="ai-draft-go" disabled={busy} onClick={quickDraft} aria-label={`Draft the ${label} with AI`}>
+        <Sparkles size={14} aria-hidden="true" /> <span>{busy ? 'Drafting…' : 'Draft with AI'}</span>
+      </button>
+      <button type="button" className="ai-draft-more" disabled={busy} onClick={() => setOpen(true)}>Add instructions</button>
+    </span>
   );
 
   return (
     <>
       <span ref={marker} hidden />
       {host && !open ? createPortal(chip, host) : null}
+      {host && !open && empty && !busy && hintTop !== null
+        ? createPortal(
+          <button type="button" className="ai-draft-hint" style={{ top: hintTop }} onClick={quickDraft}>
+            <Sparkles size={13} aria-hidden="true" /> Tap to draft this with AI
+          </button>, host)
+        : null}
       {open ? (
         <div className="card ai-draft-card" style={{ marginBottom: '.9rem' }}>
           <TextAreaField
