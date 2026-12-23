@@ -9,6 +9,7 @@ import { PageHeader, StatusFrom, TextAreaField, formatDate, formatDateTime, toas
 import { AcknowledgementReportPanel } from '../../../../components/documents/AcknowledgementReportPanel';
 import { usePermission } from '../../../../lib/usePermission';
 import { PolicyQuizReviewPanel } from '../../../../components/documents/PolicyQuizReviewPanel';
+import { EditDocumentPanel } from '../../../../components/documents/EditDocumentPanel';
 import { DocumentDecisionDialog } from '../../../../components/documents/DocumentDecisionDialog';
 import { DownloadHistoryPanel } from '../../../../components/documents/DownloadHistoryPanel';
 import { NewVersionPanel } from '../../../../components/documents/NewVersionPanel';
@@ -27,6 +28,7 @@ function DetailView() {
   const [comment, setComment] = useState('');
   const [decision, setDecision] = useState<{ versionId: string; mode: DocumentDecisionMode } | null>(null);
   const [addingVersion, setAddingVersion] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const load = useCallback(() => {
@@ -68,6 +70,7 @@ function DetailView() {
         actions={
           <>
             <Link href="/documents/" className="btn">Back</Link>
+            {permissions.canEdit && !archived ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit details</button> : null}
             {permissions.canEdit && !archived && !inPipeline ? <button type="button" className="btn" onClick={() => setAddingVersion(true)}>Add a new version</button> : null}
             {permissions.canArchive && !archived ? <button type="button" className="btn danger" onClick={() => setDecision({ versionId: detail.currentVersionId ?? detail.versions[0]?.id ?? '', mode: 'archive' })}>Archive</button> : null}
           </>
@@ -85,6 +88,7 @@ function DetailView() {
               <div><div className="muted small-text">Comes into effect</div><strong>{detail.effectiveDate ? formatDate(detail.effectiveDate) : '—'}</strong></div>
               <div><div className="muted small-text">Next review</div><strong>{detail.reviewDate ? formatDate(detail.reviewDate) : '—'}</strong>{detail.reviewState !== 'NONE' ? <div><StatusFrom map={DATE_STATE_TONES} value={detail.reviewState} /></div> : null}</div>
               <div><div className="muted small-text">Expires</div><strong>{detail.expiryDate ? formatDate(detail.expiryDate) : '—'}</strong>{detail.expiryState === 'SOON' || detail.expiryState === 'PAST' ? <div><StatusFrom map={DATE_STATE_TONES} value={detail.expiryState} /></div> : null}</div>
+              <div><div className="muted small-text">Review rhythm</div><strong>{detail.reviewFrequencyMonths ? `Every ${detail.reviewFrequencyMonths} month${detail.reviewFrequencyMonths === 1 ? '' : 's'}` : 'Not set'}</strong></div>
               <div><div className="muted small-text">Who can open it</div><strong>{DOCUMENT_CONFIDENTIALITY_LABELS[detail.confidentiality].split(':')[0]}</strong></div>
             </div>
             {detail.description ? <p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{detail.description}</p> : null}
@@ -107,6 +111,7 @@ function DetailView() {
         </div>
       </div>
       {decision ? <DocumentDecisionDialog documentId={detail.id} versionId={decision.versionId} mode={decision.mode} onClose={() => setDecision(null)} onDone={changed} /> : null}
+      {editing ? <EditDocumentPanel document={detail} onClose={() => setEditing(false)} onSaved={changed} /> : null}
       {addingVersion ? <NewVersionPanel documentId={detail.id} currentLabel={live?.versionLabel ?? null} onClose={() => setAddingVersion(false)} onAdded={changed} /> : null}
     </>
   );

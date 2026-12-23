@@ -95,7 +95,7 @@ export default function MyAcknowledgementsPage() {
       <PageHeader
         title="Policies for me to read"
         subtitle="Open each one, read it to the end, pass the short quiz, then confirm you have understood it."
-        actions={canBrowse ? <Link href="/documents/" className="btn">All documents</Link> : undefined}
+        actions={<><Link href="/documents/quiz-history/" className="btn">My quiz history</Link>{canBrowse ? <Link href="/documents/" className="btn">All documents</Link> : null}</>}
       />
       <div className="row" role="group" aria-label="Show" style={{ gap: '.5rem', marginBottom: '1rem' }}>
         {ACKNOWLEDGEMENT_STATUS_OPTIONS.map((option) => (
