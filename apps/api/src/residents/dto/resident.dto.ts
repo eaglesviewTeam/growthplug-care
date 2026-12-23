@@ -136,3 +136,8 @@ export class StatsQueryDto {
 export class OccupancyQueryDto {
   @IsUUID() @IsOptional() readonly careHomeId?: string;
 }
+
+/** The access history shows changes only unless the person asks to see every time the record was opened. */
+export class ResidentAccessHistoryQueryDto extends PaginationOptionsDto {
+  @IsIn(['changes', 'all']) @IsOptional() show?: string;
+}

@@ -10,6 +10,7 @@ import { ResidentAvatar } from '../../../../components/residents/ResidentAvatar'
 import { CarePlanPanel } from '../../../../components/care/CarePlanPanel';
 import { AccessHistoryCard } from '../../../../components/residents/AccessHistoryCard';
 import { ContactsCard } from '../../../../components/residents/ContactsCard';
+import { Paged } from '../../../../components/Paged';
 import { EntriesCard } from '../../../../components/residents/EntriesCard';
 import { MoveRoomPanel } from '../../../../components/residents/MoveRoomPanel';
 import { ReadinessChecklist } from '../../../../components/residents/ReadinessChecklist';
@@ -154,9 +155,11 @@ function DetailView() {
           <div className="card">
             <h3>Status history</h3>
             {!activity.length ? <p className="muted" style={{ marginBottom: 0 }}>Nothing yet.</p> : (
-              <ul className="timeline" style={{ marginBottom: 0 }}>
-                {activity.map((entry) => <li key={entry.id}><time>{formatDateTime(entry.createdAt)}</time><div><strong>{entry.authorName}</strong><div>{entry.body}</div></div></li>)}
-              </ul>
+              <Paged items={activity}>{(page) => (
+                <ul className="timeline" style={{ marginBottom: 0 }}>
+                  {page.map((entry) => <li key={entry.id}><time>{formatDateTime(entry.createdAt)}</time><div><strong>{entry.authorName}</strong><div>{entry.body}</div></div></li>)}
+                </ul>
+              )}</Paged>
             )}
           </div>
         </div>

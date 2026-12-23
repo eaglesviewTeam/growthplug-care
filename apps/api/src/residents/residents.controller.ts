@@ -2,8 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import type { RequestUser } from '@growthplug-care/shared-types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
-import { PaginationOptionsDto } from '../common/dto/pagination.dto';
-import { AddEntryDto, ContactDto, CreateResidentDto, ListEntriesDto, ListResidentsDto, MoveRoomDto, OccupancyQueryDto, StatsQueryDto, TransitionDto, UpdateContactDto, UpdateResidentDto } from './dto/resident.dto';
+import { ResidentAccessHistoryQueryDto, AddEntryDto, ContactDto, CreateResidentDto, ListEntriesDto, ListResidentsDto, MoveRoomDto, OccupancyQueryDto, StatsQueryDto, TransitionDto, UpdateContactDto, UpdateResidentDto } from './dto/resident.dto';
 import { ResidentAdmissionService } from './resident-admission.service';
 import { ResidentRecordsService } from './resident-records.service';
 import { ResidentRoomsService } from './resident-rooms.service';
@@ -107,7 +106,7 @@ export class ResidentsController {
 
   @Get(':id/access-history')
   @RequirePermission('resident', 'view')
-  accessHistory(@CurrentUser() user: RequestUser, @Param('id') id: string, @Query() query: PaginationOptionsDto) {
+  accessHistory(@CurrentUser() user: RequestUser, @Param('id') id: string, @Query() query: ResidentAccessHistoryQueryDto) {
     return this.residents.accessHistory(user, id, query);
   }
 

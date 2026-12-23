@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
 import type { Paginated, RequestUser, ResidentAccessEntryView } from '@growthplug-care/shared-types';
-import { Pagination, PaginationOptionsDto } from '../common/dto/pagination.dto';
+import { Pagination } from '../common/dto/pagination.dto';
+import type { ResidentAccessHistoryQueryDto } from './dto/resident.dto';
 import type { ResidentAccessAction } from './constants/resident.constants';
 
 /** Who opened or changed a resident's record, kept apart from the general audit log. */
@@ -16,8 +17,9 @@ export class ResidentHistoryService {
     });
   }
 
-  async accessHistory(organisationId: string, residentId: string, query: PaginationOptionsDto): Promise<Paginated<ResidentAccessEntryView>> {
-    const where = { organisationId, residentId };
+  async accessHistory(organisationId: string, residentId: string, query: ResidentAccessHistoryQueryDto): Promise<Paginated<ResidentAccessEntryView>> {
+    // Every time someone opened the record is logged, which buries the changes. Those are left out unless asked for.
+    const where = { organisationId, residentId, ...(query.show === 'all' ? {} : { NOT: { action: { endsWith: 'VIEWED' } } }) };
     const [rows, total] = await Promise.all([
       this.prisma.residentAccessEntry.findMany({ where, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.limit }),
       this.prisma.residentAccessEntry.count({ where }),

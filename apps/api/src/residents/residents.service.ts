@@ -19,7 +19,7 @@ import {
 import { AccessService } from '../access/access.service';
 import { ActivityService } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
-import { Pagination, PaginationOptionsDto } from '../common/dto/pagination.dto';
+import { Pagination } from '../common/dto/pagination.dto';
 import { CreatorHelper } from '../common/helpers/creator.helper';
 import { dateRangeFilter, enumFilter, scopeToOrganisation } from '../common/helpers/organisation-scope.helper';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -34,7 +34,7 @@ import {
   RESIDENT_NOTIFICATION_TITLE,
   RESIDENT_REFERENCE_PREFIX,
 } from './constants/resident.constants';
-import { CreateResidentDto, ListResidentsDto, UpdateResidentDto } from './dto/resident.dto';
+import { CreateResidentDto, ListResidentsDto, ResidentAccessHistoryQueryDto, UpdateResidentDto } from './dto/resident.dto';
 import { formatNhsNumber, maskNhsNumber, normaliseNhsNumber } from './helpers/nhs-number.helper';
 import { buildReadiness } from './helpers/resident-readiness.helper';
 import { nextStatuses, transitionPermission } from './helpers/resident-workflow.helper';
@@ -219,7 +219,7 @@ export class ResidentsService {
     return this.stats(user, homeIds);
   }
 
-  async accessHistory(user: RequestUser, id: string, query: PaginationOptionsDto): Promise<Paginated<ResidentAccessEntryView>> {
+  async accessHistory(user: RequestUser, id: string, query: ResidentAccessHistoryQueryDto): Promise<Paginated<ResidentAccessEntryView>> {
     const row = await this.requireRow(user, id);
     if (!this.canSeeHistory(user, row.careHomeId)) throw new NotFoundException('Resident not found.');
     return this.history.accessHistory(user.organisationId, id, query);
