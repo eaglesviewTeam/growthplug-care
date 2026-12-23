@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Sparkles } from 'lucide-react';
 import { AI_DRAFT_PURPOSE_LABELS, type AiDraftPurpose } from '@growthplug-care/shared-types';
 import { TextAreaField, toast } from '@growthplug-care/shared-ui';
 import { services } from '../../lib/api';
@@ -28,6 +30,16 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
   const [open, setOpen] = useState(false);
   const [instruction, setInstruction] = useState('');
   const [busy, setBusy] = useState(false);
+  const marker = useRef<HTMLSpanElement>(null);
+  // The field this button belongs to is the one written just above it. The chip is placed in that field's label row.
+  const [host, setHost] = useState<HTMLElement | null | undefined>(undefined);
+  useLayoutEffect(() => {
+    const field = marker.current?.previousElementSibling;
+    const found = field instanceof HTMLElement && field.classList.contains('field') ? field : null;
+    found?.classList.add('has-ai-draft');
+    setHost(found);
+    return () => found?.classList.remove('has-ai-draft');
+  }, [enabled, isAdministrator]);
   if (!enabled || (adminOnly && !isAdministrator)) return null;
 
   const subject = title.trim() || instruction.trim().slice(0, 200);
@@ -54,10 +66,18 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
 
   const label = AI_DRAFT_PURPOSE_LABELS[purpose];
 
+  const chip = (
+    <button type="button" className={host ? 'ai-draft-chip' : 'btn small'} onClick={() => setOpen(true)} aria-label={`Draft the ${label} with AI`}>
+      <Sparkles size={14} aria-hidden="true" /> <span>Draft with AI</span>
+    </button>
+  );
+
   return (
-    <div style={{ marginTop: '-.5rem', marginBottom: '.6rem' }}>
+    <>
+      <span ref={marker} hidden />
+      {host && !open ? createPortal(chip, host) : null}
       {open ? (
-        <div className="card">
+        <div className="card ai-draft-card" style={{ marginBottom: '.9rem' }}>
           <TextAreaField
             label={`What should the ${label} say? (optional)`}
             value={instruction}
@@ -68,14 +88,12 @@ export function AiDraftButton({ purpose, title, existing, onDraft, adminOnly = f
           <div className="row">
             <button type="button" className="btn small primary" disabled={busy || subject.length < 3} onClick={draft}
               title={subject.length < 3 ? 'Fill in the title above, or describe what you want' : undefined}>
-              {busy ? 'Drafting…' : instruction.trim() ? '✨ Write it from this' : '✨ Write it fresh'}
+              <Sparkles size={14} aria-hidden="true" /> {busy ? 'Drafting…' : instruction.trim() ? 'Write it from this' : 'Write it fresh'}
             </button>
             <button type="button" className="btn small" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </div>
-      ) : (
-        <button type="button" className="btn small" onClick={() => setOpen(true)}>✨ Draft the {label} with AI</button>
-      )}
-    </div>
+      ) : host === null ? chip : null}
+    </>
   );
 }
