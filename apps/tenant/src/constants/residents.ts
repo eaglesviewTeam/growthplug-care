@@ -127,3 +127,9 @@ export const READINESS_PROFILE_FOCUS: Partial<Record<ReadinessItem['key'], 'cont
   generalPractitioner: 'profile',
   supportingDocument: 'profile',
 };
+
+/** What the access history card lists: changes only, or also every time someone opened the record. */
+export const ACCESS_HISTORY_VIEWS = [
+  { value: 'changes', label: 'Changes only' },
+  { value: 'all', label: 'Every time it was opened' },
+];

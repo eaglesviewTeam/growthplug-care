@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { EVIDENCE_GROUP_LABELS, PREVIEWABLE_MIME_TYPES, type EvidenceRegisterRow } from '@growthplug-care/shared-types';
 import { PageHeader, StatusFrom, formatDate, toast } from '@growthplug-care/shared-ui';
 import { CqcDomainBadges } from '../../../../../../components/compliance/CqcDomainBadges';
+import { EditEvidencePanel } from '../../../../../../components/compliance/EditEvidencePanel';
 import { EvidenceLinksDialog } from '../../../../../../components/compliance/EvidenceLinksDialog';
 import { EVIDENCE_STATUS_TONES, EVIDENCE_SUPPORT_LABELS } from '../../../../../../constants/cqc-ui';
 import { services } from '../../../../../../lib/api';
@@ -23,6 +24,7 @@ function EvidenceDetail() {
   const [fileUrl, setFileUrl] = useState('');
   const [fileProblem, setFileProblem] = useState('');
   const [managing, setManaging] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(() => {
     services.cqc.evidenceRegister({ evidenceId: id, limit: 1 })
@@ -54,6 +56,7 @@ function EvidenceDetail() {
         subtitle={`${evidence.category ?? 'Evidence'} · ${evidence.careHomeName ?? 'Organisation-wide'} · ${EVIDENCE_GROUP_LABELS[evidence.group]}`}
         actions={<>
           <button type="button" className="btn" onClick={() => router.back()}>← Back</button>
+          {canAdd && !evidence.recordType ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit details</button> : null}
           {!evidence.recordType ? <button type="button" className="btn" onClick={() => downloadEvidence(evidence.id, evidence.fileName).catch((error) => toast(messageOf(error), 'error'))}>Download</button> : null}
         </>}
       />
@@ -78,7 +81,7 @@ function EvidenceDetail() {
             <div><dt>{evidence.status === 'EXPIRED' ? 'Expired' : 'Review by'}</dt><dd>{evidence.expiryDate ? formatDate(evidence.expiryDate) : 'Not set'}</dd></div>
             <div><dt>Uploaded by</dt><dd>{evidence.uploadedByName} on {formatDate(evidence.createdAt)}</dd></div>
             {evidence.verifiedByName ? <div><dt>Verified by</dt><dd>{evidence.verifiedByName}</dd></div> : null}
-            {evidence.description ? <div><dt>Description</dt><dd>{evidence.description}</dd></div> : null}
+            <div><dt>Description</dt><dd>{evidence.description || <span className="muted">No description</span>}</dd></div>
           </dl>
         </div>
 
@@ -94,6 +97,7 @@ function EvidenceDetail() {
           ) : <p className="muted">Not linked to anything yet.</p>}
         </div>
       </div>
+      {editing ? <EditEvidencePanel evidence={evidence} onClose={() => setEditing(false)} onSaved={load} /> : null}
       <EvidenceLinksDialog evidence={managing ? evidence : null} onClose={() => setManaging(false)} onChanged={(row) => { setEvidence(row); load(); }} />
     </>
   );
