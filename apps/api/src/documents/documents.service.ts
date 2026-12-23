@@ -143,9 +143,29 @@ export class DocumentsService {
         updatedBy: CreatorHelper.resolve(user),
       },
     });
+    await this.updateVersionDates(id, row.currentVersionId, dto);
     await this.activity.add(user, user.organisationId, DOCUMENT_ENTITY, id, 'Details updated', 'STATUS_CHANGE');
     await this.auditLog.record(user, { action: 'document.updated', entityType: DOCUMENT_ENTITY, entityId: id, careHomeId: row.careHomeId });
     return this.get(user, id);
+  }
+
+  /** Moves the effective, review or expiry date of the version people read now (or the latest one before anything is published). */
+  private async updateVersionDates(documentId: string, currentVersionId: string | null, dto: UpdateDocumentDto): Promise<void> {
+    const dates = { effectiveDate: dto.effectiveDate, reviewDate: dto.reviewDate, expiryDate: dto.expiryDate };
+    if (Object.values(dates).every((value) => value === undefined)) return;
+    const version = currentVersionId
+      ? { id: currentVersionId }
+      : await this.prisma.documentVersion.findFirst({ where: { documentId }, orderBy: { versionNumber: 'desc' }, select: { id: true } });
+    if (!version) return;
+    const asDate = (value: string | undefined) => (value === undefined ? undefined : value === '' ? null : new Date(value));
+    const updated = await this.prisma.documentVersion.update({ where: { id: version.id }, data: { effectiveDate: asDate(dates.effectiveDate), reviewDate: asDate(dates.reviewDate), expiryDate: asDate(dates.expiryDate) } });
+    // Moving the review date into the future ends a "review due" flag the daily check had raised.
+    if (updated.status === 'REVIEW_DUE' && (!updated.reviewDate || updated.reviewDate.getTime() > Date.now())) {
+      await this.prisma.$transaction([
+        this.prisma.documentVersion.update({ where: { id: version.id }, data: { status: 'PUBLISHED' } }),
+        this.prisma.document.updateMany({ where: { id: documentId, status: 'REVIEW_DUE' }, data: { status: 'PUBLISHED' } }),
+      ]);
+    }
   }
 
   async archive(user: RequestUser, id: string, dto: ArchiveDocumentDto): Promise<DocumentDetail> {

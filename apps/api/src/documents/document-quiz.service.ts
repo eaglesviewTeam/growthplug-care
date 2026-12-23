@@ -1,14 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@growthplug-care/db';
-import { POLICY_QUIZ_MIN_QUESTIONS, POLICY_QUIZ_PASS_PERCENT, policyQuizQuestionCount, type PolicyQuizAnswer, type PolicyQuizResult, type PolicyQuizReview, type PolicyQuizView, type RequestUser } from '@growthplug-care/shared-types';
+import { POLICY_QUIZ_MIN_QUESTIONS, policyQuizQuestionCount, type PolicyQuizAnswer, type PolicyQuizReport, type PolicyQuizResult, type PolicyQuizReview, type PolicyQuizView, type RequestUser } from '@growthplug-care/shared-types';
 import { AiCompletionService } from '../ai/ai-completion.service';
 import { AuditService } from '../audit/audit.service';
-import { QUIZ_BATCH_SIZE, QUIZ_EXTRA_QUESTIONS, QUIZ_MAX_OUTPUT_TOKENS, QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_SOURCE_TEXT_LIMIT, QUIZ_SYSTEM_PROMPT } from './constants/policy-quiz.constants';
+import { QUIZ_BATCH_SIZE, QUIZ_EXTRA_QUESTIONS, QUIZ_MAX_OUTPUT_TOKENS, QUIZ_MINIMUM_TEXT_LENGTH, QUIZ_REPORT_MAX_OUTPUT_TOKENS, QUIZ_REPORT_SYSTEM_PROMPT, QUIZ_SOURCE_TEXT_LIMIT } from './constants/policy-quiz.constants';
 import type { SubmitPolicyQuizDto } from './dto/policy-quiz.dto';
 import { canOpenAsRecipient } from './helpers/document-access.helper';
 import { asStoredQuestion, cleanAnswers, gradeQuiz, questionViews, quizUserMessage, usableQuestions } from './helpers/policy-quiz.helper';
+import { missedQuestions, reportFromAnswers, reportFromModel, reportUserMessage, secondsBetween } from './helpers/policy-quiz-report.helper';
 import type { StoredQuizQuestion } from './interfaces/policy-quiz.interface';
 import { DocumentsService } from './documents.service';
+import { DocumentQuizSettingsService } from './document-quiz-settings.service';
+import { policyQuizReportSchema } from './schemas/policy-quiz-report.schema';
 import { policyQuizSchema } from './schemas/policy-quiz.schema';
 
 /**
@@ -23,6 +26,7 @@ export class DocumentQuizService {
     private readonly ai: AiCompletionService,
     private readonly auditLog: AuditService,
     private readonly documents: DocumentsService,
+    private readonly settings: DocumentQuizSettingsService,
   ) {}
 
   /** The person's screen reached the end of the text. The quiz opens only after this. */
@@ -39,7 +43,8 @@ export class DocumentQuizService {
     if (!row.readToEndAt) throw new BadRequestException('Read to the end of the policy first. The quiz opens then.');
     const stored = await this.openQuiz(id) ?? (await this.writeQuiz(row, user));
     if (!stored) throw new BadRequestException(this.ai.enabled && (row.version.extractedText?.trim().length ?? 0) >= QUIZ_MINIMUM_TEXT_LENGTH ? 'The quiz could not be written just now. Please try again in a minute.' : 'A quiz is not available for this policy. You can still confirm that you have read it.');
-    return { questions: questionViews(stored.questions), passPercent: POLICY_QUIZ_PASS_PERCENT, provider: stored.provider };
+    const { passPercent } = await this.settings.inUse(user.organisationId);
+    return { questions: questionViews(stored.questions), passPercent, provider: stored.provider, elapsedSeconds: secondsBetween(stored.startedAt, new Date()) };
   }
 
   async submit(user: RequestUser, id: string, dto: SubmitPolicyQuizDto): Promise<PolicyQuizResult> {
@@ -50,18 +55,22 @@ export class DocumentQuizService {
     const questions = (quiz.questions as unknown[]).map(asStoredQuestion);
     const answers = cleanAnswers(dto.answers, questions.length);
     if (!answers) throw new BadRequestException('Answer every question before you send.');
-    const grade = gradeQuiz(questions, answers, POLICY_QUIZ_PASS_PERCENT);
+    const { passPercent } = await this.settings.inUse(user.organisationId);
+    const grade = gradeQuiz(questions, answers, passPercent);
+    const finishedAt = new Date();
+    const durationSeconds = secondsBetween(quiz.startedAt, finishedAt);
+    const report = await this.reportFor(row, grade, missedQuestions(questions, answers, grade));
     const attemptNumber = (await this.prisma.documentQuizAttempt.count({ where: { acknowledgementId: id } })) + 1;
     const badgeEarned = grade.passed && !row.quizPassedAt;
     await this.prisma.$transaction([
-      this.prisma.documentQuizAttempt.create({ data: { organisationId: user.organisationId, quizId: quiz.id, acknowledgementId: id, userId: user.id, correctCount: grade.correctCount, totalQuestions: grade.totalQuestions, percent: grade.percent, passed: grade.passed, answers: answers as never, attemptNumber } }),
+      this.prisma.documentQuizAttempt.create({ data: { organisationId: user.organisationId, quizId: quiz.id, acknowledgementId: id, userId: user.id, correctCount: grade.correctCount, totalQuestions: grade.totalQuestions, percent: grade.percent, passed: grade.passed, answers: answers as never, attemptNumber, passPercent, startedAt: quiz.startedAt, durationSeconds, report: report as never } }),
       this.prisma.documentAcknowledgement.update({
         where: { id },
         data: { quizBestPercent: Math.max(row.quizBestPercent ?? 0, grade.percent), ...(badgeEarned ? { quizPassedAt: new Date() } : {}) },
       }),
     ]);
-    await this.auditLog.record(user, { action: grade.passed ? 'document.quiz_passed' : 'document.quiz_failed', entityType: 'Document', entityId: row.documentId, careHomeId: row.careHomeId, metadata: { versionId: row.versionId, percent: grade.percent, attemptNumber } });
-    return { correctCount: grade.correctCount, totalQuestions: grade.totalQuestions, percent: grade.percent, passed: grade.passed, passPercent: POLICY_QUIZ_PASS_PERCENT, feedback: grade.feedback, badgeEarned, attemptNumber };
+    await this.auditLog.record(user, { action: grade.passed ? 'document.quiz_passed' : 'document.quiz_failed', entityType: 'Document', entityId: row.documentId, careHomeId: row.careHomeId, metadata: { versionId: row.versionId, percent: grade.percent, attemptNumber, durationSeconds } });
+    return { correctCount: grade.correctCount, totalQuestions: grade.totalQuestions, percent: grade.percent, passed: grade.passed, passPercent, feedback: grade.feedback, badgeEarned, attemptNumber, durationSeconds, report };
   }
 
   /** For a manager: every set of questions written for each version, who it was written for, and how they answered. */
@@ -93,7 +102,7 @@ export class DocumentQuizService {
               provider: quiz.provider,
               createdAt: quiz.createdAt.toISOString(),
               questions: (quiz.questions as unknown[]).map(asStoredQuestion),
-              attempt: attempt ? { id: attempt.id, attemptNumber: attempt.attemptNumber, takenAt: attempt.createdAt.toISOString(), correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, percent: attempt.percent, passed: attempt.passed, answers: attempt.answers as unknown as PolicyQuizAnswer[] } : null,
+              attempt: attempt ? { id: attempt.id, attemptNumber: attempt.attemptNumber, takenAt: attempt.createdAt.toISOString(), correctCount: attempt.correctCount, totalQuestions: attempt.totalQuestions, percent: attempt.percent, passed: attempt.passed, durationSeconds: attempt.durationSeconds, answers: attempt.answers as unknown as PolicyQuizAnswer[], report: (attempt.report as unknown as PolicyQuizReport | null) ?? null } : null,
             };
           }),
         })),
@@ -103,7 +112,10 @@ export class DocumentQuizService {
   /** The person's set that has not been answered yet, so reopening the quiz shows the same questions. */
   private async openQuiz(acknowledgementId: string) {
     const found = await this.prisma.documentQuiz.findFirst({ where: { acknowledgementId, attempts: { none: {} } }, orderBy: { createdAt: 'desc' } });
-    return found ? { questions: (found.questions as unknown[]).map(asStoredQuestion), provider: found.provider } : null;
+    if (!found) return null;
+    // A set written before timing began starts its clock the first time it is shown again.
+    const startedAt = found.startedAt ?? (await this.prisma.documentQuiz.update({ where: { id: found.id }, data: { startedAt: new Date() } })).startedAt;
+    return { questions: (found.questions as unknown[]).map(asStoredQuestion), provider: found.provider, startedAt };
   }
 
   /** What the model is told about the reader: their job title and roles. */
@@ -123,8 +135,9 @@ export class DocumentQuizService {
   private async writeQuiz(row: { id: string; versionId: string; organisationId: string; version: { extractedText: string | null; document: { title: string } } }, user: RequestUser) {
     const text = row.version.extractedText?.trim() ?? '';
     if (!this.ai.enabled || text.length < QUIZ_MINIMUM_TEXT_LENGTH) return null;
-    // The longer the policy, the more questions: at least 20, up to 50.
-    const questionCount = policyQuizQuestionCount(Math.min(text.length, QUIZ_SOURCE_TEXT_LIMIT));
+    // The organisation's own number when it has set one; otherwise the longer the policy, the more questions: 20 up to 50.
+    const settings = await this.settings.inUse(row.organisationId);
+    const questionCount = settings.questionCount ?? policyQuizQuestionCount(Math.min(text.length, QUIZ_SOURCE_TEXT_LIMIT));
     const [audience, seen] = await Promise.all([this.audienceOf(user), this.seenBefore(row.id)]);
     // The quiz is written in parallel batches, each short enough to finish well inside the request time limit.
     const parts = Math.ceil(questionCount / QUIZ_BATCH_SIZE);
@@ -132,7 +145,7 @@ export class DocumentQuizService {
     const batches = await Promise.all(Array.from({ length: parts }, (_, index) => this.ai.object({
       label: 'policy-quiz',
       schema: policyQuizSchema(batchSize),
-      instructions: QUIZ_SYSTEM_PROMPT,
+      instructions: settings.instructions,
       prompt: quizUserMessage(row.version.document.title, text, batchSize, audience, seen, { part: index + 1, parts }),
       maxOutputTokens: QUIZ_MAX_OUTPUT_TOKENS,
     })));
@@ -141,8 +154,21 @@ export class DocumentQuizService {
     const questions = usable?.slice(0, questionCount) ?? null;
     const answer = written[0];
     if (!answer || !questions) return null;
-    await this.prisma.documentQuiz.create({ data: { organisationId: row.organisationId, versionId: row.versionId, acknowledgementId: row.id, userId: user.id, audience, questions: questions as never, provider: answer.provider } });
-    return { questions, provider: answer.provider };
+    // The clock starts now: the questions are written, and the next thing that happens is the person seeing them.
+    const startedAt = new Date();
+    await this.prisma.documentQuiz.create({ data: { organisationId: row.organisationId, versionId: row.versionId, acknowledgementId: row.id, userId: user.id, audience, questions: questions as never, provider: answer.provider, startedAt } });
+    return { questions, provider: answer.provider, startedAt };
+  }
+
+  /** The short report after a quiz: AI names the parts of the policy to read again; with no AI it comes from the wrong answers alone. */
+  private async reportFor(row: { version: { extractedText: string | null; document: { title: string } } }, grade: ReturnType<typeof gradeQuiz>, misses: ReturnType<typeof missedQuestions>): Promise<PolicyQuizReport> {
+    const text = row.version.extractedText?.trim() ?? '';
+    if (misses.length && this.ai.enabled && text.length >= QUIZ_MINIMUM_TEXT_LENGTH) {
+      const written = await this.ai.object({ label: 'policy-quiz-report', schema: policyQuizReportSchema, instructions: QUIZ_REPORT_SYSTEM_PROMPT, prompt: reportUserMessage(row.version.document.title, text, grade, misses), maxOutputTokens: QUIZ_REPORT_MAX_OUTPUT_TOKENS });
+      const report = written ? reportFromModel(written.value) : null;
+      if (report) return report;
+    }
+    return reportFromAnswers(grade, misses);
   }
 
   private async requireOwn(user: RequestUser, id: string) {
